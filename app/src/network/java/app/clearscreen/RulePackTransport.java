@@ -10,13 +10,9 @@ final class RulePackTransport {
 
     static RulePack fetch(RulePacks.Decoder decoder) throws IOException {
         int limit = RulePack.MAX_ENVELOPE_BYTES;
-        String path = RulePack.OFFICIAL_PATH;
+        // Every mirror must supply a delta for the catalog in this APK.
+        String path = RulePack.DELTA_PATH;
         IOException unavailable = new IOException("无法获取有效的官方规则包");
-        try {
-            return decoder.verify(GithubReleaseFiles.readDirect(RulePack.DELTA_PATH,true,limit));
-        } catch(IOException e) {
-            unavailable.addSuppressed(e);
-        }
         try {
             return decoder.verify(GithubReleaseFiles.readDirect(path, true, limit));
         } catch (IOException e) {

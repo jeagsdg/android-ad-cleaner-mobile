@@ -30,23 +30,59 @@ public class RulePacksTest {
     private RulePack bundled;
     private byte[] official;
     private byte[] legacy;
-    private int clientVersion;
+    private static final int HISTORICAL_CLIENT = 27;
+    private byte[] delta300;
 
-    @SuppressWarnings("deprecation")
     @Before public void loadPublishedSnapshot() throws Exception {
-        Context app = RuntimeEnvironment.getApplication();
-        bundled = RulePack.bundled(new Store(app));
-        clientVersion = app.getPackageManager().getPackageInfo(app.getPackageName(), 0).versionCode;
+        // v6 signs the exact bytes of BOTH 3.0.0 catalogs. Do not substitute today's assets.
+        try (java.io.InputStream input = getClass().getResourceAsStream("/rule-pack-300.json")) {
+            JSONObject snapshot = new JSONObject(new String(input.readAllBytes(), StandardCharsets.UTF_8));
+            assertEquals(HISTORICAL_CLIENT, snapshot.getInt("clientVersionCode"));
+            bundled = RulePack.bundled(inflate(snapshot.getString("splashGzip")), inflate(snapshot.getString("popupGzip")));
+        }
         File project = new File(System.getProperty("clearscreen.artifacts")).getParentFile();
+        delta300 = Files.readAllBytes(new File(project, "0-update/rules-delta-v2.json").toPath());
         official = Files.readAllBytes(new File(project, RulePack.OFFICIAL_PATH).toPath());
         legacy = Files.readAllBytes(new File(project, "0-update/rules.json").toPath());
     }
 
-    @Test public void shippedFeedMatchesTheReleaseCertificateAndClient() throws Exception {
+    private static String inflate(String encoded) throws IOException {
+        try (java.util.zip.GZIPInputStream input = new java.util.zip.GZIPInputStream(
+                new java.io.ByteArrayInputStream(Base64.decode(encoded, Base64.NO_WRAP)))) {
+            return new String(input.readAllBytes(), StandardCharsets.UTF_8);
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    @Test public void currentClientEnforcesReleaseSignatureRangeAndCurrentBase() throws Exception {
+        Context app = RuntimeEnvironment.getApplication();
+        int code = app.getPackageManager().getPackageInfo(app.getPackageName(), 0).versionCode;
+        RulePack current = RulePack.bundled(new Store(app));
+        // Development clients between releases must reject the previous production feed.
+        if (code > HISTORICAL_CLIENT) {
+            assertThrows(IOException.class, () -> RulePacks.verify(official, current, code, RulePack.CERTIFICATE_SHA256));
+            assertThrows(IOException.class, () -> RulePacks.verify(delta300, bundled, code, RulePack.CERTIFICATE_SHA256));
+        }
+        if (code > HISTORICAL_CLIENT && code < 32) {
+            assertThrows(IOException.class, () -> RulePacks.verify(delta300, current, code, RulePack.CERTIFICATE_SHA256));
+            return;
+        }
+        if (code == 32) assertEquals("0-update/rules-delta-v32.json", RulePack.DELTA_PATH);
+        File project = new File(System.getProperty("clearscreen.artifacts")).getParentFile();
+        byte[] envelope = Files.readAllBytes(new File(project, RulePack.DELTA_PATH).toPath());
+        RulePack verified = RulePacks.verify(envelope, current, code, RulePack.CERTIFICATE_SHA256);
+        assertTrue(verified.version >= (code == HISTORICAL_CLIENT ? 6 : 7));
+        assertEquals(current.baseHash, verified.baseHash);
+        assertFalse(verified.entries.isEmpty());
+        assertThrows(IOException.class, () -> RulePacks.verify(envelope, current, code - 1, RulePack.CERTIFICATE_SHA256));
+        assertThrows(IOException.class, () -> RulePacks.verify(envelope, current, code + 1, RulePack.CERTIFICATE_SHA256));
+    }
+
+    @Test public void historicalFeedMatchesTheReleaseCertificateAndClient() throws Exception {
         RulePack release = verify(official);
-        assertTrue(release.version > 0);
+        assertEquals(5, release.version);
         assertThrows(IOException.class, () -> RulePacks.verify(official, bundled, 0, RulePack.CERTIFICATE_SHA256));
-        assertThrows(IOException.class, () -> RulePacks.verify(official, bundled, clientVersion, "wrong certificate"));
+        assertThrows(IOException.class, () -> RulePacks.verify(official, bundled, HISTORICAL_CLIENT, "wrong certificate"));
         assertThrows(IOException.class, () -> verify(new byte[RulePack.MAX_ENVELOPE_BYTES + 1]));
 
         JSONObject wrapper = new JSONObject(new String(official, StandardCharsets.UTF_8));
@@ -186,9 +222,12 @@ public class RulePacksTest {
     }
 
     @Test public void releaseDeltaCanUpgradeAndRollbackWithPerRuleChoiceIntact() throws Exception {
-        File project=new File(System.getProperty("clearscreen.artifacts")).getParentFile();
-        byte[] next=Files.readAllBytes(new File(project,RulePack.DELTA_PATH).toPath());
+        byte[] next=delta300;
         RulePack delta=verify(next);
+        assertEquals(6, delta.version);
+        assertEquals(409, delta.entries.size());
+        for (int code : new int[]{26, 28, 32})
+            assertThrows(IOException.class, () -> RulePacks.verify(next, bundled, code, RulePack.CERTIFICATE_SHA256));
         assertEquals(bundled.entries,delta.entries);
         File storage=new File(directory.getRoot(),"delta-restore.bin");
         RulePacks started=new RulePacks(storage,bundled,d->d.verify(official),this::verify);
@@ -204,6 +243,26 @@ public class RulePacksTest {
         assertFalse(popupEntry(upgraded).enabled);
     }
 
+    @Test public void communityRollbackRequiresTheStateTheUserReviewed() throws Exception {
+        File file = new File(directory.getRoot(), "reviewed-rollback.bin");
+        RulePacks packs = new RulePacks(file, bundled, d -> d.verify(delta300), this::verify);
+        RulePacks.State original = packs.state();
+        assertFalse(CommunityExchange.rollback(packs,original));
+        assertEquals(RulePacks.Refresh.AVAILABLE,packs.refresh());
+        assertTrue(CommunityExchange.updateStatus(packs,original.rules.get(0)).contains("6 待确认"));
+        assertEquals(RulePacks.Refresh.UPDATED,packs.apply(packs.preview()));
+        RulePacks.State checked = packs.state();
+        String id = checked.rules.get(0).id;
+        assertTrue(packs.setRuleEnabled(id,false));
+        assertFalse(CommunityExchange.rollback(packs,checked));
+        assertEquals(6,packs.state().version);
+        assertTrue(CommunityExchange.updateStatus(packs,checked.rules.get(0)).contains("已变更"));
+        assertTrue(CommunityExchange.rollback(packs,packs.state()));
+        assertEquals(0,packs.state().version);
+        assertFalse(packs.state().rules.get(0).enabled);
+        assertEquals(RulePacks.Refresh.ROLLED_BACK,packs.refresh());
+    }
+
     private static void applyOffered(RulePacks packs){
         long previous=packs.state().version;
         assertEquals(RulePacks.Refresh.AVAILABLE,packs.refresh());
@@ -215,7 +274,7 @@ public class RulePacksTest {
     }
 
     private RulePack verify(byte[] bytes) throws IOException {
-        return RulePacks.verify(bytes, bundled, clientVersion, RulePack.CERTIFICATE_SHA256);
+        return RulePacks.verify(bytes, bundled, HISTORICAL_CLIENT, RulePack.CERTIFICATE_SHA256);
     }
 
     private static RulePacks.CatalogRule popupEntry(RulePacks store) {

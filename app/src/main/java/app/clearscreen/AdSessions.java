@@ -5,7 +5,11 @@ final class AdSessions {
     enum Metric { DETECTED, MATCHED, SAFE_EXIT, ATTEMPTED, ACCEPTED, CLOSED, EARLY,
         NO_SAFE_EXIT, UNCERTAIN, ACTION_FAILED, USER_INTERRUPTED, STILL_VISIBLE, MISCLICK_REPORTED,
         MANUAL_REPORTED, NATURAL_REPORTED }
-    interface Sink { void record(Metric metric); void latency(long millis); }
+    interface Sink {
+        void record(Metric metric);
+        void latency(long millis);
+        default void saved(long millis){}
+    }
     private final Sink sink;
     private boolean observed, matched, safe, attempted, accepted;
     private boolean exitHasTimer;
@@ -46,7 +50,10 @@ final class AdSessions {
         if(!observed||v!=visit||!attempted)return;
         if(closed&&accepted){
             sink.record(Metric.CLOSED);sink.latency(Math.max(0,now-firstExit));
-            if(exitHasTimer&&now<earliestNaturalEnd)sink.record(Metric.EARLY);
+            if(exitHasTimer&&now<earliestNaturalEnd){
+                sink.record(Metric.EARLY);
+                sink.saved(earliestNaturalEnd-now);
+            }
         }else{
             if(failure!=null && pendingFailure!=failure)sink.record(failure);
             pendingFailure=failure;

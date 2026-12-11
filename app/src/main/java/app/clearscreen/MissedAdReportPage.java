@@ -207,7 +207,7 @@ final class MissedAdReportPage {
             if(valid(session)) SampleInspector.open(screen,session);
         });
         if(session.sample!=null) screen.linkAction(card,"从本次采集新增规则",()->{
-            if(valid(session))LocalRuleForm.fromSample(screen,session.sample,session.mode.key);
+            if(valid(session))RuleCanvas.show(screen,session.sample,session.mode.key,session);
         });
         screen.linkAction(card, "打开官方反馈与进度", () -> officialFeedback(session));
         screen.linkAction(card, "清除本机报告", () -> { capture.clear(pkg); screen.render(); });

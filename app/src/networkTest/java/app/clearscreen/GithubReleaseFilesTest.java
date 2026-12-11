@@ -25,6 +25,32 @@ public class GithubReleaseFilesTest {
     private static final String MANIFEST_ENTRY = ReleaseUpdates.ARCHIVE_ROOT + MANIFEST;
     private static final byte[] MANIFEST_BYTES = {1, 2, 3, 4};
 
+    @org.robolectric.annotation.Implements(value=GithubReleaseFiles.class,isInAndroidSdk=false)
+    public static class OfflineMirrors {
+        @org.robolectric.annotation.Implementation
+        protected static byte[] readDirect(String path,boolean api,int limit)throws IOException{
+            org.junit.Assert.assertEquals(RulePack.DELTA_PATH,path);
+            if(api)throw new IOException("API unavailable");
+            return new byte[]{1};
+        }
+        @org.robolectric.annotation.Implementation
+        protected static byte[] readArchiveEntry(String path,int limit){
+            org.junit.Assert.assertEquals(RulePack.DELTA_PATH,path);
+            return new byte[]{2};
+        }
+    }
+
+    @Test @Config(shadows=OfflineMirrors.class)
+    public void ruleFallbackVerifiesTheCurrentDeltaFromBothMirrors()throws IOException{
+        java.util.List<Integer> checked=new java.util.ArrayList<>();
+        RulePackTransport.fetch(data->{
+            checked.add((int)data[0]);
+            if(data[0]==1)throw new IOException("stale raw response");
+            return null;
+        });
+        org.junit.Assert.assertEquals(Arrays.asList(1,2),checked);
+    }
+
     @Test public void validEarlyEntryDoesNotRequireDownloadingArchiveTail() throws IOException {
         ByteArrayInputStream input = new ByteArrayInputStream(archive(MANIFEST_ENTRY, true));
         ByteArrayOutputStream output = new ByteArrayOutputStream();

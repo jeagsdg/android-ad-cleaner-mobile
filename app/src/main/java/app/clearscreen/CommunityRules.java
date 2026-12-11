@@ -72,14 +72,20 @@ final class CommunityRules {
                 if(!enabled||(!startup&&!popup)||!title.contains("广告")||!allows(g,"key|name|desc|rules|enable|categoryKey|"+common)){
                     p.omitted.add(title+"：未接入此组的场景或限定条件");continue;
                 }
-                for(Object ro:list(g.opt("rules")))try{
+                List<Object> group=list(g.opt("rules"));
+                boolean chain=group.stream().anyMatch(row->row instanceof JSONObject&&((JSONObject)row).has("preKeys"));
+                if(chain&&(!popup||!linearSteps(group)||p.rules.stream().anyMatch(row->row.pkg.equals(pkg)&&row.sequenceIndex>=0))){
+                    p.omitted.add(title+"：preKeys 需要同一应用内连续、完整、单一前置的弹窗步骤");continue;
+                }
+                List<CustomSkipRule> steps=new ArrayList<>();
+                for(Object ro:group)try{
                     JSONObject r=ro instanceof String?new JSONObject().put("matches",ro):(JSONObject)ro;
                     for(Iterator<String> keys=r.keys();keys.hasNext();){
                         String key=keys.next();
-                        if(!key.matches("key|name|desc|matches|anyMatches|excludeMatches|excludeAllMatches|action|"+common))
+                        if(!key.matches("key|name|desc|matches|anyMatches|excludeMatches|excludeAllMatches|action|preKeys|"+common))
                             throw new IllegalArgumentException("无法保留字段 "+key);
                     }
-                    if(!r.optString("action","click").equals("click"))throw new IllegalArgumentException("仅支持点击控件");
+                    if(!r.optString("action","click").matches("click|clickNode"))throw new IllegalArgumentException("仅支持点击控件");
 
                     Object matchRoot=inherit(r,g,"matchRoot");
                     if(matchRoot!=null && !(matchRoot instanceof Boolean))throw new IllegalArgumentException("matchRoot 须为开关");
@@ -104,22 +110,41 @@ final class CommunityRules {
                     }
                     for(String key:new String[]{"matchDelay","matchTime"})if(inherit(r,g,key)!=null)
                         scope.put(key.equals("matchDelay")?"delay":"duration",inherit(r,g,key));
-                    if(startup){
-                        for(String k:new String[]{"order","priorityTime"})if(inherit(r,g,k)!=null)scope.put(k,inherit(r,g,k));
-                        for(String k:new String[]{"actionMaximum","actionCd","resetMatch"})if(inherit(r,g,k)!=null){
-                            scope.put(k.equals("actionMaximum")?"maximum":k.equals("actionCd")?"cooldown":"reset",inherit(r,g,k));}
-                    }else if(inherit(r,g,"priorityTime")!=null||inherit(r,g,"order")!=null||inherit(r,g,"actionMaximum")!=null||inherit(r,g,"actionCd")!=null||inherit(r,g,"resetMatch")!=null)
-                        throw new IllegalArgumentException("弹窗继承次数条件不受支持");
+                    if("clickNode".equals(r.optString("action")))scope.put("nodeOnly",true);
+                    for(String k:new String[]{"order","priorityTime"})if(inherit(r,g,k)!=null)scope.put(k,inherit(r,g,k));
+                    for(String k:new String[]{"actionMaximum","actionCd","resetMatch"})if(inherit(r,g,k)!=null){
+                        scope.put(k.equals("actionMaximum")?"maximum":k.equals("actionCd")?"cooldown":"reset",inherit(r,g,k));}
                     Object wait=inherit(r,g,"actionDelay");if(wait!=null&&!(wait instanceof Integer))throw new IllegalArgumentException();
                     if(popup&&required.length()==0)throw new IllegalArgumentException("使用中广告规则须有同页提示和关闭条件");
                     CustomSkipRule rule=CustomSkipRule.advanced(pkg,"",startup?"splash":"popup","gkd:"+target,
-                            startup?"":"gkd:"+required.getString(0),false,wait==null?0:(Integer)wait,false,1,1,-1,null);
+                            startup?"":"gkd:"+required.getString(0),false,wait==null?0:(Integer)wait,false,1,1,chain?steps.size():-1,null);
                     if(scope.length()>0)rule.scope=new RuleScope(scope);
-                    if(seen.add(key(rule)))p.rules.add(rule);
+                    if(chain)steps.add(rule);
+                    else if(seen.add(key(rule)))p.rules.add(rule);
                 }catch(JSONException|RuntimeException e){p.omitted.add(title+"："+(e.getMessage()==null?"不支持的条件或格式":e.getMessage()));}
+                if(chain){
+                    if(steps.size()==group.size()){
+                        p.rules.addAll(steps);
+                        for(CustomSkipRule rule:steps)seen.add(key(rule));
+                    }else p.omitted.add(title+"：前置步骤不完整，已跳过整组");
+                }
             }
         }
         return p;
+    }
+    private static boolean linearSteps(List<Object> rows){
+        if(rows.size()<2||rows.size()>CustomSkipRule.MAX_SEQUENCE_STEPS)return false;
+        Set<Integer> known=new HashSet<>();
+        Integer last=null;
+        for(Object raw:rows){
+            if(!(raw instanceof JSONObject))return false;
+            JSONObject row=(JSONObject)raw;
+            if(!(row.opt("key") instanceof Integer)||!known.add(row.optInt("key")))return false;
+            List<Object> pre=list(row.opt("preKeys"));
+            if(last==null?!pre.isEmpty():pre.size()!=1||!last.equals(pre.get(0)))return false;
+            last=row.optInt("key");
+        }
+        return true;
     }
     private static JSONArray texts(Object v){
         JSONArray a=new JSONArray();for(Object s:list(v)){if(!(s instanceof String)||((String)s).trim().isEmpty())throw new IllegalArgumentException("选择条件不能为空");a.put(s);}return a;
@@ -128,6 +153,8 @@ final class CommunityRules {
     private static void add(JSONObject o,String k,JSONArray a)throws JSONException{if(a.length()>0)o.put(k,a);}
     static String key(CustomSkipRule r){return CustomSkipRule.export(Collections.singletonList(r.withPaused(false)));}
     static List<CustomSkipRule> active(JSONObject sources,List<CustomSkipRule> local){
+        Set<String> sequenceOwners=new HashSet<>();
+        for(CustomSkipRule rule:local)if(rule.sequenceIndex>=0)sequenceOwners.add(rule.pkg);
         List<CustomSkipRule> out=new ArrayList<>(local);Set<String> seen=new HashSet<>();for(CustomSkipRule r:local)seen.add(key(r));
         List<String> addresses=new ArrayList<>();sources.keys().forEachRemaining(addresses::add);Collections.sort(addresses);
         for(String url:addresses){JSONObject src=sources.optJSONObject(url);if(src==null||!src.optBoolean("enabled"))continue;
@@ -135,7 +162,18 @@ final class CommunityRules {
             List<CustomSkipRule> imported;
             try{imported=CustomSkipRule.subscriptionRules(src.optString("rules"));}
             catch(IllegalArgumentException unreadable){continue;}
-            for(CustomSkipRule r:imported){r.fromSubscription=true;String id=key(r);if(!disabled.contains(id)&&seen.add(id))out.add(r);}}
+            Set<String> blocked=new HashSet<>(sequenceOwners);
+            for(CustomSkipRule rule:imported)if(rule.sequenceIndex>=0&&(rule.paused||disabled.contains(key(rule))))blocked.add(rule.pkg);
+            for(CustomSkipRule r:imported){
+                r.fromSubscription=true;
+                if(r.sequenceIndex>=0){
+                    if(blocked.contains(r.pkg))continue;
+                    sequenceOwners.add(r.pkg);
+                }
+                String id=key(r);
+                if(!disabled.contains(id)&&seen.add(id))out.add(r);
+            }
+        }
         return out;
     }
     static Set<String> disabled(JSONObject src){

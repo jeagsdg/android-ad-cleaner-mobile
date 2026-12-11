@@ -49,6 +49,13 @@ final class BiliAd {
     static AccessibilityNodeInfo direct(AccessibilityNodeInfo root,String host,List<AccessibilityNodeInfo> nodes,Rect screen){
         if(!owns(root)||!detail(host)||badPage(root,nodes,screen))return null;AccessibilityNodeInfo hit=null;
         for(AccessibilityNodeInfo n:nodes){
+            if("关闭暂停页".equals(desc(n))&&on(root,n,screen)){
+                AccessibilityNodeInfo pause=verifiedPauseExit(root,n,screen);
+                if(pause!=null){
+                    if(hit!=null&&!hit.equals(pause))return null;
+                    hit=pause;
+                }
+            }
             if(!on(root,n,screen)||!n.isEnabled()||!n.isClickable()||n.getChildCount()!=0)continue;
             AccessibilityNodeInfo p=n.getParent();if(!on(root,p,screen))continue;Rect b=PlayerAd.bounds(n);
             if(!screen.contains(b)||b.width()<12||b.height()<12||b.width()>screen.width()*.4||b.height()>screen.height()*.18)continue;
@@ -66,6 +73,31 @@ final class BiliAd {
             if(banner||cancel){if(hit!=null&&!hit.equals(n))return null;hit=n;}
         }
         return hit;
+    }
+    // A Compose pause sheet (35617837) and the underlying player both have a
+    // close affordance. Only the sheet's own caption and advertisement are paired.
+    static AccessibilityNodeInfo verifiedPauseExit(AccessibilityNodeInfo root,AccessibilityNodeInfo caption,Rect display){
+        if(!owns(root)||!"关闭暂停页".equals(desc(caption))||caption.isClickable())return null;
+        AccessibilityNodeInfo button=caption.getParent();
+        if(!on(root,button,display)||!button.isClickable()||!button.isEnabled()||button.getChildCount()!=2
+                ||!is(button,"View")||!caption.equals(button.getChild(0)))return null;
+        AccessibilityNodeInfo icon=button.getChild(1);
+        if(!on(root,icon,display)||!is(icon,"Button")||icon.isClickable()
+                ||!PlayerAd.bounds(icon).equals(PlayerAd.bounds(caption))||!SplashSkipper.safeClickTarget(button))return null;
+        AccessibilityNodeInfo bar=button.getParent();
+        if(!on(root,bar,display)||bar.getChildCount()!=4||!button.equals(bar.getChild(3)))return null;
+        Rect close=PlayerAd.bounds(button);
+        if(!display.contains(close)||!close.contains(PlayerAd.bounds(icon))||close.left<display.centerX()
+                ||close.width()>display.width()/4||close.height()>display.height()/6)return null;
+        AccessibilityNodeInfo sheet=bar.getParent();
+        if(!on(root,sheet,display)||sheet.getChildCount()<2||!PlayerAd.bounds(sheet).contains(close))return null;
+        AccessibilityNodeInfo content=sheet.getChild(0);
+        if(!on(root,content,display)||!is(content,"ScrollView"))return null;
+        for(AccessibilityNodeInfo item:UiDriver.walkComplete(content)){
+            if(on(root,item,display)&&!item.isClickable()&&is(item,"TextView")&&text(item).equals("广告")
+                    &&PlayerAd.bounds(item).top>close.bottom)return button;
+        }
+        return null;
     }
     static AccessibilityNodeInfo entry(AccessibilityNodeInfo root,String host,List<AccessibilityNodeInfo> nodes,Rect screen){
         if(!owns(root)||(!HOME.equals(host)&&!detail(host))||badPage(root,nodes,screen)||(HOME.equals(host)&&splashAboveHome(root,nodes,screen)))return null;AccessibilityNodeInfo hit=null;

@@ -18,6 +18,43 @@ public class SplashRulesCoverageTest {
     private static final Rect CORNER = new Rect(820, 90, 1000, 170);
     private final SplashRules rules = new SplashRules(RuntimeEnvironment.getApplication());
 
+    @Test public void expandedCatalogUsesExactPageBoundariesAndTraceableNativeTargets() throws Exception {
+        RulePack pack=RulePack.bundled(new Store(RuntimeEnvironment.getApplication()));
+        java.util.Set<String> apps=new java.util.HashSet<>(),ids=new java.util.HashSet<>();
+        for(RulePack.Entry entry:pack.entries){
+            JSONObject item=entry.rule;
+            if(item.optInt("groupKey")!=350)continue;
+            String pkg=item.getString("package");
+            assertTrue(ids.add(entry.id));
+            assertFalse(CustomSkipRule.protectedPackage(pkg));
+            assertTrue(entry.sourceUrl.startsWith("https://i.gkd.li/i/"));
+            assertTrue(item.getJSONObject("reference").getString("snapshotSha256").matches("[0-9a-f]{64}"));
+            assertTrue(item.getBoolean("exactActivity"));
+            assertFalse(item.optBoolean("tap")||item.optBoolean("pageDown"));
+            String page=item.getJSONArray("activityIds").getString(0);
+            assertFalse(PopupAdRules.protectedActivity(page));
+            assertFalse(SplashRules.activityMatches(page+".Other",item));
+            apps.add(pkg);
+        }
+        assertTrue(apps.size()>=57);
+    }
+
+    @Test public void itHomeSearchHistoryIsNotItsBottomSplashSkipButton(){
+        String pkg="com.ruanmei.ithome";
+        String activity=pkg+".ui.MainActivity";
+        AccessibilityNodeInfo root=frame(pkg,null);
+        Rect bottom=new Rect(790,2140,1030,2270);
+        AccessibilityNodeInfo group=add(root,frame(pkg,pkg+":id/rl_splash"));
+        AccessibilityNodeInfo area=add(group,frame(pkg,pkg+":id/fl_skip_view"));
+        AccessibilityNodeInfo target=add(area,node(pkg,"android.widget.FrameLayout",pkg+":id/fl_skip",true,bottom));
+        AccessibilityNodeInfo label=add(target,node(pkg,"android.widget.TextView",pkg+":id/tv_skip",false,bottom));
+        label.setText("3跳过");
+        assertEquals(target,SplashSkipper.match(root,rules,activity));
+        label.setText("15秒后可跳过");assertNull(SplashSkipper.match(root,rules,activity));
+        label.setText("跳过");target.setViewIdResourceName(pkg+":id/shadow_search_btn");
+        assertNull(SplashSkipper.match(root,rules,activity));
+    }
+
     @Test public void structuralRuleKeepsChildPositionsScopeAndTime() {
         String pkg = "com.coolapk.market";
         String activity = pkg + ".view.main.MainActivity";

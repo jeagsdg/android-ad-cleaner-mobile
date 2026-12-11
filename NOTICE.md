@@ -20,6 +20,12 @@ MIT，Copyright (c) 2024 ganlinte。固定订阅 v72，提交 `4746d192b4c57a4b6
 
 Unlicense，固定提交 `ee3bdbaddf49c756cf3340bb2e6a9dee5282d1c6`。网络过滤的域名资产由 `tools/import_dns.py` 生成。[dns-source.json](app/src/main/assets/dns-source.json) 记录来源和哈希，许可原文随应用分发为 [dns-license.txt](app/src/main/assets/dns-license.txt)。 [上游域名列表](https://github.com/blocklistproject/Lists/blob/ee3bdbaddf49c756cf3340bb2e6a9dee5282d1c6/ads.txt)
 
+3.5.0 新增适配的公开快照索引来自 [Lin-arm 订阅 v659](https://github.com/Lin-arm/GKD_subscription/blob/b5cab57bea2b94467fb416941a347575804d48ac/dist/gkd.json5)。净屏按快照中的可点击控件、页面与上下文独立编写[限定条件](vendor/gkd-splash-reference/reviewed-350.json)，只记录用于复核的版本、链接、节点号和文件摘要，不分发原始快照、原订阅代码或图片。
+
+## 可选的视觉辅助
+
+[识别包](0-update/exit-vision-v1.json)由本机渲染的 Noto Sans SC 常规和粗体生成，保留四个按钮词各两份 20 × 10 的灰度特征。字体由 Noto 项目按 SIL Open Font License 1.1 发布，项目不分发字体文件。[字体项目](https://github.com/notofonts/noto-cjk) · [复现脚本](tools/build_exit_templates.py)
+
 ## 实现参考
 
 净屏使用独立的规则存储、匹配和执行流程。公开资料用于核对无障碍匹配行为。 [无障碍匹配原理](https://www.cnblogs.com/Cl0ud/p/17684204.html)

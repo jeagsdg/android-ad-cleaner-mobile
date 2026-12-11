@@ -69,6 +69,7 @@ public final class Store {
         synchronized(SKIP_HISTORY_LOCK){
             SharedPreferences.Editor update=prefs().edit().putBoolean("keep-skip-details",enabled);
             if(!enabled){
+                new LocalTrends(context).removeAppDetails();
                 update.remove("splash-history").remove("popup-history");
                 for(String key:prefs().getAll().keySet())if(key.startsWith("ad-stat:"))update.remove(key);
             }
@@ -153,7 +154,10 @@ public final class Store {
                 for(int i=0;i<Math.min(19,old.length());i++)next.put(old.opt(i));
                 update.putString(history,next.toString());
             }
-            if(confirmed)update.putLong(count,data.getLong(count,0)+1);
+            if(confirmed){
+                update.putLong(count,data.getLong(count,0)+1);
+                new LocalTrends(context).record(System.currentTimeMillis(),kind,1,keepsSkipDetails()?pkg:null);
+            }
             update.apply();
         }
     }
@@ -161,6 +165,7 @@ public final class Store {
     long lastAttemptFor(String pkg){return Math.max(prefs().getLong("ad-stat:splash:"+pkg+":last",0),prefs().getLong("ad-stat:popup:"+pkg+":last",0));}
     void clearAdDetails(String mode){
         synchronized(SKIP_HISTORY_LOCK){
+            new LocalTrends(context).removeAppDetails(mode);
             SharedPreferences.Editor edit=prefs().edit().remove(mode+"-history");
             for(String k:prefs().getAll().keySet())if(k.startsWith("ad-stat:"+mode+":"))edit.remove(k);
             edit.apply();
@@ -169,7 +174,13 @@ public final class Store {
     public long splashCount(){return prefs().getLong("splash-confirmed",0);}
     AdSessions.Sink adSessionSink() {
         return new AdSessions.Sink() {
-            public void record(AdSessions.Metric metric){incrementSessionValue(metric.name(),1);}
+            public void record(AdSessions.Metric metric){
+                incrementSessionValue(metric.name(),1);
+                if(metric==AdSessions.Metric.NO_SAFE_EXIT||metric==AdSessions.Metric.UNCERTAIN
+                        ||metric==AdSessions.Metric.MISCLICK_REPORTED)
+                    new LocalTrends(context).record(System.currentTimeMillis(),metric.name(),1,null);
+            }
+            public void saved(long millis){new LocalTrends(context).record(System.currentTimeMillis(),"savedMs",millis,null);}
             public void latency(long millis){incrementSessionValue("LATENCY_TOTAL_MS",millis);}
         };
     }

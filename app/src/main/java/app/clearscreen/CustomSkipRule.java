@@ -198,7 +198,7 @@ final class CustomSkipRule {
     }
 
     boolean matchesButton(AccessibilityNodeInfo node) {
-        if (backsOut()) return false;
+        if (backsOut() || scope!=null&&scope.nodeOnly&&!node.isClickable()) return false;
         return pkg.equals(String.valueOf(node.getPackageName()))
                 && (viewId.isEmpty() || viewId.equals(node.getViewIdResourceName()))
                 && (legacy ? legacyTarget.matches(node)

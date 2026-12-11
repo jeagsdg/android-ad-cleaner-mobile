@@ -7,27 +7,95 @@ import java.util.*;
 
 final class FilterStore {
     static final int MAX_USER_HOSTS = 500;
+    static final int MAX_RECENT = 30;
+    enum Match {
+        NONE("未拦截"), BUILTIN("内置规则"), CUSTOM("自定义名单"),
+        BOTH("内置规则和自定义名单"), LEGACY("旧记录，来源未知");
+        final String title;
+        Match(String title) { this.title = title; }
+    }
+
     private final SharedPreferences prefs;
     FilterStore(Context context){prefs=context.getSharedPreferences("network-filter",Context.MODE_PRIVATE);}
-    boolean enabled(){return prefs.getBoolean("enabled",false);}
+    boolean enabled(){return AdFilterService.active != null && prefs.getBoolean("enabled",false);}
     void enabled(boolean value){prefs.edit().putBoolean("enabled",value).apply();}
-    String message(){return prefs.getString("message","尚未开启");}
+    String message(){
+        if (AdFilterService.active == null && prefs.getBoolean("enabled", false))
+            return "过滤服务已中断，系统已接管网络，请重新开启";
+        return prefs.getString("message","尚未开启");
+    }
     void message(String value){prefs.edit().putString("message",value).apply();}
     long blocked(){return prefs.getLong("blocked",0);}
     long queried(){return prefs.getLong("queried",0);}
     boolean keepsDomainDetails(){return prefs.getBoolean("keep-domain-details",!prefs.getString("recent","").isEmpty());}
     void setKeepDomainDetails(boolean enabled){
         SharedPreferences.Editor update=prefs.edit().putBoolean("keep-domain-details",enabled);
-        if(!enabled)update.remove("recent");
+        if(!enabled)update.remove("recent").remove("recent-reasons");
         update.apply();
     }
+
     void counters(long queried,long blocked,Collection<String> recent){
+        LinkedHashMap<String, Match> entries = new LinkedHashMap<>();
+        for (String host : recent) entries.put(host, Match.LEGACY);
+        counters(queried, blocked, entries);
+    }
+
+    void counters(long queried, long blocked, Map<String, Match> recent) {
         SharedPreferences.Editor update=prefs.edit().putLong("queried",queried).putLong("blocked",blocked);
-        if(keepsDomainDetails())update.putString("recent",TextUtils.join("\n",recent));
-        else update.remove("recent");
+        // Update both arrays together. Older versions can still read the domain-only list.
+        if (keepsDomainDetails()) {
+            update.putString("recent", TextUtils.join("\n", recent.keySet()))
+                    .putString("recent-reasons", TextUtils.join("\n", recent.values()));
+        } else {
+            update.remove("recent").remove("recent-reasons");
+        }
         update.apply();
     }
-    List<String> recent(){String s=keepsDomainDetails()?prefs.getString("recent",""):"";return s.isEmpty()?new ArrayList<>():new ArrayList<>(Arrays.asList(s.split("\n")));}
+
+    LinkedHashMap<String, Match> savedHistory() {
+        LinkedHashMap<String, Match> entries = new LinkedHashMap<>();
+        if (!keepsDomainDetails()) return entries;
+        String[] hosts = prefs.getString("recent", "").split("\n");
+        String[] reasons = prefs.getString("recent-reasons", "").split("\n");
+        for (int i = Math.max(0, hosts.length - MAX_RECENT); i < hosts.length; i++) {
+            String host = hosts[i];
+            if (!host.equals(DomainRules.normalize(host))) continue;
+            Match reason = Match.LEGACY;
+            if (hosts.length == reasons.length && !reasons[i].isEmpty()) {
+                try { reason = Match.valueOf(reasons[i]); }
+                catch (IllegalArgumentException ignored) { /* Older/unknown format. */ }
+            }
+            entries.put(host, reason == Match.NONE ? Match.LEGACY : reason);
+        }
+        return entries;
+    }
+
+    private Map<String, Match> history() {
+        if (!keepsDomainDetails()) return Collections.emptyMap();
+        Map<String, Match> live = AdFilterService.recentSnapshot();
+        return live != null ? live : savedHistory();
+    }
+
+    List<String> recent(){return new ArrayList<>(history().keySet());}
+    String recentReason(String host) {
+        Match reason = history().get(host);
+        return reason == null ? "" : reason.title;
+    }
+
+    Match match(String host, DomainRules rules) {
+        if (allowsHost(host) || !DomainRules.canBlockHost(host)) return Match.NONE;
+        boolean builtin = rules.contains(host);
+        if (customHost(host)) return builtin ? Match.BOTH : Match.CUSTOM;
+        return builtin ? Match.BUILTIN : Match.NONE;
+    }
+
+    boolean restoreHost(String host) {
+        String exact = DomainRules.normalize(host);
+        if (exact == null) return false;
+        allow(exact, true);
+        return allowsHost(exact);
+    }
+
     Set<String> allowed(){return new HashSet<>(prefs.getStringSet("allowed",Collections.emptySet()));}
     boolean allowsHost(String host){return prefs.getStringSet("allowed",Collections.emptySet()).contains(host);}
     void allow(String host,boolean value){Set<String> set=allowed();if(value)set.add(host);else set.remove(host);prefs.edit().putStringSet("allowed",set).apply();}
@@ -49,6 +117,7 @@ final class FilterStore {
     void clearHistory(){if(!AdFilterService.clearRecent())forgetRecent();}
     void forgetRecent() {
         // Older installations infer the preference from saved history until the toggle is set.
-        prefs.edit().putBoolean("keep-domain-details", keepsDomainDetails()).remove("recent").apply();
+        prefs.edit().putBoolean("keep-domain-details", keepsDomainDetails()).remove("recent")
+                .remove("recent-reasons").apply();
     }
 }

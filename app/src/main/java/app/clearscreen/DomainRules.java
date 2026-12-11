@@ -7,6 +7,8 @@ import java.util.*;
 import java.util.zip.GZIPInputStream;
 
 final class DomainRules {
+    private static final java.util.regex.Pattern LABEL =
+            java.util.regex.Pattern.compile("[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?");
     private static final Set<String> PROTECTED_HOSTS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
             "localhost", "www.google.com", "google.com", "www.baidu.com", "baidu.com", "qq.com",
             "weixin.qq.com", "login.live.com", "connectivitycheck.gstatic.com", "connectivitycheck.platform.hicloud.com",
@@ -34,9 +36,10 @@ final class DomainRules {
     }
     int size(){return hosts.length;}
     static String normalize(String value){
+        if(value==null)return null;
         String domain=value.trim().toLowerCase(Locale.ROOT);if(domain.endsWith("."))domain=domain.substring(0,domain.length()-1);
         if(domain.length()>253||!domain.contains("."))return null;
-        for(String part:domain.split("\\.",-1))if(!part.matches("[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"))return null;
+        for(String part:domain.split("\\.",-1))if(!LABEL.matcher(part).matches())return null;
         return domain;
     }
 }

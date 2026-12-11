@@ -26,7 +26,7 @@ import org.json.JSONObject;
 final class RulePack {
     static final int MAX_ENVELOPE_BYTES = 900 * 1024;
     static final int MAX_RULES = 1024;
-    static final String DELTA_PATH = "0-update/rules-delta-v2.json";
+    static final String DELTA_PATH = "0-update/rules-delta-v32.json";
     static final String OFFICIAL_PATH = "0-update/rules-v22.json";
     static final String CERTIFICATE_SHA256 = "40d36629d9780396e88d286fa6f43771f8d663fbc0b9e9f951ad84c5153ddf4e";
     private static final String PACKAGE = "app.clearscreen";

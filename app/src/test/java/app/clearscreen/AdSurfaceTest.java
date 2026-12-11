@@ -16,6 +16,34 @@ public class AdSurfaceTest {
         if(id!=null)n.setViewIdResourceName("example.video:id/"+id);
         return n;
     }
+    @Test public void leftSkipNeedsItsSdkLayerBadgeAndReadableButton(){
+        AccessibilityNodeInfo root=node(null,null,"",false,SCREEN);
+        AccessibilityNodeInfo layer=node(root,"ksad_splash_root_container","",false,SCREEN);
+        Rect corner=new Rect(55,120,155,220);
+        AccessibilityNodeInfo button=node(layer,"ksad_splash_circle_skip_left_view","",true,corner);
+        AccessibilityNodeInfo label=node(button,null,"跳过",false,corner);
+        assertNull(SplashSkipper.match(root));
+        node(layer,"ksad_logo_text","广告",false,new Rect(60,1800,175,1860));
+        assertEquals(button,SplashSkipper.match(root));
+        label.setText("跳过验证");assertNull(SplashSkipper.match(root));
+        label.setText("跳过");button.setViewIdResourceName("example.video:id/back");
+        assertNull(SplashSkipper.match(root));
+    }
+    @Test public void cornerIconIsLocalToItsBannerAndNeverActsOnConsent(){
+        AccessibilityNodeInfo root=node(null,null,"",false,SCREEN);
+        AccessibilityNodeInfo panel=node(root,"interact_ad_root","",true,new Rect(60,400,1020,1700));
+        AccessibilityNodeInfo close=node(panel,"iv_close","",true,new Rect(921,430,981,490));
+        node(root,null,"广告",false,new Rect(120,480,210,515));
+        assertNull(PopupMatch.findGenericAd(root,SCREEN));
+        node(panel,null,"广告",false,new Rect(130,490,230,525));
+        AccessibilityNodeInfo info=node(panel,"inter_app_miit_info","开发者：示例 版本号 2 功能 | 权限 | 隐私",false,new Rect(110,1470,900,1550));
+        assertEquals(close,PopupMatch.findGenericAd(root,SCREEN).target);
+        info.setClickable(true);assertNull(PopupMatch.findGenericAd(root,SCREEN));
+        info.setClickable(false);info.setText("开发者：示例 版本号 2 功能 | 权限 | 隐私 付款");
+        assertNull(PopupMatch.findGenericAd(root,SCREEN));
+        info.setText("");panel.setViewIdResourceName("example.video:id/content");
+        assertNull(PopupMatch.findGenericAd(root,SCREEN));
+    }
     @Test public void textInsideAnAdLayerNeedsNoSecondTextBadge(){
         AccessibilityNodeInfo root=node(null,null,"",false,SCREEN);
         AccessibilityNodeInfo layer=node(root,"ad_container","",false,SCREEN);

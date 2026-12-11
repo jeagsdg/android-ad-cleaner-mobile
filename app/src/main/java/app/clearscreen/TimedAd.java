@@ -14,7 +14,9 @@ final class TimedAd {
     private static final String NUM="([0-9]{1,2})";
     private static final String UNIT="(?:秒(?:钟|鐘)?|s(?:ec(?:ond)?s?)?)";
     private static final String EXIT="(?:跳过|跳過|关闭|關閉|继续(?:上滑)?观看(?:短剧)?|繼續(?:上滑)?觀看(?:短劇)?)";
-    private static final Pattern LOCKED=Pattern.compile("(?:(?:广告|廣告)[·:|,]?)?"+NUM+UNIT+"[后後](?:才可|可|可以)?"+EXIT+"(?:此?(?:广告|廣告))?|(?:skip|close)(?:this)?(?:ads?)?in"+NUM+UNIT);
+    private static final Pattern LOCKED=Pattern.compile("(?:(?:广告|廣告|剩余|剩餘|还剩|倒计时)[·:|,]?)?"+NUM+UNIT
+            +"(?:之?[后後]|[后後]将)(?:才可|即可|才可以|可|可以|自动|自動)?"+EXIT+"(?:此?(?:广告|廣告))?"
+            +"|(?:skip|close)(?:this)?(?:ads?)?(?:in|after)"+NUM+UNIT);
     private static final Pattern TIMER=Pattern.compile("(?:(?:广告|廣告|倒计时|倒計時|剩余|剩餘|还剩|還剩)[·:|,]?)?"+NUM+UNIT+"(?:[·:|,]?(?:跳过|跳過|关闭|關閉|skip|close))?|(?:跳过|跳過|关闭|關閉|skip|close)(?:广告|廣告|ad)?[·:|,(]?"+NUM+UNIT+"\\)?");
     private static String normalized(CharSequence v){
         return v==null||v.length()>80?"":Normalizer.normalize(v,Normalizer.Form.NFKC)
@@ -37,13 +39,39 @@ final class TimedAd {
                 if(caption!=null&&!caption.isClickable()&&caption.isVisibleToUser()&&inside(n,caption,button)&&locked(caption))return true;
             }
         }
-        return false;
+        return splitSeconds(n,true)>=0;
+    }
+    /** A caption such as [15] [秒后可] [跳过] can be split across TextViews.
+     * Only join passive, ordered fragments on a single small visual line. */
+    static int splitSeconds(AccessibilityNodeInfo row,boolean onlyLocked){
+        int count=row.getChildCount();
+        if(count<2||count>5||!row.isVisibleToUser()||row.isScrollable()||row.isEditable())return -1;
+        Rect box=new Rect();row.getBoundsInScreen(box);
+        if(box.isEmpty())return -1;
+        StringBuilder caption=new StringBuilder();
+        Rect previous=null;
+        for(int i=0;i<count;i++){
+            AccessibilityNodeInfo n=row.getChild(i);
+            if(n==null||!n.isVisibleToUser()||n.isClickable()||n.isEditable()||n.isPassword()
+                    ||n.isCheckable()||n.getChildCount()!=0||!inside(row,n,box))return -1;
+            CharSequence value=n.getText();
+            if(android.text.TextUtils.isEmpty(value))value=n.getContentDescription();
+            if(value==null||value.length()>32)return -1;
+            Rect part=new Rect();n.getBoundsInScreen(part);
+            if(previous!=null&&(part.left<previous.right-2||part.left-previous.right>part.height()
+                    ||Math.abs(part.centerY()-previous.centerY())>Math.min(part.height(),previous.height())/3))return -1;
+            previous=part;
+            caption.append(value);
+        }
+        if(onlyLocked&&!locked(caption))return -1;
+        return seconds(caption);
     }
     private static boolean inside(AccessibilityNodeInfo button,AccessibilityNodeInfo part,Rect bounds){
         if(button.getWindowId()!=part.getWindowId()||!android.text.TextUtils.equals(button.getPackageName(),part.getPackageName()))return false;
         Rect r=new Rect();part.getBoundsInScreen(r);return !r.isEmpty()&&bounds.contains(r);
     }
     static int seconds(CharSequence v){
+        if(v==null||v.length()<2||v.length()>80)return -1;
         String s=normalized(v);if(s.isEmpty())return -1;
         Matcher m=LOCKED.matcher(s);
         if(!m.matches()){m=TIMER.matcher(s);if(!m.matches())return -1;}
@@ -88,6 +116,12 @@ final class TimedAd {
             if(badge==null&&!n.isClickable()&&tagged(n))badge=n;
             seconds=Math.max(seconds,Math.max(seconds(n.getText()),seconds(n.getContentDescription())));
         }
+        if(badge!=null&&seconds<0)for(AccessibilityNodeInfo n:nodes){
+            if(n.getChildCount()<2||n.getChildCount()>5||!onPage(root,n,viewport))continue;
+            Rect line=new Rect();n.getBoundsInScreen(line);
+            if(line.height()<=viewport.height()/5&&line.width()<=viewport.width()*3/4)
+                seconds=Math.max(seconds,splitSeconds(n,false));
+        }
         return badge==null?null:new Evidence(root,badge,seconds);
     }
     /** Only a direct, enabled exit in the corner of a full-page ad, never a host list item. */
@@ -121,7 +155,8 @@ final class TimedAd {
         long nextProbe(long now){
             // The watch already includes three seconds of grace. Sample more
             // closely around unlock without extending a static countdown.
-            return Math.min(until, now+(until-now<=4000 ? 240 : 650));
+            long left=until-now;
+            return Math.min(until,now+(left<=4000?145:left<=8000?360:650));
         }
         long observe(Evidence e,long now){
             if(e==null||!e.samePage(page)){clear();if(e!=null&&e.seconds>=0){page=e;until=now+(e.seconds+3L)*1000;}}

@@ -1,0 +1,242 @@
+{
+  "version": "3.5.0",
+  "code": 32,
+  "scope": "离线重建公开页面，五个通道只读检查，不点击或滑动。按树比较各通道选中节点的并集，空数组表示未选。选择未标注节点不算通过。",
+  "overlap": {
+    "fixedTrees": 958,
+    "expansionTrees": 455,
+    "samePackageAndTreeId": 6,
+    "uniqueTrees": 1407,
+    "catalogPackages": 318,
+    "coveredCatalogPackages": 315,
+    "newPackagesAlsoInFixed": 3
+  },
+  "baseline300": {
+    "all": {
+      "trees": 455,
+      "packages": 218,
+      "positives": 81,
+      "positivePassed": 10,
+      "positivePassedPackages": 10,
+      "negatives": 98,
+      "negativePassed": 98,
+      "unlabeled": 276,
+      "unlabeledWithSelection": 1,
+      "incomplete": 0
+    },
+    "addedCatalog": {
+      "trees": 142,
+      "packages": 57,
+      "positives": 64,
+      "positivePassed": 10,
+      "positivePassedPackages": 10,
+      "negatives": 35,
+      "negativePassed": 35,
+      "unlabeled": 43,
+      "unlabeledWithSelection": 0,
+      "incomplete": 0
+    },
+    "outsideCatalog": {
+      "trees": 313,
+      "packages": 161,
+      "positives": 17,
+      "positivePassed": 0,
+      "positivePassedPackages": 0,
+      "negatives": 63,
+      "negativePassed": 63,
+      "unlabeled": 233,
+      "unlabeledWithSelection": 1,
+      "incomplete": 0
+    }
+  },
+  "current": {
+    "all": {
+      "trees": 455,
+      "packages": 218,
+      "positives": 81,
+      "positivePassed": 57,
+      "positivePassedPackages": 57,
+      "negatives": 98,
+      "negativePassed": 98,
+      "unlabeled": 276,
+      "unlabeledWithSelection": 1,
+      "incomplete": 0
+    },
+    "addedCatalog": {
+      "trees": 142,
+      "packages": 57,
+      "positives": 64,
+      "positivePassed": 57,
+      "positivePassedPackages": 57,
+      "negatives": 35,
+      "negativePassed": 35,
+      "unlabeled": 43,
+      "unlabeledWithSelection": 0,
+      "incomplete": 0
+    },
+    "outsideCatalog": {
+      "trees": 313,
+      "packages": 161,
+      "positives": 17,
+      "positivePassed": 0,
+      "positivePassedPackages": 0,
+      "negatives": 63,
+      "negativePassed": 63,
+      "unlabeled": 233,
+      "unlabeledWithSelection": 1,
+      "incomplete": 0
+    }
+  },
+  "channelColumns": [
+    "3.0有选择",
+    "3.5有选择",
+    "新增",
+    "丢失",
+    "改选"
+  ],
+  "channels": {
+    "splash": [
+      10,
+      24,
+      14,
+      0,
+      0
+    ],
+    "catalog": [
+      0,
+      35,
+      35,
+      0,
+      0
+    ],
+    "popup": [
+      2,
+      2,
+      0,
+      0,
+      0
+    ],
+    "menuEntry": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "menuExit": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "addedTargets": 47,
+  "lostTargets": [],
+  "unexpected": [],
+  "observedColumns": [
+    "包名",
+    "3.0选择",
+    "3.5选择"
+  ],
+  "observations": [
+    [
+      "com.hihonor.android.totemweather",
+      [
+        108
+      ],
+      [
+        108
+      ]
+    ]
+  ],
+  "positiveColumns": [
+    "包名",
+    "预期节点",
+    "3.0选择",
+    "3.5选择"
+  ],
+  "positiveCases": [
+    ["camera.timestamp.mark.watermark",[45],[],[45]],
+    ["cn.cntvnews",[277],[],[277]],
+    ["cn.com.bmac.nfc",[11],[],[11]],
+    ["cn.com.hkgt.gasapp",[6],[],[6]],
+    ["cn.com.yunma.school.app",[15],[],[]],
+    ["cn.ms.pages",[46],[],[]],
+    ["cn.xiaochuankeji.tieba",[32],[32],[32]],
+    ["cn.xiaochuankeji.zuiyouLite",[40],[40],[40]],
+    ["com.ants360.yicamera",[23,24],[],[]],
+    ["com.baidu.homework",[10],[],[10]],
+    ["com.bbk.theme",[683],[],[]],
+    ["com.bbk.theme",[263],[],[263]],
+    ["com.chaoxing.mobile",[12],[],[12]],
+    ["com.chaozh.iReader.dj",[45],[],[45]],
+    ["com.chowbus.branded.molly",[8],[],[]],
+    ["com.crgt.ilife",[11],[],[11]],
+    ["com.cto51.student",[7],[],[7]],
+    ["com.cubic.autohome",[178],[],[178]],
+    ["com.duitang.main",[21],[],[]],
+    ["com.duitang.main",[34],[],[]],
+    ["com.dz.xmbnxj",[17],[],[]],
+    ["com.erksd.qdmk.yxml.sousou",[13],[],[]],
+    ["com.futurefleet.dongguantongbus.ui.dg",[18],[],[18]],
+    ["com.github.eprendre.tingshu",[40],[],[40]],
+    ["com.gvsoft.gofun",[5],[],[5]],
+    ["com.heytap.music",[11],[],[]],
+    ["com.heytap.reader",[5],[],[5]],
+    ["com.hihonor.android.totemweather",[233],[],[]],
+    ["com.hihonor.baidu.browser",[12],[12],[12]],
+    ["com.hihonor.health",[5],[],[5]],
+    ["com.huawei.hwread.dz",[15],[15],[15]],
+    ["com.huawei.lives",[15],[15],[15]],
+    ["com.hungrypanda.waimai",[7],[],[7]],
+    ["com.hungrypanda.waimai",[7],[],[]],
+    ["com.jdcar.jch",[7],[],[7]],
+    ["com.jdcar.jch",[127],[],[]],
+    ["com.jianshu.haruki",[141],[],[141]],
+    ["com.jiongji.andriod.card",[10],[],[10]],
+    ["com.julanling.app",[29],[],[]],
+    ["com.jz.xydj",[61],[],[61]],
+    ["com.kuaishou.nebula",[12],[12],[12]],
+    ["com.kylindev.totalk",[12],[],[12]],
+    ["com.larus.nova",[13],[],[]],
+    ["com.leduoworks.gpstoolbox",[223],[],[223]],
+    ["com.lion.market",[9],[],[9]],
+    ["com.lofter.android",[530],[],[530]],
+    ["com.mci.smagazine",[34],[],[34]],
+    ["com.mi.health",[5],[],[5]],
+    ["com.miui.cloudservice",[4],[],[4]],
+    ["com.mt.mtxx.mtxx",[7],[],[]],
+    ["com.nn.accelerator.box",[27],[],[]],
+    ["com.nn.accelerator.box",[18],[18],[18]],
+    ["com.onelap.bls.dear",[10],[],[10]],
+    ["com.onethingcloud.android",[8],[],[]],
+    ["com.pwrd.steam.esports",[7],[],[7]],
+    ["com.qingwatq.weather",[63],[],[63]],
+    ["com.readunion.ireader",[177],[],[177]],
+    ["com.ruanmei.ithome",[243],[],[243]],
+    ["com.sainti.eduread",[18],[],[18]],
+    ["com.shanxiang.wangxiao",[7],[],[7]],
+    ["com.shizi.tool.p3",[18],[],[]],
+    ["com.snda.wifilocating",[13],[],[]],
+    ["com.spotify.music",[25],[25],[25]],
+    ["com.suda.yzune.wakeupschedule",[8],[],[8]],
+    ["com.sup.android.superb",[132],[],[132]],
+    ["com.sys.washmashine",[28],[],[28]],
+    ["com.tencent.qqmusiclite.universal",[99],[],[]],
+    ["com.tencent.qqmusiclite.universal",[35],[35],[35]],
+    ["com.tianqi2345",[6],[],[6]],
+    ["com.tianqi2345",[270],[],[]],
+    ["com.tipsoon.android",[9],[],[9]],
+    ["com.tmall.campus.and",[6],[],[]],
+    ["com.tnscreen.main",[27],[],[27]],
+    ["com.vehicles.activities",[15],[],[15]],
+    ["com.wanbangauto.chargepile",[19],[],[19]],
+    ["com.weico.international",[31],[],[31]],
+    ["com.xiaomi.vipaccount",[6],[],[]],
+    ["com.xiaomi.vipaccount",[7],[],[7]],
+    ["com.yingyonghui.market",[14],[],[14]],
+    ["com.youloft.icloser",[14],[],[14]],
+    ["com.zy.flt_yishang",[9],[9],[9]]
+  ]
+}

@@ -16823,6 +16823,2370 @@
       "evidence": "resource",
       "requireClickable": true,
       "matchTime": 10000
+    },
+    {
+      "package": "com.jiongji.andriod.card",
+      "name": "百词斩",
+      "group": "开屏广告",
+      "groupKey": 350,
+      "ruleIndex": 21705324,
+      "activityIds": [
+        "com.baicizhan.main.activity.LoadingPageActivity"
+      ],
+      "exactActivity": true,
+      "selector": "[id=\"com.jiongji.andriod.card:id/ahz\"] >n @TextView[id=\"com.jiongji.andriod.card:id/ai4\"][text*=\"跳过\"][text.length<=14][clickable=true][childCount=0]",
+      "targetSelector": {
+        "path": [
+          {
+            "class": "*",
+            "tests": [
+              [
+                [
+                  [
+                    "id",
+                    "=",
+                    "com.jiongji.andriod.card:id/ahz"
+                  ]
+                ]
+              ]
+            ]
+          },
+          {
+            "class": "TextView",
+            "tests": [
+              [
+                [
+                  [
+                    "id",
+                    "=",
+                    "com.jiongji.andriod.card:id/ai4"
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "text",
+                    "*=",
+                    "跳过"
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "text.length",
+                    "<=",
+                    14
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "clickable",
+                    "=",
+                    true
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "childCount",
+                    "=",
+                    0
+                  ]
+                ]
+              ]
+            ]
+          }
+        ],
+        "relations": [
+          [
+            ">",
+            []
+          ]
+        ],
+        "target": 1
+      },
+      "required": [],
+      "requiredSelectors": [],
+      "snapshots": [
+        "https://i.gkd.li/i/21705324"
+      ],
+      "reference": {
+        "versionName": "7.8.7",
+        "snapshotSha256": "c86e522abfd7079e7737579183629f50db72692739add477a8db6eb85a3a540e"
+      },
+      "evidence": "structure",
+      "matchTime": 10000,
+      "requireClickable": true
+    },
+    {
+      "package": "com.kuaishou.nebula",
+      "name": "快手极速版",
+      "group": "开屏广告",
+      "groupKey": 350,
+      "ruleIndex": 17631261,
+      "activityIds": [
+        "com.yxcorp.gifshow.HomeActivity"
+      ],
+      "exactActivity": true,
+      "selector": "[id=\"com.kuaishou.nebula:id/splash_image_cover\"] >n @TextView[id=\"com.kuaishou.nebula:id/splash_skip_text\"][text*=\"跳过\"][text.length<=14][clickable=true][childCount=0]",
+      "targetSelector": {
+        "path": [
+          {
+            "class": "*",
+            "tests": [
+              [
+                [
+                  [
+                    "id",
+                    "=",
+                    "com.kuaishou.nebula:id/splash_image_cover"
+                  ]
+                ]
+              ]
+            ]
+          },
+          {
+            "class": "TextView",
+            "tests": [
+              [
+                [
+                  [
+                    "id",
+                    "=",
+                    "com.kuaishou.nebula:id/splash_skip_text"
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "text",
+                    "*=",
+                    "跳过"
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "text.length",
+                    "<=",
+                    14
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "clickable",
+                    "=",
+                    true
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "childCount",
+                    "=",
+                    0
+                  ]
+                ]
+              ]
+            ]
+          }
+        ],
+        "relations": [
+          [
+            ">",
+            []
+          ]
+        ],
+        "target": 1
+      },
+      "required": [
+        {
+          "path": [
+            {
+              "class": "*",
+              "tests": [
+                [
+                  [
+                    [
+                      "id",
+                      "=",
+                      "com.kuaishou.nebula:id/splash_ad_label"
+                    ]
+                  ]
+                ],
+                [
+                  [
+                    [
+                      "text",
+                      "=",
+                      "广告"
+                    ]
+                  ]
+                ]
+              ]
+            }
+          ],
+          "relations": [],
+          "target": 0
+        }
+      ],
+      "requiredSelectors": [
+        "[id=\"com.kuaishou.nebula:id/splash_ad_label\"][text=\"广告\"]"
+      ],
+      "snapshots": [
+        "https://i.gkd.li/i/17631261"
+      ],
+      "reference": {
+        "versionName": "12.9.40.8943",
+        "snapshotSha256": "54e837a74778675b99df59342f06ee1fc5ef6ffaa649779208092152cc37f8ee"
+      },
+      "evidence": "structure",
+      "matchTime": 10000,
+      "requireClickable": true
+    },
+    {
+      "package": "com.huawei.hwread.dz",
+      "name": "华为阅读",
+      "group": "开屏广告",
+      "groupKey": 350,
+      "ruleIndex": 15862073,
+      "activityIds": [
+        "com.huawei.reader.launch.impl.splash.SplashScreenActivity"
+      ],
+      "exactActivity": true,
+      "selector": "[id=\"com.huawei.hms.ads.uiengine:id/hiad_labels_layout\"] >n @TextView[id=\"com.huawei.hms.ads.uiengine:id/hiad_skip_text\"][text*=\"跳过\"][text.length<=14][clickable=true][childCount=0]",
+      "targetSelector": {
+        "path": [
+          {
+            "class": "*",
+            "tests": [
+              [
+                [
+                  [
+                    "id",
+                    "=",
+                    "com.huawei.hms.ads.uiengine:id/hiad_labels_layout"
+                  ]
+                ]
+              ]
+            ]
+          },
+          {
+            "class": "TextView",
+            "tests": [
+              [
+                [
+                  [
+                    "id",
+                    "=",
+                    "com.huawei.hms.ads.uiengine:id/hiad_skip_text"
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "text",
+                    "*=",
+                    "跳过"
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "text.length",
+                    "<=",
+                    14
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "clickable",
+                    "=",
+                    true
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "childCount",
+                    "=",
+                    0
+                  ]
+                ]
+              ]
+            ]
+          }
+        ],
+        "relations": [
+          [
+            ">",
+            []
+          ]
+        ],
+        "target": 1
+      },
+      "required": [
+        {
+          "path": [
+            {
+              "class": "*",
+              "tests": [
+                [
+                  [
+                    [
+                      "id",
+                      "=",
+                      "com.huawei.hwread.dz:id/splash_pps_view"
+                    ]
+                  ]
+                ]
+              ]
+            }
+          ],
+          "relations": [],
+          "target": 0
+        }
+      ],
+      "requiredSelectors": [
+        "[id=\"com.huawei.hwread.dz:id/splash_pps_view\"]"
+      ],
+      "snapshots": [
+        "https://i.gkd.li/i/15862073"
+      ],
+      "reference": {
+        "versionName": "9.1.34.300",
+        "snapshotSha256": "6f4cf404bb5ca76d1da13db6bf6a406ff159cbf7a3211a94f26a9e59bca25dde"
+      },
+      "evidence": "structure",
+      "matchTime": 10000,
+      "requireClickable": true
+    },
+    {
+      "package": "com.chaoxing.mobile",
+      "name": "学习通",
+      "group": "开屏广告",
+      "groupKey": 350,
+      "ruleIndex": 26644070,
+      "activityIds": [
+        "com.chaoxing.mobile.activity.SplashActivity"
+      ],
+      "exactActivity": true,
+      "selector": "[id=\"com.chaoxing.mobile:id/promotion_view\"] >n @RelativeLayout[id=\"com.chaoxing.mobile:id/jump_view\"][clickable=true] >n [id=\"com.chaoxing.mobile:id/btn_jump\"][text*=\"跳过\"][text.length<=14]",
+      "targetSelector": {
+        "path": [
+          {
+            "class": "*",
+            "tests": [
+              [
+                [
+                  [
+                    "id",
+                    "=",
+                    "com.chaoxing.mobile:id/promotion_view"
+                  ]
+                ]
+              ]
+            ]
+          },
+          {
+            "class": "RelativeLayout",
+            "tests": [
+              [
+                [
+                  [
+                    "id",
+                    "=",
+                    "com.chaoxing.mobile:id/jump_view"
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "clickable",
+                    "=",
+                    true
+                  ]
+                ]
+              ]
+            ]
+          },
+          {
+            "class": "*",
+            "tests": [
+              [
+                [
+                  [
+                    "id",
+                    "=",
+                    "com.chaoxing.mobile:id/btn_jump"
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "text",
+                    "*=",
+                    "跳过"
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "text.length",
+                    "<=",
+                    14
+                  ]
+                ]
+              ]
+            ]
+          }
+        ],
+        "relations": [
+          [
+            ">",
+            []
+          ],
+          [
+            ">",
+            []
+          ]
+        ],
+        "target": 1
+      },
+      "required": [],
+      "requiredSelectors": [],
+      "snapshots": [
+        "https://i.gkd.li/i/26644070"
+      ],
+      "reference": {
+        "versionName": "6.7.5",
+        "snapshotSha256": "b4f48b25740109fbe7524dacdcc7393eb9aa53db131f69df4686af1e30ab1ee1"
+      },
+      "evidence": "structure",
+      "matchTime": 10000,
+      "requireClickable": true
+    },
+    {
+      "package": "com.yingyonghui.market",
+      "name": "应用汇",
+      "group": "开屏广告",
+      "groupKey": 350,
+      "ruleIndex": 32155585,
+      "activityIds": [
+        "com.yingyonghui.market.ui.MainActivity"
+      ],
+      "exactActivity": true,
+      "selector": "@LinearLayout[id=\"com.yingyonghui.market:id/splashAdvert_skipLayout\"][clickable=true] >n [id=\"com.yingyonghui.market:id/splashAdvert_skipText\"][text=\"跳过\"]",
+      "targetSelector": {
+        "path": [
+          {
+            "class": "LinearLayout",
+            "tests": [
+              [
+                [
+                  [
+                    "id",
+                    "=",
+                    "com.yingyonghui.market:id/splashAdvert_skipLayout"
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "clickable",
+                    "=",
+                    true
+                  ]
+                ]
+              ]
+            ]
+          },
+          {
+            "class": "*",
+            "tests": [
+              [
+                [
+                  [
+                    "id",
+                    "=",
+                    "com.yingyonghui.market:id/splashAdvert_skipText"
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "text",
+                    "=",
+                    "跳过"
+                  ]
+                ]
+              ]
+            ]
+          }
+        ],
+        "relations": [
+          [
+            ">",
+            []
+          ]
+        ],
+        "target": 0
+      },
+      "required": [
+        {
+          "path": [
+            {
+              "class": "*",
+              "tests": [
+                [
+                  [
+                    [
+                      "id",
+                      "=",
+                      "com.yingyonghui.market:id/image_splash_advert"
+                    ]
+                  ]
+                ]
+              ]
+            }
+          ],
+          "relations": [],
+          "target": 0
+        }
+      ],
+      "requiredSelectors": [
+        "[id=\"com.yingyonghui.market:id/image_splash_advert\"]"
+      ],
+      "snapshots": [
+        "https://i.gkd.li/i/32155585"
+      ],
+      "reference": {
+        "versionName": "2.1.65380",
+        "snapshotSha256": "2157499d509693d2bf2494260115125105f2c01b2242e911a489e17ea78ac855"
+      },
+      "evidence": "structure",
+      "matchTime": 10000,
+      "requireClickable": true
+    },
+    {
+      "package": "com.pwrd.steam.esports",
+      "name": "完美世界电竞",
+      "group": "开屏广告",
+      "groupKey": 350,
+      "ruleIndex": 21808124,
+      "activityIds": [
+        "com.pwrd.steam.esports.ui.activity.launcher.AdvertisementActivity"
+      ],
+      "exactActivity": true,
+      "selector": "@RelativeLayout[id=\"com.pwrd.steam.esports:id/rl_skip\"][clickable=true] >n [id=\"com.pwrd.steam.esports:id/tv_advertisement_timer\"][text*=\"跳过\"][text.length<=14]",
+      "targetSelector": {
+        "path": [
+          {
+            "class": "RelativeLayout",
+            "tests": [
+              [
+                [
+                  [
+                    "id",
+                    "=",
+                    "com.pwrd.steam.esports:id/rl_skip"
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "clickable",
+                    "=",
+                    true
+                  ]
+                ]
+              ]
+            ]
+          },
+          {
+            "class": "*",
+            "tests": [
+              [
+                [
+                  [
+                    "id",
+                    "=",
+                    "com.pwrd.steam.esports:id/tv_advertisement_timer"
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "text",
+                    "*=",
+                    "跳过"
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "text.length",
+                    "<=",
+                    14
+                  ]
+                ]
+              ]
+            ]
+          }
+        ],
+        "relations": [
+          [
+            ">",
+            []
+          ]
+        ],
+        "target": 0
+      },
+      "required": [
+        {
+          "path": [
+            {
+              "class": "*",
+              "tests": [
+                [
+                  [
+                    [
+                      "id",
+                      "=",
+                      "com.pwrd.steam.esports:id/iv_advertisement_image"
+                    ]
+                  ]
+                ]
+              ]
+            }
+          ],
+          "relations": [],
+          "target": 0
+        }
+      ],
+      "requiredSelectors": [
+        "[id=\"com.pwrd.steam.esports:id/iv_advertisement_image\"]"
+      ],
+      "snapshots": [
+        "https://i.gkd.li/i/21808124"
+      ],
+      "reference": {
+        "versionName": "3.5.9.184",
+        "snapshotSha256": "2d5d88af277ddc62838b67526495ef7a4998402875f18147551962e4b47b15dd"
+      },
+      "evidence": "structure",
+      "matchTime": 10000,
+      "requireClickable": true
+    },
+    {
+      "package": "com.hihonor.baidu.browser",
+      "name": "百度浏览器(荣耀版)",
+      "group": "开屏广告",
+      "groupKey": 350,
+      "ruleIndex": 32739487,
+      "activityIds": [
+        "com.baidu.searchbox.MainActivity"
+      ],
+      "exactActivity": true,
+      "selector": "@TextView[id=\"com.hihonor.baidu.browser:id/obfuscated\"][text*=\"跳过\"][text.length<=14][clickable=true][childCount=0]",
+      "targetSelector": {
+        "path": [
+          {
+            "class": "TextView",
+            "tests": [
+              [
+                [
+                  [
+                    "id",
+                    "=",
+                    "com.hihonor.baidu.browser:id/obfuscated"
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "text",
+                    "*=",
+                    "跳过"
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "text.length",
+                    "<=",
+                    14
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "clickable",
+                    "=",
+                    true
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "childCount",
+                    "=",
+                    0
+                  ]
+                ]
+              ]
+            ]
+          }
+        ],
+        "relations": [],
+        "target": 0
+      },
+      "required": [
+        {
+          "path": [
+            {
+              "class": "*",
+              "tests": [
+                [
+                  [
+                    [
+                      "id",
+                      "=",
+                      "com.hihonor.baidu.browser:id/obfuscated"
+                    ]
+                  ]
+                ],
+                [
+                  [
+                    [
+                      "text",
+                      "=",
+                      "广告"
+                    ]
+                  ]
+                ]
+              ]
+            }
+          ],
+          "relations": [],
+          "target": 0
+        }
+      ],
+      "requiredSelectors": [
+        "[id=\"com.hihonor.baidu.browser:id/obfuscated\"][text=\"广告\"]"
+      ],
+      "snapshots": [
+        "https://i.gkd.li/i/32739487"
+      ],
+      "reference": {
+        "versionName": "8.1.2.21",
+        "snapshotSha256": "e5ff4b9844bea6094c94a7f3b18f0de8c80bd9153b5f84f1d338b283d1065a71"
+      },
+      "evidence": "structure",
+      "matchTime": 10000,
+      "requireClickable": true
+    },
+    {
+      "package": "cn.xiaochuankeji.zuiyouLite",
+      "name": "皮皮搞笑",
+      "group": "开屏广告",
+      "groupKey": 350,
+      "ruleIndex": 14546304,
+      "activityIds": [
+        "cn.xiaochuankeji.zuiyouLite.ui.splash.SplashActivity"
+      ],
+      "exactActivity": true,
+      "selector": "[id=\"com.byted.pangle:id/tt_splash_view\"] >n @View[id=\"com.byted.pangle:id/tt_splash_skip_btn\"][clickable=true][childCount=0]",
+      "targetSelector": {
+        "path": [
+          {
+            "class": "*",
+            "tests": [
+              [
+                [
+                  [
+                    "id",
+                    "=",
+                    "com.byted.pangle:id/tt_splash_view"
+                  ]
+                ]
+              ]
+            ]
+          },
+          {
+            "class": "View",
+            "tests": [
+              [
+                [
+                  [
+                    "id",
+                    "=",
+                    "com.byted.pangle:id/tt_splash_skip_btn"
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "clickable",
+                    "=",
+                    true
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "childCount",
+                    "=",
+                    0
+                  ]
+                ]
+              ]
+            ]
+          }
+        ],
+        "relations": [
+          [
+            ">",
+            []
+          ]
+        ],
+        "target": 1
+      },
+      "required": [
+        {
+          "path": [
+            {
+              "class": "*",
+              "tests": [
+                [
+                  [
+                    [
+                      "id",
+                      "=",
+                      "cn.xiaochuankeji.zuiyouLite:id/spalsh_ad_view"
+                    ]
+                  ]
+                ]
+              ]
+            }
+          ],
+          "relations": [],
+          "target": 0
+        }
+      ],
+      "requiredSelectors": [
+        "[id=\"cn.xiaochuankeji.zuiyouLite:id/spalsh_ad_view\"]"
+      ],
+      "snapshots": [
+        "https://i.gkd.li/i/14546304"
+      ],
+      "reference": {
+        "versionName": "2.97.2",
+        "snapshotSha256": "b0dd15c26a40b926423be7384c6d1036509ae34be78797b452fbdaef2a03cd71"
+      },
+      "evidence": "structure",
+      "matchTime": 10000,
+      "requireClickable": true
+    },
+    {
+      "package": "com.bbk.theme",
+      "name": "(vivo)主题",
+      "group": "开屏广告",
+      "groupKey": 350,
+      "ruleIndex": 30565834,
+      "activityIds": [
+        "com.baidu.input.imebusiness.scheme.ImeSchemeActivity"
+      ],
+      "exactActivity": true,
+      "selector": "[id=\"com.bbk.theme:id/splash_ad_container\"] >n @TextView[text*=\"跳过\"][text.length<=14][clickable=true][childCount=0]",
+      "targetSelector": {
+        "path": [
+          {
+            "class": "*",
+            "tests": [
+              [
+                [
+                  [
+                    "id",
+                    "=",
+                    "com.bbk.theme:id/splash_ad_container"
+                  ]
+                ]
+              ]
+            ]
+          },
+          {
+            "class": "TextView",
+            "tests": [
+              [
+                [
+                  [
+                    "text",
+                    "*=",
+                    "跳过"
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "text.length",
+                    "<=",
+                    14
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "clickable",
+                    "=",
+                    true
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "childCount",
+                    "=",
+                    0
+                  ]
+                ]
+              ]
+            ]
+          }
+        ],
+        "relations": [
+          [
+            ">",
+            []
+          ]
+        ],
+        "target": 1
+      },
+      "required": [
+        {
+          "path": [
+            {
+              "class": "*",
+              "tests": [
+                [
+                  [
+                    [
+                      "text",
+                      "=",
+                      "广告"
+                    ]
+                  ]
+                ]
+              ]
+            }
+          ],
+          "relations": [],
+          "target": 0
+        }
+      ],
+      "requiredSelectors": [
+        "[text=\"广告\"]"
+      ],
+      "snapshots": [
+        "https://i.gkd.li/i/30565834"
+      ],
+      "reference": {
+        "versionName": "20.3.4.0",
+        "snapshotSha256": "1840cea594ec1f77e2c9684515d07763ea4d5522cc7d3977d096264919717089"
+      },
+      "evidence": "structure",
+      "matchTime": 10000,
+      "requireClickable": true
+    },
+    {
+      "package": "com.mci.smagazine",
+      "name": "三星阅读",
+      "group": "开屏广告",
+      "groupKey": 350,
+      "ruleIndex": 14573324,
+      "activityIds": [
+        "com.chaozh.iReader.ui.activity.WelcomeActivity"
+      ],
+      "exactActivity": true,
+      "selector": "@TextView[text*=\"跳过\"][text.length<=14][clickable=true][childCount=0]",
+      "targetSelector": {
+        "path": [
+          {
+            "class": "TextView",
+            "tests": [
+              [
+                [
+                  [
+                    "text",
+                    "*=",
+                    "跳过"
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "text.length",
+                    "<=",
+                    14
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "clickable",
+                    "=",
+                    true
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "childCount",
+                    "=",
+                    0
+                  ]
+                ]
+              ]
+            ]
+          }
+        ],
+        "relations": [],
+        "target": 0
+      },
+      "required": [
+        {
+          "path": [
+            {
+              "class": "*",
+              "tests": [
+                [
+                  [
+                    [
+                      "id",
+                      "=",
+                      "com.byted.pangle:id/tt_splash_express_container"
+                    ]
+                  ]
+                ]
+              ]
+            }
+          ],
+          "relations": [],
+          "target": 0
+        },
+        {
+          "path": [
+            {
+              "class": "*",
+              "tests": [
+                [
+                  [
+                    [
+                      "id",
+                      "=",
+                      "com.byted.pangle:id/tt_ad_logo"
+                    ]
+                  ]
+                ]
+              ]
+            }
+          ],
+          "relations": [],
+          "target": 0
+        }
+      ],
+      "requiredSelectors": [
+        "[id=\"com.byted.pangle:id/tt_splash_express_container\"]",
+        "[id=\"com.byted.pangle:id/tt_ad_logo\"]"
+      ],
+      "snapshots": [
+        "https://i.gkd.li/i/14573324"
+      ],
+      "reference": {
+        "versionName": "7.37.32.20240105",
+        "snapshotSha256": "dc8bf9e5e273095ac7bc4da3e8dd624861b6cf5a74ab8a55f98c4234b8abbf31"
+      },
+      "evidence": "structure",
+      "matchTime": 10000,
+      "requireClickable": true
+    },
+    {
+      "package": "com.tipsoon.android",
+      "name": "简讯",
+      "group": "开屏广告",
+      "groupKey": 350,
+      "ruleIndex": 14568317,
+      "activityIds": [
+        "com.tipsoon.android.activity.WelcomeActivity"
+      ],
+      "exactActivity": true,
+      "selector": "@TextView[id=\"com.tipsoon.android:id/tv_cancle_ad\"][text*=\"跳过\"][text.length<=14][clickable=true][childCount=0]",
+      "targetSelector": {
+        "path": [
+          {
+            "class": "TextView",
+            "tests": [
+              [
+                [
+                  [
+                    "id",
+                    "=",
+                    "com.tipsoon.android:id/tv_cancle_ad"
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "text",
+                    "*=",
+                    "跳过"
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "text.length",
+                    "<=",
+                    14
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "clickable",
+                    "=",
+                    true
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "childCount",
+                    "=",
+                    0
+                  ]
+                ]
+              ]
+            ]
+          }
+        ],
+        "relations": [],
+        "target": 0
+      },
+      "required": [
+        {
+          "path": [
+            {
+              "class": "*",
+              "tests": [
+                [
+                  [
+                    [
+                      "id",
+                      "=",
+                      "com.tipsoon.android:id/img_ad"
+                    ]
+                  ]
+                ]
+              ]
+            }
+          ],
+          "relations": [],
+          "target": 0
+        }
+      ],
+      "requiredSelectors": [
+        "[id=\"com.tipsoon.android:id/img_ad\"]"
+      ],
+      "snapshots": [
+        "https://i.gkd.li/i/14568317"
+      ],
+      "reference": {
+        "versionName": "5.0.26",
+        "snapshotSha256": "53efe4ae3db1f005a719e5ae42654234a1e6fe47df02a89244e86fabd929911b"
+      },
+      "evidence": "structure",
+      "matchTime": 10000,
+      "requireClickable": true
+    },
+    {
+      "package": "com.nn.accelerator.box",
+      "name": "雷神加速器",
+      "group": "开屏广告",
+      "groupKey": 350,
+      "ruleIndex": 24695040,
+      "activityIds": [
+        "com.nn.accelerator.box.activity.WelcomeActivity"
+      ],
+      "exactActivity": true,
+      "selector": "[id=\"com.nn.accelerator.box:id/ptgSplashSkipFl\"] >n @LinearLayout[id=\"com.nn.accelerator.box:id/ptgSkipLayout\"][clickable=true]",
+      "targetSelector": {
+        "path": [
+          {
+            "class": "*",
+            "tests": [
+              [
+                [
+                  [
+                    "id",
+                    "=",
+                    "com.nn.accelerator.box:id/ptgSplashSkipFl"
+                  ]
+                ]
+              ]
+            ]
+          },
+          {
+            "class": "LinearLayout",
+            "tests": [
+              [
+                [
+                  [
+                    "id",
+                    "=",
+                    "com.nn.accelerator.box:id/ptgSkipLayout"
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "clickable",
+                    "=",
+                    true
+                  ]
+                ]
+              ]
+            ]
+          }
+        ],
+        "relations": [
+          [
+            ">",
+            []
+          ]
+        ],
+        "target": 1
+      },
+      "required": [
+        {
+          "path": [
+            {
+              "class": "*",
+              "tests": [
+                [
+                  [
+                    [
+                      "id",
+                      "=",
+                      "com.nn.accelerator.box:id/ptg_ad_logo"
+                    ]
+                  ]
+                ]
+              ]
+            }
+          ],
+          "relations": [],
+          "target": 0
+        }
+      ],
+      "requiredSelectors": [
+        "[id=\"com.nn.accelerator.box:id/ptg_ad_logo\"]"
+      ],
+      "snapshots": [
+        "https://i.gkd.li/i/24695040"
+      ],
+      "reference": {
+        "versionName": "2.3.4",
+        "snapshotSha256": "cb32c1f81aed1c4958e610974b8d91e2679470c8f0d974a5dd10c8215f6e82c9"
+      },
+      "evidence": "structure",
+      "matchTime": 10000,
+      "requireClickable": true
+    },
+    {
+      "package": "com.kylindev.totalk",
+      "name": "滔滔对讲",
+      "group": "开屏广告",
+      "groupKey": 350,
+      "ruleIndex": 30350919,
+      "activityIds": [
+        "com.kylindev.totalk.app.SplashActivity"
+      ],
+      "exactActivity": true,
+      "selector": "[id=\"com.kylindev.totalk:id/adgain_splash_sound_and_skip_layout\"] >n @LinearLayout[id=\"com.kylindev.totalk:id/adgain_splash_skip_ll\"][clickable=true] >n [id=\"com.kylindev.totalk:id/adgain_splash_skip_text\"][text*=\"跳过\"][text.length<=14]",
+      "targetSelector": {
+        "path": [
+          {
+            "class": "*",
+            "tests": [
+              [
+                [
+                  [
+                    "id",
+                    "=",
+                    "com.kylindev.totalk:id/adgain_splash_sound_and_skip_layout"
+                  ]
+                ]
+              ]
+            ]
+          },
+          {
+            "class": "LinearLayout",
+            "tests": [
+              [
+                [
+                  [
+                    "id",
+                    "=",
+                    "com.kylindev.totalk:id/adgain_splash_skip_ll"
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "clickable",
+                    "=",
+                    true
+                  ]
+                ]
+              ]
+            ]
+          },
+          {
+            "class": "*",
+            "tests": [
+              [
+                [
+                  [
+                    "id",
+                    "=",
+                    "com.kylindev.totalk:id/adgain_splash_skip_text"
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "text",
+                    "*=",
+                    "跳过"
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "text.length",
+                    "<=",
+                    14
+                  ]
+                ]
+              ]
+            ]
+          }
+        ],
+        "relations": [
+          [
+            ">",
+            []
+          ],
+          [
+            ">",
+            []
+          ]
+        ],
+        "target": 1
+      },
+      "required": [],
+      "requiredSelectors": [],
+      "snapshots": [
+        "https://i.gkd.li/i/30350919"
+      ],
+      "reference": {
+        "versionName": "3.0.8.1",
+        "snapshotSha256": "7a9c48f3f9c95d226cacc16348fbb43b7cf2c6defe28ed8e6b635bec1a15fc0a"
+      },
+      "evidence": "structure",
+      "matchTime": 10000,
+      "requireClickable": true
+    },
+    {
+      "package": "com.tnscreen.main",
+      "name": "多屏互动",
+      "group": "开屏广告",
+      "groupKey": 350,
+      "ruleIndex": 18368988,
+      "activityIds": [
+        "com.tcl.tcast.WelcomeActivity"
+      ],
+      "exactActivity": true,
+      "selector": "[id=\"com.tnscreen.main:id/welcome_splash_container\"] >n @LinearLayout[id=\"com.tnscreen.main:id/welcome_ad_view_skip\"][clickable=true]",
+      "targetSelector": {
+        "path": [
+          {
+            "class": "*",
+            "tests": [
+              [
+                [
+                  [
+                    "id",
+                    "=",
+                    "com.tnscreen.main:id/welcome_splash_container"
+                  ]
+                ]
+              ]
+            ]
+          },
+          {
+            "class": "LinearLayout",
+            "tests": [
+              [
+                [
+                  [
+                    "id",
+                    "=",
+                    "com.tnscreen.main:id/welcome_ad_view_skip"
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "clickable",
+                    "=",
+                    true
+                  ]
+                ]
+              ]
+            ]
+          }
+        ],
+        "relations": [
+          [
+            ">",
+            []
+          ]
+        ],
+        "target": 1
+      },
+      "required": [
+        {
+          "path": [
+            {
+              "class": "*",
+              "tests": [
+                [
+                  [
+                    [
+                      "id",
+                      "=",
+                      "com.tnscreen.main:id/welcome_ad_container"
+                    ]
+                  ]
+                ]
+              ]
+            }
+          ],
+          "relations": [],
+          "target": 0
+        }
+      ],
+      "requiredSelectors": [
+        "[id=\"com.tnscreen.main:id/welcome_ad_container\"]"
+      ],
+      "snapshots": [
+        "https://i.gkd.li/i/18368988"
+      ],
+      "reference": {
+        "versionName": "10.1.236",
+        "snapshotSha256": "9d6de9887b028b0bde72118bb958a643c16b35d3284250682e078f3eb131e653"
+      },
+      "evidence": "structure",
+      "matchTime": 10000,
+      "requireClickable": true
+    },
+    {
+      "package": "com.shanxiang.wangxiao",
+      "name": "山香网校",
+      "group": "开屏广告",
+      "groupKey": 350,
+      "ruleIndex": 26356382,
+      "activityIds": [
+        "com.shanxiang.wangxiao.ui.main.SplashActivity"
+      ],
+      "exactActivity": true,
+      "selector": "[id=\"com.shanxiang.wangxiao:id/rl_advertising\"] >n @View[id=\"com.shanxiang.wangxiao:id/countDownView\"][clickable=true][childCount=0]",
+      "targetSelector": {
+        "path": [
+          {
+            "class": "*",
+            "tests": [
+              [
+                [
+                  [
+                    "id",
+                    "=",
+                    "com.shanxiang.wangxiao:id/rl_advertising"
+                  ]
+                ]
+              ]
+            ]
+          },
+          {
+            "class": "View",
+            "tests": [
+              [
+                [
+                  [
+                    "id",
+                    "=",
+                    "com.shanxiang.wangxiao:id/countDownView"
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "clickable",
+                    "=",
+                    true
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "childCount",
+                    "=",
+                    0
+                  ]
+                ]
+              ]
+            ]
+          }
+        ],
+        "relations": [
+          [
+            ">",
+            []
+          ]
+        ],
+        "target": 1
+      },
+      "required": [
+        {
+          "path": [
+            {
+              "class": "*",
+              "tests": [
+                [
+                  [
+                    [
+                      "id",
+                      "=",
+                      "com.shanxiang.wangxiao:id/iv_advertising"
+                    ]
+                  ]
+                ]
+              ]
+            }
+          ],
+          "relations": [],
+          "target": 0
+        }
+      ],
+      "requiredSelectors": [
+        "[id=\"com.shanxiang.wangxiao:id/iv_advertising\"]"
+      ],
+      "snapshots": [
+        "https://i.gkd.li/i/26356382"
+      ],
+      "reference": {
+        "versionName": "4.0.7",
+        "snapshotSha256": "11a132dfef01b649282590a56d7c2340e3cc43c18a8280567e35280b470b0765"
+      },
+      "evidence": "structure",
+      "matchTime": 10000,
+      "requireClickable": true
+    },
+    {
+      "package": "com.sys.washmashine",
+      "name": "小依",
+      "group": "开屏广告",
+      "groupKey": 350,
+      "ruleIndex": 22274999,
+      "activityIds": [
+        "com.sys.washmashine.mvp.activity.SplashAy"
+      ],
+      "exactActivity": true,
+      "selector": "[id=\"com.sys.washmashine:id/ksad_splash_root_container\"] >n @ViewGroup[desc=\"skip_button\"][clickable=true][childCount=0]",
+      "targetSelector": {
+        "path": [
+          {
+            "class": "*",
+            "tests": [
+              [
+                [
+                  [
+                    "id",
+                    "=",
+                    "com.sys.washmashine:id/ksad_splash_root_container"
+                  ]
+                ]
+              ]
+            ]
+          },
+          {
+            "class": "ViewGroup",
+            "tests": [
+              [
+                [
+                  [
+                    "desc",
+                    "=",
+                    "skip_button"
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "clickable",
+                    "=",
+                    true
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "childCount",
+                    "=",
+                    0
+                  ]
+                ]
+              ]
+            ]
+          }
+        ],
+        "relations": [
+          [
+            ">",
+            []
+          ]
+        ],
+        "target": 1
+      },
+      "required": [
+        {
+          "path": [
+            {
+              "class": "*",
+              "tests": [
+                [
+                  [
+                    [
+                      "text",
+                      "=",
+                      "跳过"
+                    ]
+                  ]
+                ]
+              ]
+            }
+          ],
+          "relations": [],
+          "target": 0
+        },
+        {
+          "path": [
+            {
+              "class": "*",
+              "tests": [
+                [
+                  [
+                    [
+                      "text",
+                      "=",
+                      "广告"
+                    ]
+                  ]
+                ]
+              ]
+            }
+          ],
+          "relations": [],
+          "target": 0
+        }
+      ],
+      "requiredSelectors": [
+        "[text=\"跳过\"]",
+        "[text=\"广告\"]"
+      ],
+      "snapshots": [
+        "https://i.gkd.li/i/22274999"
+      ],
+      "reference": {
+        "versionName": "6.5.3",
+        "snapshotSha256": "8fb63fbed0f0dcade0f3ace24e3825b2f2571bd502c4357cfe1bcba7d37eb606"
+      },
+      "evidence": "label",
+      "matchTime": 10000,
+      "requireClickable": true
+    },
+    {
+      "package": "com.huawei.lives",
+      "name": "生活服务",
+      "group": "开屏广告",
+      "groupKey": 350,
+      "ruleIndex": 20788828,
+      "activityIds": [
+        "com.huawei.lives.ui.SplashADActivity"
+      ],
+      "exactActivity": true,
+      "selector": "[id=\"com.huawei.lives:id/pps_splash_view\"] >n @TextView[id=\"com.huawei.hms.ads.uiengine:id/hiad_skip_text\"][text*=\"跳过\"][text.length<=14][clickable=true][childCount=0]",
+      "targetSelector": {
+        "path": [
+          {
+            "class": "*",
+            "tests": [
+              [
+                [
+                  [
+                    "id",
+                    "=",
+                    "com.huawei.lives:id/pps_splash_view"
+                  ]
+                ]
+              ]
+            ]
+          },
+          {
+            "class": "TextView",
+            "tests": [
+              [
+                [
+                  [
+                    "id",
+                    "=",
+                    "com.huawei.hms.ads.uiengine:id/hiad_skip_text"
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "text",
+                    "*=",
+                    "跳过"
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "text.length",
+                    "<=",
+                    14
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "clickable",
+                    "=",
+                    true
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "childCount",
+                    "=",
+                    0
+                  ]
+                ]
+              ]
+            ]
+          }
+        ],
+        "relations": [
+          [
+            ">",
+            []
+          ]
+        ],
+        "target": 1
+      },
+      "required": [
+        {
+          "path": [
+            {
+              "class": "*",
+              "tests": [
+                [
+                  [
+                    [
+                      "id",
+                      "=",
+                      "com.huawei.lives:id/rl_splash_container"
+                    ]
+                  ]
+                ]
+              ]
+            }
+          ],
+          "relations": [],
+          "target": 0
+        }
+      ],
+      "requiredSelectors": [
+        "[id=\"com.huawei.lives:id/rl_splash_container\"]"
+      ],
+      "snapshots": [
+        "https://i.gkd.li/i/20788828"
+      ],
+      "reference": {
+        "versionName": "11.2.9.302",
+        "snapshotSha256": "94a58da578669451286599d20ebfb7ed2a21d1356ab830e0f4112e0e8404dfa8"
+      },
+      "evidence": "structure",
+      "matchTime": 10000,
+      "requireClickable": true
+    },
+    {
+      "package": "com.zy.flt_yishang",
+      "name": "飞猫管家",
+      "group": "开屏广告",
+      "groupKey": 350,
+      "ruleIndex": 24097095,
+      "activityIds": [
+        "com.zy.flt_yishang.MainActivity"
+      ],
+      "exactActivity": true,
+      "selector": "@Button[desc^=\"跳过广告\"][desc.length<=14][clickable=true][childCount=0]",
+      "targetSelector": {
+        "path": [
+          {
+            "class": "Button",
+            "tests": [
+              [
+                [
+                  [
+                    "desc",
+                    "^=",
+                    "跳过广告"
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "desc.length",
+                    "<=",
+                    14
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "clickable",
+                    "=",
+                    true
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "childCount",
+                    "=",
+                    0
+                  ]
+                ]
+              ]
+            ]
+          }
+        ],
+        "relations": [],
+        "target": 0
+      },
+      "required": [],
+      "requiredSelectors": [],
+      "snapshots": [
+        "https://i.gkd.li/i/24097095"
+      ],
+      "reference": {
+        "versionName": "3.1.5",
+        "snapshotSha256": "71ac97710e9acff33f391f572872af84540e8da37eb84c5c0ca2ab48ffc353f4"
+      },
+      "evidence": "structure",
+      "matchTime": 10000,
+      "requireClickable": true
+    },
+    {
+      "package": "com.onelap.bls.dear",
+      "name": "顽鹿运动",
+      "group": "开屏广告",
+      "groupKey": 350,
+      "ruleIndex": 34618778,
+      "activityIds": [
+        "com.onelap.bls.dear.activity.riding_splash.SplashActivity"
+      ],
+      "exactActivity": true,
+      "selector": "[id=\"com.onelap.bls.dear:id/cl_advertisement_splash\"] >n @LinearLayout[id=\"com.onelap.bls.dear:id/ll_skip_advertisement_splash\"][clickable=true]",
+      "targetSelector": {
+        "path": [
+          {
+            "class": "*",
+            "tests": [
+              [
+                [
+                  [
+                    "id",
+                    "=",
+                    "com.onelap.bls.dear:id/cl_advertisement_splash"
+                  ]
+                ]
+              ]
+            ]
+          },
+          {
+            "class": "LinearLayout",
+            "tests": [
+              [
+                [
+                  [
+                    "id",
+                    "=",
+                    "com.onelap.bls.dear:id/ll_skip_advertisement_splash"
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "clickable",
+                    "=",
+                    true
+                  ]
+                ]
+              ]
+            ]
+          }
+        ],
+        "relations": [
+          [
+            ">",
+            []
+          ]
+        ],
+        "target": 1
+      },
+      "required": [
+        {
+          "path": [
+            {
+              "class": "*",
+              "tests": [
+                [
+                  [
+                    [
+                      "id",
+                      "=",
+                      "com.onelap.bls.dear:id/iv_advertisement_splash"
+                    ]
+                  ]
+                ]
+              ]
+            }
+          ],
+          "relations": [],
+          "target": 0
+        }
+      ],
+      "requiredSelectors": [
+        "[id=\"com.onelap.bls.dear:id/iv_advertisement_splash\"]"
+      ],
+      "snapshots": [
+        "https://i.gkd.li/i/34618778"
+      ],
+      "reference": {
+        "versionName": "3.9.2",
+        "snapshotSha256": "2dd5f16a576e307b2c8e53a14d162444191ad264593ece49830f8d55a1c6a5b3"
+      },
+      "evidence": "structure",
+      "matchTime": 10000,
+      "requireClickable": true
+    },
+    {
+      "package": "com.ruanmei.ithome",
+      "name": "IT之家",
+      "group": "开屏广告",
+      "groupKey": 350,
+      "ruleIndex": 16401878,
+      "activityIds": [
+        "com.ruanmei.ithome.ui.MainActivity"
+      ],
+      "exactActivity": true,
+      "selector": "[id=\"com.ruanmei.ithome:id/fl_skip_view\"] >n @FrameLayout[id=\"com.ruanmei.ithome:id/fl_skip\"][clickable=true] >n [id=\"com.ruanmei.ithome:id/tv_skip\"][text*=\"跳过\"][text.length<=14]",
+      "targetSelector": {
+        "path": [
+          {
+            "class": "*",
+            "tests": [
+              [
+                [
+                  [
+                    "id",
+                    "=",
+                    "com.ruanmei.ithome:id/fl_skip_view"
+                  ]
+                ]
+              ]
+            ]
+          },
+          {
+            "class": "FrameLayout",
+            "tests": [
+              [
+                [
+                  [
+                    "id",
+                    "=",
+                    "com.ruanmei.ithome:id/fl_skip"
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "clickable",
+                    "=",
+                    true
+                  ]
+                ]
+              ]
+            ]
+          },
+          {
+            "class": "*",
+            "tests": [
+              [
+                [
+                  [
+                    "id",
+                    "=",
+                    "com.ruanmei.ithome:id/tv_skip"
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "text",
+                    "*=",
+                    "跳过"
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "text.length",
+                    "<=",
+                    14
+                  ]
+                ]
+              ]
+            ]
+          }
+        ],
+        "relations": [
+          [
+            ">",
+            []
+          ],
+          [
+            ">",
+            []
+          ]
+        ],
+        "target": 1
+      },
+      "required": [
+        {
+          "path": [
+            {
+              "class": "*",
+              "tests": [
+                [
+                  [
+                    [
+                      "id",
+                      "=",
+                      "com.ruanmei.ithome:id/rl_splash"
+                    ]
+                  ]
+                ]
+              ]
+            }
+          ],
+          "relations": [],
+          "target": 0
+        }
+      ],
+      "requiredSelectors": [
+        "[id=\"com.ruanmei.ithome:id/rl_splash\"]"
+      ],
+      "snapshots": [
+        "https://i.gkd.li/i/16401878"
+      ],
+      "reference": {
+        "versionName": "8.96",
+        "snapshotSha256": "282c16c57183b4210336fb40e2add2eb38fb7beedfc5f93a70d84a0a8582a175"
+      },
+      "evidence": "structure",
+      "matchTime": 10000,
+      "requireClickable": true
+    },
+    {
+      "package": "com.weico.international",
+      "name": "微博轻享版",
+      "group": "开屏广告",
+      "groupKey": 350,
+      "ruleIndex": 18792649,
+      "activityIds": [
+        "com.weico.international.ui.ad.AdActivity"
+      ],
+      "exactActivity": true,
+      "selector": "[id=\"com.weico.international:id/ksad_splash_root_container\"] >n @ImageView[desc=\"skip_button\"][clickable=true][childCount=0]",
+      "targetSelector": {
+        "path": [
+          {
+            "class": "*",
+            "tests": [
+              [
+                [
+                  [
+                    "id",
+                    "=",
+                    "com.weico.international:id/ksad_splash_root_container"
+                  ]
+                ]
+              ]
+            ]
+          },
+          {
+            "class": "ImageView",
+            "tests": [
+              [
+                [
+                  [
+                    "desc",
+                    "=",
+                    "skip_button"
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "clickable",
+                    "=",
+                    true
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "childCount",
+                    "=",
+                    0
+                  ]
+                ]
+              ]
+            ]
+          }
+        ],
+        "relations": [
+          [
+            ">",
+            []
+          ]
+        ],
+        "target": 1
+      },
+      "required": [
+        {
+          "path": [
+            {
+              "class": "*",
+              "tests": [
+                [
+                  [
+                    [
+                      "id",
+                      "=",
+                      "com.weico.international:id/splash_full_tk_play_card_view"
+                    ]
+                  ]
+                ]
+              ]
+            }
+          ],
+          "relations": [],
+          "target": 0
+        }
+      ],
+      "requiredSelectors": [
+        "[id=\"com.weico.international:id/splash_full_tk_play_card_view\"]"
+      ],
+      "snapshots": [
+        "https://i.gkd.li/i/18792649"
+      ],
+      "reference": {
+        "versionName": "6.6.4",
+        "snapshotSha256": "5df8f60f9caafdd5ed63e83c96af00e198009828bcf0147fff8cfa82f6bb904e"
+      },
+      "evidence": "label",
+      "matchTime": 10000,
+      "requireClickable": true
+    },
+    {
+      "package": "cn.xiaochuankeji.tieba",
+      "name": "最右",
+      "group": "开屏广告",
+      "groupKey": 350,
+      "ruleIndex": 15858024,
+      "activityIds": [
+        "cn.xiaochuankeji.tieba.ui.base.SplashActivity"
+      ],
+      "exactActivity": true,
+      "selector": "[id=\"cn.xiaochuankeji.tieba:id/ksad_splash_root_container\"] >n @FrameLayout[id=\"cn.xiaochuankeji.tieba:id/ksad_splash_circle_skip_view\"][clickable=true] >n [text=\"跳过\"]",
+      "targetSelector": {
+        "path": [
+          {
+            "class": "*",
+            "tests": [
+              [
+                [
+                  [
+                    "id",
+                    "=",
+                    "cn.xiaochuankeji.tieba:id/ksad_splash_root_container"
+                  ]
+                ]
+              ]
+            ]
+          },
+          {
+            "class": "FrameLayout",
+            "tests": [
+              [
+                [
+                  [
+                    "id",
+                    "=",
+                    "cn.xiaochuankeji.tieba:id/ksad_splash_circle_skip_view"
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    "clickable",
+                    "=",
+                    true
+                  ]
+                ]
+              ]
+            ]
+          },
+          {
+            "class": "*",
+            "tests": [
+              [
+                [
+                  [
+                    "text",
+                    "=",
+                    "跳过"
+                  ]
+                ]
+              ]
+            ]
+          }
+        ],
+        "relations": [
+          [
+            ">",
+            []
+          ],
+          [
+            ">",
+            []
+          ]
+        ],
+        "target": 1
+      },
+      "required": [],
+      "requiredSelectors": [],
+      "snapshots": [
+        "https://i.gkd.li/i/15858024"
+      ],
+      "reference": {
+        "versionName": "6.1.11",
+        "snapshotSha256": "43b213030ec321b166d63832a6ace8e3142cbbbf9c1c36598122d895aad083bd"
+      },
+      "evidence": "structure",
+      "matchTime": 10000,
+      "requireClickable": true
     }
   ],
   "sdkRules": [

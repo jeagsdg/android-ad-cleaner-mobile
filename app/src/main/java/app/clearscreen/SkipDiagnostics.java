@@ -24,6 +24,7 @@ final class SkipDiagnostics {
         WINDOW_UNAVAILABLE("暂未读到应用窗口"),
         WINDOW_MISMATCH("活动窗口与待处理窗口不同"),
         COUNTDOWN_LOCKED("广告仍在倒计时，等待独立可用的出口"),
+        VISUAL_ONLY("画面中疑似有跳过文字，未找到可独立核对的控件"),
         TREE_UNAVAILABLE("控件树无法完整读取或超出读取上限"),
         NO_READABLE_TARGET("未发现可读的跳过控件"),
         PAGE_MISMATCH("尚未确认规则要求的页面"),

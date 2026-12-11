@@ -61,6 +61,9 @@ public class AndroidCompatibilityTest {
             assertEquals(required, flags & required);
             int events = xml.getAttributeIntValue(ANDROID_NS, "accessibilityEventTypes", 0);
             assertTrue((events & AccessibilityEvent.TYPE_VIEW_SCROLLED) != 0);
+            assertTrue((events & AccessibilityEvent.TYPE_WINDOWS_CHANGED) != 0);
+            assertEquals(20,xml.getAttributeIntValue(ANDROID_NS,"notificationTimeout",0));
+            if(Build.VERSION.SDK_INT>=30)assertTrue(xml.getAttributeBooleanValue(ANDROID_NS,"canTakeScreenshot",false));
             assertEquals(Build.VERSION.SDK_INT >= 31,
                     xml.getAttributeValue(ANDROID_NS, "isAccessibilityTool") != null);
             assertFalse(xml.getAttributeBooleanValue(ANDROID_NS, "isAccessibilityTool", false));

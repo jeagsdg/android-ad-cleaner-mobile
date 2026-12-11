@@ -1,8 +1,10 @@
 package app.clearscreen;
 
+import android.net.LinkProperties;
 import android.net.Network;
 import android.net.NetworkCapabilities;
 
+import android.os.Build;
 import java.io.IOException;
 import java.util.Map;
 import java.util.Objects;
@@ -11,6 +13,7 @@ import java.util.function.Consumer;
 /** Separates failures on the current network from replies to requests in flight during a handoff. */
 final class DnsNetworkState {
     private static final int FAILURE_LIMIT = 8;
+    static final long HANDOFF_GRACE_MS = 30_000L;
 
     interface Resolver {
         byte[] query(Network network, byte[] request) throws Exception;
@@ -18,10 +21,22 @@ final class DnsNetworkState {
 
     static final class Link {
         final Network network;
-        Link(Network network) { this.network = network; }
+        final LinkProperties properties;
+        Link(Network network, LinkProperties properties) {
+            this.network = network;
+            this.properties = properties;
+        }
+
+        boolean sameDns(LinkProperties next) {
+            if (properties == null || next == null) return properties == next;
+            return properties.getDnsServers().equals(next.getDnsServers())
+                    && (Build.VERSION.SDK_INT < 28 || (properties.isPrivateDnsActive() == next.isPrivateDnsActive()
+                    && Objects.equals(properties.getPrivateDnsServerName(), next.getPrivateDnsServerName())));
+        }
     }
 
-    private volatile Link link = new Link(null);
+    private volatile Link link = new Link(null, null);
+    private long offlineSince = -1;
     private int failures;
 
     Network network() { return link.network; }
@@ -42,11 +57,23 @@ final class DnsNetworkState {
         return capabilities != null && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
     }
 
-    synchronized void update(Network network) {
-        if (!Objects.equals(link.network, network)) {
-            link = new Link(network);
+    void update(Network network) {
+        update(network, null, android.os.SystemClock.elapsedRealtime());
+    }
+
+    synchronized void update(Network network, LinkProperties properties, long now) {
+        if (network != null) offlineSince = -1;
+        else if (offlineSince < 0) offlineSince = now;
+        // A resolver or Private DNS change can happen on the same Network object.
+        if (!Objects.equals(link.network, network) || !link.sameDns(properties)) {
+            link = new Link(network, properties);
             failures = 0;
         }
+    }
+
+    synchronized long remainingGrace(long now) {
+        if (offlineSince < 0) return HANDOFF_GRACE_MS;
+        return Math.max(0, HANDOFF_GRACE_MS - (now - offlineSince));
     }
 
     byte[] resolve(byte[] request, Resolver resolver, Consumer<Link> failureLimit) {
@@ -56,7 +83,11 @@ final class DnsNetworkState {
                 try {
                     byte[] response = resolver.query(selected.network, request);
                     if (!DnsWire.answerMatches(request, response)) throw new IOException("DNS 响应不匹配");
-                    if (acceptResponse(selected)) return response;
+                    // SERVFAIL from the upstream resolver is a failure. NXDOMAIN is a valid result.
+                    if ((response[3] & 0x0f) == 2) {
+                        if (recordFailure(selected)) failureLimit.accept(selected);
+                        if (selected == link) return response;
+                    } else if (acceptResponse(selected)) return response;
                 } catch (InterruptedException interrupted) {
                     Thread.currentThread().interrupt();
                     break;

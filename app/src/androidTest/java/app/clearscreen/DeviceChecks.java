@@ -1070,6 +1070,8 @@ public class DeviceChecks extends Instrumentation {
             clickRuleControl(service, "选择应用");
             putRuleField(service, "搜索应用名称或包名", FIXTURE_PACKAGE);
             clickRuleControl(service, "净屏测试夹具\n" + FIXTURE_PACKAGE);
+            require(waitUntil(()->appNode(service,"应用　净屏测试夹具　·　更换")!=null),
+                    "the selected row is the requested application");
             clickRuleControl(service, "使用中弹窗");
             putRuleField(service, "照着广告填写，如 跳过", "以后再说");
             putRuleField(service, "如 广告 或 限时推广", POPUP_PROMPT);
@@ -1121,12 +1123,22 @@ public class DeviceChecks extends Instrumentation {
         android.graphics.Rect bounds = new android.graphics.Rect();
         node.getBoundsInScreen(bounds);
         require(!bounds.isEmpty(), "control has touchable bounds: " + label);
-        if(label.contains("\n") && node.isClickable()){
-            // Filtering and IME animation may move a ListView row between two frames.
-            // Invoke the same row listener by identity rather than stale coordinates.
-            require(node.performAction(AccessibilityNodeInfo.ACTION_CLICK),"select the matching application");
-            waitForIdleSync();
-            return;
+        if(label.contains("\n")){
+            // Filtering replaces the list rows. Wait for two reads of the same
+            // on-screen result at the same position, then exercise the touch path.
+            bounds.setEmpty();
+            require(waitUntil(()->{
+                AccessibilityNodeInfo current=appNode(service,label);
+                if(current==null||!current.isEnabled()||!current.isClickable()){
+                    bounds.setEmpty();
+                    return false;
+                }
+                android.graphics.Rect next=new android.graphics.Rect();
+                current.getBoundsInScreen(next);
+                boolean stable=!next.isEmpty()&&next.equals(bounds);
+                bounds.set(next);
+                return stable;
+            }),"filtered application row settled");
         }
         // Exercise the user's normal touch route, including ListView.onItemClick.
         long down = SystemClock.uptimeMillis();

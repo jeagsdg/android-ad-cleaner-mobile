@@ -73,6 +73,135 @@ public class AdFilterServiceTest {
         assertTrue(results.get(4).contains("下次开启"));
     }
 
+    @Test public void actualBlockedQueriesRecordTheirOriginalSourceAndForgetItOnOptOut() {
+        Context context=RuntimeEnvironment.getApplication();
+        FilterStore store=new FilterStore(context);
+        store.setKeepDomainDetails(true);
+        ServiceController<AdFilterService> controller=Robolectric.buildService(AdFilterService.class).create();
+        AdFilterService filter=controller.get();
+        String both="both.example.com", custom="custom.example.com", builtin="builtin.example.com";
+        try {
+            AdFilterService.active=filter;
+            ReflectionHelpers.setField(filter, "rules", new DomainRules(both,builtin));
+            assertTrue(store.blockHost(both,false));
+            assertTrue(store.blockHost(custom,false));
+            blockedQuery(filter,both);
+            blockedQuery(filter,custom);
+            blockedQuery(filter,builtin);
+            assertEquals(java.util.List.of(both,custom,builtin),store.recent());
+            assertEquals("内置规则和自定义名单",store.recentReason(both));
+            assertEquals("自定义名单",store.recentReason(custom));
+            assertEquals("内置规则",store.recentReason(builtin));
+            store.removeCustomHost(both);
+            assertEquals("内置规则和自定义名单",store.recentReason(both));
+            blockedQuery(filter,both);
+            assertEquals(java.util.List.of(custom,builtin,both),store.recent());
+            assertEquals("内置规则",store.recentReason(both));
+            assertTrue(store.restoreHost(custom));
+            assertTrue(store.customHost(custom));
+            assertEquals("自定义名单",store.recentReason(custom));
+            assertEquals(4, AdFilterService.blocked(context));
+        } finally { controller.destroy(); }
+        assertEquals("自定义名单",new FilterStore(context).recentReason(custom));
+        assertEquals(4,store.blocked());
+        AdFilterService.setKeepDomainDetails(context,false);
+        assertTrue(store.recent().isEmpty());
+        assertEquals("",store.recentReason(custom));
+        assertFalse(context.getSharedPreferences("network-filter",Context.MODE_PRIVATE).contains("recent-reasons"));
+        assertEquals(4,store.blocked());
+    }
+
+    @Test public void disabledHistoryAndLiveClearNeverResurrectWhenTheServiceStops() {
+        Context context=RuntimeEnvironment.getApplication();
+        FilterStore store=new FilterStore(context);
+        ServiceController<AdFilterService> controller=Robolectric.buildService(AdFilterService.class).create();
+        AdFilterService filter=controller.get();
+        String host="test.example.com";
+        try {
+            AdFilterService.active=filter;
+            ReflectionHelpers.setField(filter,"rules",new DomainRules(host));
+            blockedQuery(filter,host);
+            assertTrue(store.recent().isEmpty());
+            AdFilterService.setKeepDomainDetails(context,true);
+            for (int i=0;i<31;i++) {
+                String user="ads"+i+".example.com";
+                assertTrue(store.blockHost(user,false));
+                blockedQuery(filter,user);
+            }
+            assertEquals(30,store.recent().size());
+            assertEquals("",store.recentReason("ads0.example.com"));
+            store.clearHistory();
+            assertTrue(store.recent().isEmpty());
+            blockedQuery(filter,host);
+            assertEquals("内置规则",store.recentReason(host));
+            AdFilterService.setKeepDomainDetails(context,false);
+        } finally { controller.destroy(); }
+        assertTrue(store.recent().isEmpty());
+        assertEquals("",store.recentReason(host));
+        assertEquals(33,store.blocked());
+    }
+
+    private void blockedQuery(AdFilterService filter,String host) {
+        java.util.concurrent.atomic.AtomicReference<byte[]> result=new java.util.concurrent.atomic.AtomicReference<>();
+        ReflectionHelpers.callInstanceMethod(filter,"resolve",
+                ReflectionHelpers.ClassParameter.from(byte[].class,DnsWire.query(host,321)),
+                ReflectionHelpers.ClassParameter.from(java.util.function.Consumer.class,
+                        (java.util.function.Consumer<byte[]>)result::set));
+        assertNotNull(host,result.get());
+        assertEquals(3,result.get()[3]&15);
+    }
+
+    @org.robolectric.annotation.Implements(android.net.VpnService.class)
+    public static class TestUnderlying extends ShadowVpnService {
+        android.net.Network[] networks;
+        @org.robolectric.annotation.Implementation
+        protected boolean setUnderlyingNetworks(android.net.Network[] selected) {
+            networks = selected;
+            return true;
+        }
+    }
+
+    @Config(shadows={TestTunnel.class,TestUnderlying.class})
+    @Test public void networkLossPausesThenResumesVisibleStateAndRevocationCancelsStagedBypass() {
+        Context context=RuntimeEnvironment.getApplication();
+        FilterStore store=new FilterStore(context);
+        ServiceController<AdFilterService> controller=Robolectric.buildService(AdFilterService.class).create();
+        AdFilterService filter=controller.get();
+        try {
+            AdFilterService.active=filter;
+            store.enabled(true);
+            TestUnderlying platform=org.robolectric.shadow.api.Shadow.extract(filter);
+            android.os.ParcelFileDescriptor fd=org.robolectric.shadow.api.Shadow.newInstanceOf(android.os.ParcelFileDescriptor.class);
+            ReflectionHelpers.setField(filter,"tunnel",fd);
+            ReflectionHelpers.setField(filter,"ready",true);
+            android.net.ConnectivityManager.NetworkCallback callback=ReflectionHelpers.getField(filter,"networkCallback");
+            android.net.Network wifi=org.robolectric.shadows.ShadowNetwork.newInstance(45);
+            android.net.NetworkCapabilities caps=org.robolectric.shadows.ShadowNetworkCapabilities.newInstance();
+            callback.onCapabilitiesChanged(wifi,caps);
+            assertTrue(AdFilterService.running());
+            callback.onLost(wifi);
+            assertArrayEquals(new android.net.Network[0],platform.networks);
+            assertFalse(AdFilterService.running());
+            assertTrue(store.message().contains("30 秒"));
+            callback.onCapabilitiesChanged(wifi,caps);
+            assertFalse(store.message().contains("30 秒"));
+            assertTrue(AdFilterService.running());
+            assertArrayEquals(new android.net.Network[]{wifi},platform.networks);
+            assertSame(fd,ReflectionHelpers.getField(filter,"tunnel"));
+            java.util.List<String> result=new java.util.ArrayList<>();
+            AdFilterService.saveBypassedApps(context,java.util.Set.of("example.pending"),result::add);
+            filter.onRevoke();
+            shadowOf(android.os.Looper.getMainLooper()).idle();
+            assertFalse(AdFilterService.running());
+            assertFalse(store.enabled());
+            assertTrue(store.message().contains("撤销"));
+            assertTrue(store.bypassedApps().isEmpty());
+            assertEquals(1,result.size());
+            callback.onLost(wifi);
+            assertTrue(store.message().contains("撤销"));
+        } finally { controller.destroy(); }
+    }
+
     @Test public void revocationAfterVisibleStartStopsBeforeEnteringForeground() {
         new Store(RuntimeEnvironment.getApplication()).noteUpdateCheck(System.currentTimeMillis());
         ActivityController<MainActivity> activityController = Robolectric.buildActivity(MainActivity.class).setup();

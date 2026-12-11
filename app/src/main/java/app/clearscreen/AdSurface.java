@@ -27,11 +27,30 @@ final class AdSurface {
     }
     private static boolean adLayer(AccessibilityNodeInfo n,Rect screen){
         String id=id(n);
-        boolean xunleiLaunchLayer="com.xunlei.downloadprovider:id/hermes2_ad_container".equals(n.getViewIdResourceName());
+        boolean appLaunchLayer="com.xunlei.downloadprovider:id/hermes2_ad_container".equals(n.getViewIdResourceName())
+                ||"com.okcam.ookcam:id/adsFl".equals(n.getViewIdResourceName())
+                ||"com.kmxs.reader:id/ad_layout".equals(n.getViewIdResourceName())
+                ||"com.autonavi.minimap:id/fl_splash_container".equals(n.getViewIdResourceName());
         if(!(id.equals("ad_container")||id.equals("splash_ad_container")||id.equals("main_splash_ad")
-                ||id.equals("splash_ad_layout")||id.equals("splash_ad_root")||xunleiLaunchLayer))return false;
+                ||id.equals("splash_ad_layout")||id.equals("splash_ad_root")||id.equals("ksad_splash_root_container")||appLaunchLayer))return false;
         Rect b=new Rect();n.getBoundsInScreen(b);
         return b.intersect(screen)&&b.width()>=screen.width()*.70&&b.height()>=screen.height()*.55;
+    }
+    static boolean cloudSkip(AccessibilityNodeInfo root,AccessibilityNodeInfo candidate,String activity,Rect display){
+        if(!"com.chinamobile.mcloud.client.ui.logo.LogoActivity".equals(activity)
+                ||!"com.chinamobile.mcloud:id/btn_skip".equals(candidate.getViewIdResourceName())
+                ||!candidate.isClickable()||candidate.getChildCount()!=0
+                ||!SplashSkipper.skipLabel(SplashSkipper.label(candidate.getText())))return false;
+        AccessibilityNodeInfo parent=candidate.getParent();
+        if(!sameSurface(root,parent)||parent.getChildCount()>12||list(parent))return false;
+        Rect skip=PlayerAd.bounds(candidate);
+        for(int i=0;i<parent.getChildCount();i++){
+            AccessibilityNodeInfo n=parent.getChild(i);
+            if(!sameSurface(root,n)||!"com.chinamobile.mcloud:id/btn_turn_to_advert".equals(n.getViewIdResourceName()))continue;
+            Rect other=PlayerAd.bounds(n);
+            return n.isClickable()&&display.contains(other)&&other.top>skip.bottom&&!Rect.intersects(other,skip);
+        }
+        return false;
     }
     /** A countdown label inside an ad layer, or the SDK's exit immediately beside that layer. */
     static boolean launchControl(AccessibilityNodeInfo root,AccessibilityNodeInfo label,Rect screen){
@@ -56,11 +75,71 @@ final class AdSurface {
         }
         return false;
     }
+
+    /** Resolve only the confirmed split timer inside the camera app's dedicated startup window. */
+    static boolean cameraCaption(AccessibilityNodeInfo root,String page,AccessibilityNodeInfo label,Rect screen){
+        if(!"com.okcam.ookcam.SplashActivity".equals(page)||!TextUtils.equals("com.okcam.ookcam",root.getPackageName())
+                ||label.isClickable()||!TextUtils.equals("跳过",label.getText())||!sameSurface(root,label))return false;
+        AccessibilityNodeInfo row=label.getParent();
+        if(!sameSurface(root,row)||row.isClickable()||row.getChildCount()!=2||!label.equals(row.getChild(0)))return false;
+        AccessibilityNodeInfo timer=row.getChild(1);
+        if(!sameSurface(root,timer)||timer.isClickable()||!SplashSkipper.label(timer.getText()).matches("[0-9]{1,2}"))return false;
+        Rect b=PlayerAd.bounds(row),t=PlayerAd.bounds(timer),l=PlayerAd.bounds(label);
+        if(!b.contains(t)||!b.contains(l)||!screen.contains(b)||b.left<screen.width()*.6||b.bottom>screen.height()*.25
+                ||b.width()>screen.width()*.28||l.right>t.left+2)return false;
+        for(int i=0;i<14&&sameSurface(root,row)&&!list(row);i++,row=row.getParent())
+            if("com.okcam.ookcam:id/adsFl".equals(row.getViewIdResourceName())&&adLayer(row,screen))return true;
+        return false;
+    }
+
+    static boolean coveredFeedTitle(AccessibilityNodeInfo root,AccessibilityNodeInfo field,Rect display,
+                                    List<AccessibilityNodeInfo> nodes){
+        if(!TextUtils.equals("com.coolapk.market",root.getPackageName())||!sameSurface(root,field)
+                ||!"com.coolapk.market:id/title_view".equals(field.getViewIdResourceName())
+                ||!TextUtils.equals("android.widget.TextView",field.getClassName())||field.isFocusable()
+                ||field.isFocused()||field.isPassword()||field.isClickable()||field.isAccessibilityFocused())return false;
+        for(AccessibilityNodeInfo layer:nodes){
+            if("main_splash_ad".equals(id(layer))&&sameSurface(root,layer)&&PlayerAd.bounds(layer).contains(display)
+                    &&adLayer(layer,display))return true;
+        }
+        return false;
+    }
     static boolean labelBelongsToButton(AccessibilityNodeInfo label,AccessibilityNodeInfo button){
         if(label.equals(button))return true;
         if(!button.equals(label.getParent())||!sameSurface(button,label)||list(button))return false;
         Rect inner=new Rect(),outer=new Rect();label.getBoundsInScreen(inner);button.getBoundsInScreen(outer);
         return outer.contains(inner)&&inner.width()>=outer.width()*.32&&inner.height()>=outer.height()*.20;
+    }
+    /** Coolapk 16.5.1 / 16.6.2: a dedicated round native view in the launch-ad branch. */
+    static boolean coolapkExit(AccessibilityNodeInfo root,String activity,AccessibilityNodeInfo node,Rect screen){
+        if(!"com.coolapk.market.view.main.MainActivity".equals(activity)
+                ||!TextUtils.equals(root.getPackageName(),"com.coolapk.market")||!sameSurface(root,node)
+                ||!node.isClickable()||!node.isEnabled()||node.getChildCount()!=0||node.isLongClickable()
+                ||!TextUtils.equals("android.view.View",node.getClassName())||!id(node).isEmpty()
+                ||!TextUtils.isEmpty(node.getText())||!TextUtils.isEmpty(node.getContentDescription()))return false;
+        Rect box=PlayerAd.bounds(node);
+        if(!screen.contains(box)||box.width()!=box.height()||box.width()<screen.width()*.065
+                ||box.width()>screen.width()*.15||box.left<screen.width()*.75||box.bottom>screen.height()*.25)return false;
+        AccessibilityNodeInfo group=node.getParent();
+        if(!sameSurface(root,group)||group.getChildCount()!=4||!TextUtils.equals(group.getClassName(),"android.widget.FrameLayout"))return false;
+        boolean companion=false;
+        for(int i=0;i<4;i++){
+            AccessibilityNodeInfo sibling=group.getChild(i);
+            if(!sameSurface(root,sibling)||!sibling.isClickable()||node.equals(sibling))continue;
+            Rect area=PlayerAd.bounds(sibling);
+            if(!TextUtils.equals("android.widget.TextView",sibling.getClassName())||!TextUtils.isEmpty(sibling.getText())
+                    ||!TextUtils.isEmpty(sibling.getContentDescription())||area.left>screen.width()/4
+                    ||area.top<screen.height()*.65||area.width()>screen.width()*.2)return false;
+            companion=true;
+        }
+        if(!companion)return false;
+        boolean creative=false;
+        for(int i=0;i<10&&sameSurface(root,group)&&!list(group);i++,group=group.getParent()){
+            if(!adLayer(group,screen))continue;
+            if("ad_container".equals(id(group)))creative=true;
+            if(creative&&"main_splash_ad".equals(id(group)))return true;
+        }
+        return false;
     }
 
     /** A Kuaishou splash can draw its "跳过" caption on top of a separate native image button. */

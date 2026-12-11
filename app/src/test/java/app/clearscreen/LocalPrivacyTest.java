@@ -114,6 +114,36 @@ public class LocalPrivacyTest {
         assertFalse(filter.customHost(ad));
     }
 
+    @Test public void exactRestorationWinsAgainstBothSourcesAndCanBeUndone() {
+        FilterStore filter = new FilterStore(context);
+        String name = "ads.example.com", sibling = "cdn.ads.example.com";
+        DomainRules rules = new DomainRules(name, sibling, "login.live.com");
+        assertTrue(filter.blockHost(name, false));
+        assertEquals(FilterStore.Match.BOTH, filter.match(name, rules));
+        assertEquals(FilterStore.Match.NONE, filter.match("login.live.com", rules));
+        assertFalse(filter.restoreHost(null));
+        assertFalse(filter.restoreHost("*.example.com"));
+        assertFalse(filter.restoreHost("https://ads.example.com"));
+        assertTrue(filter.restoreHost(" ADS.Example.COM. "));
+        assertEquals(FilterStore.Match.NONE, new FilterStore(context).match(name, rules));
+        assertEquals(FilterStore.Match.BUILTIN, filter.match(sibling, rules));
+        assertTrue(filter.customHost(name));
+        filter.allow(name, false);
+        assertEquals(FilterStore.Match.BOTH, filter.match(name, rules));
+    }
+
+    @Test public void oldHistoryHasNoInferredOriginAndOldEnabledFlagCannotClaimAnActiveTunnel() {
+        context.getSharedPreferences("network-filter",Context.MODE_PRIVATE).edit()
+                .putBoolean("enabled",true).putString("recent","old.example.com").apply();
+        FilterStore store = new FilterStore(context);
+        assertFalse(store.enabled());
+        assertTrue(store.message().contains("已中断"));
+        assertTrue(store.blockHost("old.example.com",false));
+        assertEquals("旧记录，来源未知",store.recentReason("old.example.com"));
+        store.clearHistory();
+        assertEquals("",store.recentReason("old.example.com"));
+    }
+
     @Test public void rulePreviewKeepsItsDraftScopedToTheSelectedApp() {
         RulePreview preview = new RulePreview();
         CustomSkipRule draft = new CustomSkipRule("com.example.target", "", CustomSkipRule.SPLASH, "", "跳过", "");

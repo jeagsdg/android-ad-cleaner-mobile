@@ -235,6 +235,7 @@ final class AppAdManagement {
         }
 
         showBuiltInRules(entry, false, true);
+        if(launchable)new RecognitionPage(screen).appOptions(controls,selected);
         LinearLayout tools = screen.card(screen.body);
         tools.addView(screen.bold("诊断与规则", 18, MainActivity.INK));
         screen.linkAction(tools, "开屏漏跳诊断", () -> screen.launchDiagnostics(selected, appName));

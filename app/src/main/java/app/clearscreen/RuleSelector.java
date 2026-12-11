@@ -30,9 +30,13 @@ final class RuleSelector {
                             String regex=t.group(3)!=null?t.group(3):t.group(4);
                             if(!f.matches("text|desc|vid|id|name")||regex==null)throw syntax(at);
                             Matcher literal=LITERAL_REGEX.matcher(regex);
-                            if(!literal.matches())throw syntax(at);
-                            op="=";
-                            operand=literal.group(1);
+                            if(literal.matches()){
+                                op="=";
+                                operand=literal.group(1);
+                            }else{
+                                operand=literalAlternatives(regex,at);
+                                op="oneOf";
+                            }
                         }else if(f.equals("clickable")||f.equals("visibleToUser")){
                             if(!(op.equals("=")||op.equals("!="))||!("true".equals(v)||"false".equals(v)))throw syntax(at);
                             operand=Boolean.valueOf(v);
@@ -65,6 +69,20 @@ final class RuleSelector {
             if(path.length()==0||path.length()!=relations.length()+1||path.length()>8)throw syntax(at);
             compiled=new JSONObject().put("path",path).put("relations",relations).put("target",target<0?path.length()-1:target);
         }catch(JSONException|NumberFormatException e){throw syntax(at);}
+    }
+    private static JSONArray literalAlternatives(String regex,int at){
+        String choices=regex;
+        if(choices.startsWith("^")&&choices.endsWith("$"))choices=choices.substring(1,choices.length()-1);
+        if(choices.startsWith("(")&&choices.endsWith(")"))
+            choices=choices.substring(choices.startsWith("(?:")?3:1,choices.length()-1);
+        String[] terms=choices.split("\\|",-1);
+        if(terms.length<2||terms.length>12)throw syntax(at);
+        JSONArray values=new JSONArray();
+        for(String term:terms){
+            if(term.indexOf('^')>=0||term.indexOf('$')>=0||!LITERAL_REGEX.matcher(term).matches())throw syntax(at);
+            values.put(term);
+        }
+        return values;
     }
     boolean targetAtEnd(){return compiled.optInt("target")==compiled.optJSONArray("path").length()-1;}
     boolean matches(AccessibilityNodeInfo node){return SplashRules.targetMatches(String.valueOf(node.getPackageName()),node,compiled,true);}

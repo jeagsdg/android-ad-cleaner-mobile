@@ -51,6 +51,11 @@ final class PopupMatch {
 
     static PopupMatch find(AccessibilityNodeInfo root, Rect screen, List<CustomSkipRule> rules,
                            List<AccessibilityNodeInfo> nodes, Consumer<SkipDiagnostics.Phase> trace) {
+        return find(root,screen,rules,nodes,trace,0);
+    }
+
+    static PopupMatch find(AccessibilityNodeInfo root, Rect screen, List<CustomSkipRule> rules,
+                           List<AccessibilityNodeInfo> nodes, Consumer<SkipDiagnostics.Phase> trace, long elapsed) {
         if (root == null || screen.isEmpty()) return noMatch(trace, SkipDiagnostics.Phase.WINDOW_UNAVAILABLE);
         if (nodes.isEmpty()) return noMatch(trace, SkipDiagnostics.Phase.TREE_UNAVAILABLE);
         if (rules.isEmpty()) return noMatch(trace, SkipDiagnostics.Phase.PAGE_MISMATCH);
@@ -59,11 +64,18 @@ final class PopupMatch {
         if (!safeWindow(nodes)) return noMatch(trace, SkipDiagnostics.Phase.GUARDED);
         PopupMatch hit = null;
         boolean candidate = false;
-        for (AccessibilityNodeInfo node : nodes) {
-            if (!node.isVisibleToUser() || !node.isEnabled()) continue;
-            if (node.getWindowId() != window || !pkg.equals(String.valueOf(node.getPackageName()))) continue;
-            for (CustomSkipRule rule : rules) {
-                if (!pkg.equals(rule.pkg) || TimedAd.lockedControl(node)) continue;
+        // Exhaust the best matching priority group, independent of Android's node order.
+        if(rules.size()>1) {
+            rules=new java.util.ArrayList<>(rules);
+            rules.sort((a,b)->RuleScope.compare(a,b,elapsed));
+        }
+        for (CustomSkipRule rule : rules) {
+            if (!pkg.equals(rule.pkg)) continue;
+            if (hit!=null && RuleScope.compare(hit.rule,rule,elapsed)<0) break;
+            for (AccessibilityNodeInfo node : nodes) {
+                if (!node.isVisibleToUser() || !node.isEnabled()) continue;
+                if (node.getWindowId() != window || !pkg.equals(String.valueOf(node.getPackageName()))) continue;
+                if (TimedAd.lockedControl(node)) continue;
                 if (!(rule.backsOut() ? rule.matchesPrompt(node) : rule.matchesButton(node))) continue;
                 candidate = true;
                 AccessibilityNodeInfo click;
@@ -96,6 +108,9 @@ final class PopupMatch {
     }
 
     static PopupMatch findUsingApp(AccessibilityNodeInfo root,String activity,Rect screen,List<AccessibilityNodeInfo> nodes){
+        return findUsingApp(root,activity,screen,nodes,root==null?null:TimedAd.inspect(root,nodes,screen));
+    }
+    static PopupMatch findUsingApp(AccessibilityNodeInfo root,String activity,Rect screen,List<AccessibilityNodeInfo> nodes,TimedAd.Evidence frame){
         if(root==null||("com.tencent.qqlive".contentEquals(String.valueOf(root.getPackageName()))&&PlayerAd.blockedPlayer(nodes)))return null;
         if(BiliAd.owns(root)){
             AccessibilityNodeInfo target=BiliAd.direct(root,activity,nodes,screen);
@@ -109,10 +124,13 @@ final class PopupMatch {
         AccessibilityNodeInfo exit=PlayerAd.videoExit(root,activity,screen,nodes);
         if(exit!=null)return new PopupMatch(new CustomSkipRule(String.valueOf(root.getPackageName()),"",CustomSkipRule.POPUP,
                 "",label(exit.getText()),"视频广告播放控件"),exit);
-        return findGenericAd(root,screen,nodes);
+        return findGenericAd(root,screen,nodes,frame);
     }
 
     static PopupMatch findGenericAd(AccessibilityNodeInfo root, Rect screen, List<AccessibilityNodeInfo> nodes) {
+        return findGenericAd(root,screen,nodes,root==null?null:TimedAd.inspect(root,nodes,screen));
+    }
+    private static PopupMatch findGenericAd(AccessibilityNodeInfo root, Rect screen, List<AccessibilityNodeInfo> nodes, TimedAd.Evidence frame) {
         if (root == null || screen.isEmpty()) return null;
         String pkg = String.valueOf(root.getPackageName());
         if (CustomSkipRule.protectedPackage(pkg)) return null;
@@ -133,7 +151,6 @@ final class PopupMatch {
         AdSurface.Exit menu=menuPossible?AdSurface.menuExit(root,nodes,screen):null;
         if(menu!=null)return new PopupMatch(new CustomSkipRule(pkg,"",CustomSkipRule.POPUP,"",menu.action,menu.context),menu.button);
         if (markers.isEmpty()) return null;
-        TimedAd.Evidence frame=TimedAd.inspect(root,nodes,screen);
         PopupMatch panelHit=null, fullHit=null;
         boolean panelAmbiguous=false,fullAmbiguous=false;
         for (AccessibilityNodeInfo node : nodes) {
@@ -161,7 +178,10 @@ final class PopupMatch {
             }
         }
         if(panelHit!=null)return panelAmbiguous?null:panelHit;
-        return fullAmbiguous?null:fullHit;
+        if(fullAmbiguous||fullHit!=null)return fullAmbiguous?null:fullHit;
+        AccessibilityNodeInfo panelExit=AdExitEvidence.panelExit(root,nodes,screen);
+        if(panelExit==null)return null;
+        return new PopupMatch(new CustomSkipRule(pkg,"",CustomSkipRule.POPUP,"","关闭广告","广告容器"),panelExit);
     }
 
     private static String adExit(CharSequence raw){

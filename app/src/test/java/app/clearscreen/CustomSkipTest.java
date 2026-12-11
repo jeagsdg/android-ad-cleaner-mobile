@@ -81,6 +81,23 @@ public class CustomSkipTest {
         assertNull(PopupMatch.find(root, SCREEN, List.of(POPUP)));
     }
 
+    @Test public void conflictingSubscriptionsRespectPriorityAndRejectTies() throws Exception {
+        AccessibilityNodeInfo root=node("", false, SCREEN);
+        AccessibilityNodeInfo panel=node("", false, new Rect(80,860,1000,1510));
+        add(root,panel);
+        add(panel,node(PROMPT,false,new Rect(80,920,1000,1040)));
+        AccessibilityNodeInfo first=node("以后再说",true,new Rect(430,1320,680,1440));
+        AccessibilityNodeInfo second=node("暂不更新",true,new Rect(710,1320,950,1440));
+        add(panel,first);add(panel,second);
+        CustomSkipRule a=new CustomSkipRule(PKG,"","popup","","以后再说",PROMPT);
+        CustomSkipRule b=new CustomSkipRule(PKG,"","popup","","暂不更新",PROMPT);
+        a.fromSubscription=b.fromSubscription=true;
+        assertNull(PopupMatch.find(root,SCREEN,List.of(a,b)));
+        b.scope=new RuleScope(new org.json.JSONObject().put("priorityTime",500).put("order",2));
+        assertEquals(second,PopupMatch.find(root,SCREEN,List.of(a,b)).target);
+        assertEquals(first,PopupMatch.find(root,SCREEN,List.of(b,a),UiDriver.walkComplete(root),null,500).target);
+    }
+
     @Test public void advancedSequencePersistsObservationAndBoundedCloseTogether() {
         String page = PKG + ".MainActivity";
         CustomSkipRule wait = CustomSkipRule.advanced(PKG, page, CustomSkipRule.POPUP, "", "~检查版本",

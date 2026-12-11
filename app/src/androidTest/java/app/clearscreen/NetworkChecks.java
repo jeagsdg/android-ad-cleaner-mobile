@@ -16,10 +16,12 @@ final class NetworkChecks {
         test.require(AdFilterService.active==null,"dedicated VPN policy fixture starts with filter stopped");
         FilterStore settings=new FilterStore(c);
         Set<String> old=settings.bypassedApps();
+        boolean keptDetails=settings.keepsDomainDetails();
         String domain="policy-"+Long.toHexString(SystemClock.elapsedRealtime())+".invalid";
         byte[] query=DnsWire.query(domain,841);
         try{
             settings.setBypassedApps(Collections.emptySet());
+            if(!keptDetails)AdFilterService.setKeepDomainDetails(c,true);
             c.startActivity(new Intent(c,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             Thread.sleep(600);
             Intent start=new Intent(c,AdFilterService.class).setAction("start");
@@ -30,7 +32,9 @@ final class NetworkChecks {
             AdFilterService service=AdFilterService.active;
             test.require(settings.blockHost(domain,false),"temporary domain block saved");
             test.require(locallyBlocked(c,query,1500),"new block took effect on current interface");
-            settings.allow(domain,true);
+            test.require("自定义名单".equals(settings.recentReason(domain)),"local block records its rule origin");
+            test.require(settings.restoreHost(domain),"single-domain exception saved");
+            test.require(settings.customHost(domain),"exception keeps custom rule for undo");
             test.require(!locallyBlocked(c,query,1500),"exact allow applied on next query");
             settings.allow(domain,false);
             test.require(locallyBlocked(c,query,1500),"removing allow restored block");
@@ -44,6 +48,7 @@ final class NetworkChecks {
             if(AdFilterService.active!=null)c.startService(new Intent(c,AdFilterService.class).setAction(AdFilterService.STOP));
             long end=SystemClock.elapsedRealtime()+6000;
             while(AdFilterService.active!=null&&SystemClock.elapsedRealtime()<end)Thread.sleep(100);
+            if(!keptDetails)AdFilterService.setKeepDomainDetails(c,false);
             settings.removeCustomHost(domain);
             settings.allow(domain,false);
             settings.setBypassedApps(old);

@@ -15,11 +15,15 @@ import java.util.List;
 final class AiRuleDraft {
     static void open(MainActivity a, List<CustomSkipRule> rules) { open(a,rules,""); }
     static void open(MainActivity a, List<CustomSkipRule> rules,String initialPackage) {
+        open(a,rules,initialPackage,"");
+    }
+    static void open(MainActivity a,List<CustomSkipRule> rules,String initialPackage,String suggestion) {
         LinearLayout form = a.skipDialogContent();
         a.paragraph(form,"选一个应用，写下广告上能看见的按钮文字。只有包名和你填写的描述会发送给下方服务；API Key 仅用于本次请求。");
         EditText pkg = a.skipRuleField(form,"目标应用","应用包名",initialPackage);
         a.linkAction(form,"选择已安装应用",() -> a.chooseSkipRuleApp(pkg));
-        EditText note = a.skipRuleField(form,"广告是什么样的？","例如：开屏右上角写着「跳过广告」","");
+        EditText note = a.skipRuleField(form,"广告是什么样的？","例如：开屏右上角写着「跳过广告」",suggestion);
+        note.setSingleLine(false);note.setMinLines(2);note.setMaxLines(5);
         android.content.SharedPreferences settings=a.getSharedPreferences("ai_rule_service",0);
         EditText api = a.skipRuleField(form,"服务地址 · Chat Completions","https://…/v1/chat/completions",settings.getString("endpoint",""));
         EditText model = a.skipRuleField(form,"模型名称","服务商提供的模型 ID",settings.getString("model",""));

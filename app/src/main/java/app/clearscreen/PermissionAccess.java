@@ -36,13 +36,18 @@ final class PermissionAccess {
     }
 
     static State state(Context context) {
-        if (CleanerService.get() != null) return State.READY;
+        // The selection may be removed before Android delivers onUnbind().
+        boolean bound = CleanerService.get() != null;
         try {
-            return containsService(Settings.Secure.getString(context.getContentResolver(),
-                    Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES), component(context))
-                    ? State.DISCONNECTED : State.OFF;
+            String selected = Settings.Secure.getString(context.getContentResolver(),
+                    Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+            if (selected == null && bound && !AccessibilityRecovery.watching(context)
+                    && AccessibilityRecovery.stopReason(context) != AccessibilityRecovery.StopReason.SWITCH_OFF)
+                return State.READY;
+            if (!containsService(selected, component(context))) return State.OFF;
+            return bound ? State.READY : State.DISCONNECTED;
         } catch (SecurityException e) {
-            return State.UNKNOWN;
+            return bound ? State.READY : State.UNKNOWN;
         }
     }
 
@@ -146,6 +151,24 @@ final class PermissionAccess {
         return "generic";
     }
 
+    static String backgroundHint() {
+        switch (family()) {
+            case "xiaomi":
+                return "在净屏的应用详情里查看「省电策略」。若经常断连，可选「无限制」，再在系统设置里搜索「后台自启动」或「自启动管理」。";
+            case "coloros":
+                return "在设置里搜索「应用耗电管理」，找到净屏，检查「允许后台活动」或「允许完全后台行为」以及应用自启动选项。";
+            case "vivo":
+                return "在设置里搜索「后台耗电管理」或「后台高耗电」，检查净屏是否允许后台运行。若仍断连，再查看应用权限里的自启动选项。";
+            case "honor":
+            case "huawei":
+                return "在设置里搜索「应用启动管理」，找到净屏。若自动管理时经常断连，可切换为手动管理，检查「允许后台活动」和「允许自启动」。";
+            case "samsung":
+                return "在电池设置里查看「后台使用限制」。若净屏在休眠或深度休眠列表里，可将它移出，或加入「从不自动休眠的应用程序」。";
+            default:
+                return "在净屏应用详情里查看电池和后台运行设置，按需调整。入口名称因系统版本而异。";
+        }
+    }
+
     static boolean showColorOsNotificationHelp() {
         return Build.VERSION.SDK_INT >= 33 && family().equals("coloros");
     }
@@ -189,6 +212,8 @@ final class PermissionAccess {
             catch (SecurityException ignored) { out.put("accessibilitySwitchEnabled", JSONObject.NULL); }
             out.put("accessibilityServiceConnected", CleanerService.get() != null);
             if (AccessibilityRecovery.supported()) {
+                out.put("recoveryStopReason", AccessibilityRecovery.stopReason(context).name());
+                out.put("recoveryWaitingForWake", SkipKeepAliveService.waitingForWake());
                 long wait = AccessibilityReliability.lastRecoveryWaitMillis(context);
                 out.put("lastObservedRecoveryWaitMillis", wait >= 0 ? wait : JSONObject.NULL);
                 String trigger = AccessibilityReliability.lastWatchResumeTrigger(context);

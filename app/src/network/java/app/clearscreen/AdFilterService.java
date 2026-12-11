@@ -19,20 +19,24 @@ public final class AdFilterService extends VpnService {
     static volatile AdFilterService active;
     private volatile boolean stopping;
     private volatile ParcelFileDescriptor tunnel;
-    private volatile boolean ready;
+    private volatile boolean ready, waitingForNetwork;
+    private static final String FILTERING="正在过滤已知广告域名，其他流量由原网络传输";
+    private static final String WAITING="网络暂时断开，30 秒内联网可自动恢复过滤";
+    private static final String NO_NETWORK="等待联网超时，联网后请重新开启";
     private final AtomicLong packetsRead=new AtomicLong(),packetsAccepted=new AtomicLong(),packetsWritten=new AtomicLong();
     private volatile String lastPacket="none";
     private final Object writeLock=new Object(),historyLock=new Object();
-    private final LinkedHashSet<String> recent=new LinkedHashSet<>();
+    private final LinkedHashMap<String,FilterStore.Match> recent=new LinkedHashMap<>();
     private final AtomicLong queries=new AtomicLong(),blocks=new AtomicLong();
     private final DnsNetworkState networkState=new DnsNetworkState();
     private final ThreadPoolExecutor workers=new ThreadPoolExecutor(4,4,20,TimeUnit.SECONDS,new ArrayBlockingQueue<>(128));
     private final ConcurrentHashMap<Network,NetworkCapabilities> networks=new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<Network,LinkProperties> links=new ConcurrentHashMap<>();
     private final Handler main=new Handler(Looper.getMainLooper());
     private volatile Network bestPhysicalNetwork;
     private ConnectivityManager connectivity;private FilterStore store;private Thread loop;private DomainRules rules;private DnsTcp tcp;
     private final AtomicReference<BypassChange> pendingBypass=new AtomicReference<>();
-    private long savedAt;
+    private long savedAt, savedQueries;
 
     static final class BypassChange {
         final Set<String> packages;
@@ -51,7 +55,7 @@ public final class AdFilterService extends VpnService {
             synchronized(service.writeLock){
                 if(!service.stopping){
                     BypassChange earlier=service.pendingBypass.getAndSet(change);
-                    if(earlier!=null)service.report(earlier,"已按最新选择重新应用");
+                    if(earlier!=null)service.report(earlier,"已取消上次变更，正在处理最新选择");
                     return;
                 }
             }
@@ -64,8 +68,8 @@ public final class AdFilterService extends VpnService {
 
     private final ConnectivityManager.NetworkCallback networkCallback=new ConnectivityManager.NetworkCallback(){
         @Override public void onCapabilitiesChanged(Network n,NetworkCapabilities c){networks.put(n,c);selectNetwork();}
-        @Override public void onLost(Network n){networks.remove(n);selectNetwork();}
-        @Override public void onLinkPropertiesChanged(Network n,LinkProperties p){selectNetwork();}
+        @Override public void onLost(Network n){networks.remove(n);links.remove(n);selectNetwork();}
+        @Override public void onLinkPropertiesChanged(Network n,LinkProperties p){links.put(n,p);selectNetwork();}
     };
     private final ConnectivityManager.NetworkCallback bestNetworkCallback = new ConnectivityManager.NetworkCallback() {
         @Override public void onAvailable(Network network) {
@@ -78,9 +82,16 @@ public final class AdFilterService extends VpnService {
             selectNetwork();
         }
     };
-    static boolean running(){AdFilterService s=active;return s!=null&&s.tunnel!=null&&s.ready&&!s.stopping;}
+    static boolean running(){AdFilterService s=active;return s!=null&&s.tunnel!=null&&s.ready&&!s.waitingForNetwork&&!s.stopping;}
     static String health(){AdFilterService s=active;return s==null?"no active service":"read="+s.packetsRead.get()+" accepted="+s.packetsAccepted.get()+" written="+s.packetsWritten.get()+" ready="+s.ready+" last="+s.lastPacket;}
     static long blocked(Context context){AdFilterService s=active;return s==null?new FilterStore(context).blocked():s.blocks.get();}
+    static Map<String, FilterStore.Match> recentSnapshot() {
+        AdFilterService service = active;
+        if (service == null) return null;
+        synchronized (service.historyLock) {
+            return new LinkedHashMap<>(service.recent);
+        }
+    }
     static boolean clearRecent(){
         AdFilterService service=active;
         if(service==null)return false;
@@ -98,17 +109,36 @@ public final class AdFilterService extends VpnService {
             if(!enabled)service.recent.clear();
         }
     }
-    @Override public void onCreate(){super.onCreate();store=new FilterStore(this);connectivity=getSystemService(ConnectivityManager.class);queries.set(store.queried());blocks.set(store.blocked());recent.addAll(store.recent());}
+    @Override public void onCreate(){super.onCreate();store=new FilterStore(this);connectivity=getSystemService(ConnectivityManager.class);queries.set(store.queried());blocks.set(store.blocked());recent.putAll(store.savedHistory());}
+    private Notification statusNotification(String message) {
+        PendingIntent open=PendingIntent.getActivity(this,31,new Intent(this,MainActivity.class).putExtra("tab",6),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent stop=PendingIntent.getService(this,32,new Intent(this,AdFilterService.class).setAction(STOP),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+        return ForegroundServices.lowPriorityNotification(this,"network-filter","网络过滤运行状态")
+                .setSmallIcon(app.clearscreen.R.drawable.ic_app).setContentTitle("净屏 · 网络过滤")
+                .setContentText(message).setContentIntent(open).setOngoing(true).setOnlyAlertOnce(true)
+                .addAction(new Notification.Action.Builder(null,"停止过滤",stop).build()).build();
+    }
+
+    private void updateStatusNotification() {
+        main.post(() -> {
+            if (stopping || active != this) return;
+            if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                    != android.content.pm.PackageManager.PERMISSION_GRANTED) return;
+            NotificationManager manager = getSystemService(NotificationManager.class);
+            try {
+                if (manager != null && manager.areNotificationsEnabled())
+                    manager.notify(30, statusNotification(waitingForNetwork ? WAITING
+                            : ready ? "过滤已知广告域名 · 点此管理" : "正在准备本地规则与网络…"));
+            } catch (SecurityException ignored) { /* Notification access changed in Settings. */ }
+        });
+    }
+
     @Override public int onStartCommand(Intent intent,int flags,int id){
         if(intent==null||STOP.equals(intent.getAction())){stop("网络过滤已关闭");return START_NOT_STICKY;}
         if(stopping||loop!=null)return START_NOT_STICKY;
         try{
             if(VpnService.prepare(this)!=null)throw new IOException("请先确认系统 VPN 授权");
-            PendingIntent open=PendingIntent.getActivity(this,31,new Intent(this,MainActivity.class).putExtra("tab",6),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
-            PendingIntent stop=PendingIntent.getService(this,32,new Intent(this,AdFilterService.class).setAction(STOP),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
-            Notification notification=ForegroundServices.lowPriorityNotification(this,"network-filter","网络过滤运行状态")
-                    .setSmallIcon(app.clearscreen.R.drawable.ic_app).setContentTitle("净屏 · 网络过滤")
-                    .setContentText("过滤已知广告域名 · 点此管理").setContentIntent(open).setOngoing(true).addAction(new Notification.Action.Builder(null,"停止过滤",stop).build()).build();
+            Notification notification=statusNotification("正在准备本地规则与网络…");
             if(Build.VERSION.SDK_INT>=34)startForeground(30,notification,ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED);else startForeground(30,notification);
             active=this;store.enabled(true);store.message("正在准备本地规则与网络…");
             NetworkRequest request=new NetworkRequest.Builder().addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN).build();
@@ -117,19 +147,59 @@ public final class AdFilterService extends VpnService {
                 try { connectivity.registerBestMatchingNetworkCallback(request, bestNetworkCallback, main); }
                 catch (RuntimeException ignored) { /* The existing all-networks callback remains available. */ }
             }
-            for(Network n:connectivity.getAllNetworks()){NetworkCapabilities c=connectivity.getNetworkCapabilities(n);if(c!=null&&c.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)&&c.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET))networks.put(n,c);}
-            selectNetwork();loop=new Thread(this::run,"clearscreen-dns");loop.start();
+            for (Network n : connectivity.getAllNetworks()) {
+                NetworkCapabilities c=connectivity.getNetworkCapabilities(n);
+                if (c!=null && c.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
+                        && c.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) {
+                    networks.put(n,c);
+                    LinkProperties properties=connectivity.getLinkProperties(n);
+                    if (properties!=null) links.put(n,properties);
+                }
+            }
+            selectNetwork();
+            if(!stopping){loop=new Thread(this::run,"clearscreen-dns");loop.start();}
         }catch(Exception e){stop("无法启动网络过滤："+readable(e));}
         return START_NOT_STICKY; // A killed process releases its VPN; never leaves a pretend-enabled filter.
     }
-    private synchronized void selectNetwork(){
-        if(stopping)return;
-        Network preferred = bestPhysicalNetwork;
-        if (preferred == null || !networks.containsKey(preferred)) preferred = connectivity.getActiveNetwork();
-        Network selected = DnsNetworkState.select(preferred, networkState.network(), networks);
-        networkState.update(selected);
-        if(tunnel!=null)setUnderlyingNetworks(selected==null?null:new Network[]{selected});
+    private synchronized void selectNetwork() {
+        if (stopping) return;
+        try {
+            Network preferred = bestPhysicalNetwork;
+            if (preferred == null || !networks.containsKey(preferred)) preferred = connectivity.getActiveNetwork();
+            Network previous = networkState.network();
+            Network selected = DnsNetworkState.select(preferred, previous, networks);
+            LinkProperties properties = selected == null ? null : links.get(selected);
+            networkState.update(selected, properties, SystemClock.elapsedRealtime());
+            notifyAll();
+            if (Build.VERSION.SDK_INT == 28 && properties != null && properties.isPrivateDnsActive()) {
+                stop("Android 9 已启用加密 DNS，已停止过滤并保留系统设置");
+                return;
+            }
+            if (tunnel != null && !Objects.equals(previous, selected)) publishUnderlying(selected);
+            if (waitingForNetwork != (selected == null)) {
+                waitingForNetwork = selected == null;
+                store.message(waitingForNetwork ? WAITING : ready ? FILTERING : "正在准备本地规则与网络…");
+                updateStatusNotification();
+            }
+        } catch (RuntimeException failure) {
+            stop("无法切换系统网络，已停止过滤。请检查网络后重试");
+        }
     }
+
+    private void publishUnderlying(Network selected) {
+        // An empty array means disconnected. null would silently select the system default.
+        if (!setUnderlyingNetworks(selected == null ? new Network[0] : new Network[]{selected}))
+            throw new IllegalStateException("无法切换 VPN 底层网络");
+    }
+
+    private synchronized void awaitInitialNetwork() throws InterruptedException, IOException {
+        while (!stopping && networkState.network() == null) {
+            long remaining = networkState.remainingGrace(SystemClock.elapsedRealtime());
+            if (remaining == 0) throw new IOException(NO_NETWORK);
+            wait(remaining);
+        }
+    }
+
     private ParcelFileDescriptor openTunnel(Set<String> bypassed)throws Exception{
         Network network=networkState.network();
         if(network==null)throw new IOException("当前没有可用网络");
@@ -141,7 +211,22 @@ public final class AdFilterService extends VpnService {
             try{builder.addDisallowedApplication(pkg);}
             catch(android.content.pm.PackageManager.NameNotFoundException ignored){/* An uninstalled app has no traffic. */}
         }
-        return builder.establish();
+        ParcelFileDescriptor created = builder.establish();
+        if (created != null) {
+            synchronized (this) {
+                // A handoff can race establish(), both on first start and when bypasses change.
+                Network current = networkState.network();
+                if (!stopping && !network.equals(current)) {
+                    try { publishUnderlying(current); }
+                    catch (RuntimeException failure) {
+                        stop("无法切换底层网络，已停止过滤");
+                        created.close();
+                        throw failure;
+                    }
+                }
+            }
+        }
+        return created;
     }
 
     private boolean installTunnel(ParcelFileDescriptor created)throws IOException{
@@ -191,35 +276,59 @@ public final class AdFilterService extends VpnService {
         }
     }
 
+    // LinkProperties can appear before Android routes this UID through the
+    // tunnel. A connected UDP socket selects a source address without sending.
+    private boolean routeReady() throws UnknownHostException {
+        InetAddress dns=InetAddress.getByName("198.18.0.2");
+        for(Network candidate:connectivity.getAllNetworks()){
+            NetworkCapabilities caps=connectivity.getNetworkCapabilities(candidate);
+            if(caps==null||!caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN))continue;
+            LinkProperties link=connectivity.getLinkProperties(candidate);
+            if(link==null||!link.getDnsServers().contains(dns))continue;
+            if(store.bypassedApps().contains(getPackageName()))return true;
+            try(DatagramSocket probe=new DatagramSocket()){
+                probe.connect(new InetSocketAddress(dns,53));
+                return "198.18.0.1".equals(probe.getLocalAddress().getHostAddress());
+            }catch(SocketException notRouted){return false;}
+        }
+        return false;
+    }
+
     private void run(){
         try{
             rules=new DomainRules(this);if(stopping)return;
-            if(!installTunnel(openTunnel(store.bypassedApps())))return;
-            store.message("等待系统网络路由就绪…");
-            selectNetwork();
+            awaitInitialNetwork();
+            if(stopping || !installTunnel(openTunnel(store.bypassedApps())))return;
+            synchronized (this) {
+                if (stopping) return;
+                if (!waitingForNetwork) store.message("等待系统网络路由就绪…");
+            }
             long establishedAt=SystemClock.elapsedRealtime();
             byte[] buffer=new byte[32767];
-            StructPollfd poll=new StructPollfd();poll.events=(short)OsConstants.POLLIN;long noNetworkSince=0;
+            StructPollfd poll=new StructPollfd();poll.events=(short)OsConstants.POLLIN;
             while(!stopping){
-                if(ready && pendingBypass.get()!=null)applyPendingBypass(this::openTunnel);
+                if(ready && !waitingForNetwork && pendingBypass.get()!=null)applyPendingBypass(this::openTunnel);
                 ParcelFileDescriptor created=tunnel;
                 DnsTcp endpoint=tcp;
                 if(stopping||created==null)return;
                 poll.fd=created.getFileDescriptor();
-                if(!ready){for(Network candidate:connectivity.getAllNetworks()){NetworkCapabilities caps=connectivity.getNetworkCapabilities(candidate);LinkProperties link=connectivity.getLinkProperties(candidate);if(caps!=null&&caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)&&link!=null&&link.getDnsServers().contains(InetAddress.getByName("198.18.0.2"))){
+                if(!ready && routeReady()){
                     synchronized(writeLock){
                         if(stopping)return;
                         ready=true;
-                        store.message("正在过滤已知广告域名；其他流量由原网络传输");
+                        store.message(waitingForNetwork ? WAITING : FILTERING);
+                        updateStatusNotification();
                     }
-                    break;
-                }}
-                    if(!ready&&SystemClock.elapsedRealtime()-establishedAt>8000)throw new IOException("系统未完成 VPN 路由配置");}
-                long now=SystemClock.elapsedRealtime();if(networkState.network()==null){if(noNetworkSince==0)noNetworkSince=now;if(now-noNetworkSince>6000)throw new IOException("网络已断开，已退出过滤；联网后可重新开启");}else noNetworkSince=0;
-                int events=Os.poll(new StructPollfd[]{poll},500);
+                }
+                if(!ready&&SystemClock.elapsedRealtime()-establishedAt>8000)throw new IOException("系统未完成 VPN 路由配置");
+                long now=SystemClock.elapsedRealtime();
+                if(networkState.remainingGrace(now)==0)throw new IOException(NO_NETWORK);
+                int events;
+                try { events=Os.poll(new StructPollfd[]{poll},500); }
+                catch (ErrnoException e) { if (e.errno==OsConstants.EINTR) continue; throw e; }
                 if(events>0&&(poll.revents&(OsConstants.POLLERR|OsConstants.POLLHUP|OsConstants.POLLNVAL))!=0)throw new IOException("VPN 网络接口已断开");
                 if(events>0&&(poll.revents&OsConstants.POLLIN)!=0){
-                    int n;try{n=Os.read(created.getFileDescriptor(),buffer,0,buffer.length);}catch(ErrnoException e){if(e.errno==OsConstants.EAGAIN)continue;throw e;}
+                    int n;try{n=Os.read(created.getFileDescriptor(),buffer,0,buffer.length);}catch(ErrnoException e){if(e.errno==OsConstants.EAGAIN || e.errno==OsConstants.EINTR)continue;throw e;}
                     if(n==0)throw new IOException("VPN 网络接口已关闭");
                     packetsRead.incrementAndGet();lastPacket="bytes="+n;if(n>=28){int protocol=buffer[9]&255;lastPacket+=" versionHeader="+(buffer[0]&255)+" total="+DnsWire.u16(buffer,2)+" protocol="+protocol+" destinationMatch="+((int)DnsWire.u32(buffer,16)==DnsWire.SERVER)+" ipChecksum="+DnsWire.checksum(buffer,0,20,0)+" transportChecksum="+DnsWire.checksum(buffer,20,n-20,DnsWire.pseudo(buffer,protocol,n-20));}
                     DnsWire.Packet packet=DnsWire.packet(buffer,n);if(packet!=null){packetsAccepted.incrementAndGet();if(packet.protocol==17)resolve(packet.data,answer->{DnsWire.Question question=DnsWire.question(packet.data);if(question!=null&&answer.length>question.udpSize)answer=DnsWire.error(packet.data,0,true);write(created,DnsWire.reply(packet,answer,0,0,0));});else endpoint.accept(packet);}
@@ -231,8 +340,9 @@ public final class AdFilterService extends VpnService {
     private void resolve(byte[] query,Consumer<byte[]> callback){
         if(stopping)return;DnsWire.Question question=DnsWire.question(query);
         if(question==null){callback.accept(DnsWire.error(query,1,false));return;}
-        boolean blocked=!store.allowsHost(question.name)
-                &&(rules.contains(question.name)||(store.customHost(question.name)&&DomainRules.canBlockHost(question.name)));
+        if(waitingForNetwork){callback.accept(DnsWire.error(query,2,false));return;}
+        FilterStore.Match match=store.match(question.name,rules);
+        boolean blocked=match!=FilterStore.Match.NONE;
         synchronized(historyLock){
             if(stopping)return;
             queries.incrementAndGet();
@@ -240,8 +350,8 @@ public final class AdFilterService extends VpnService {
                 blocks.incrementAndGet();
                 if(store.keepsDomainDetails()){
                     recent.remove(question.name);
-                    recent.add(question.name);
-                    while(recent.size()>30)recent.remove(recent.iterator().next());
+                    recent.put(question.name,match);
+                    while(recent.size()>FilterStore.MAX_RECENT)recent.remove(recent.keySet().iterator().next());
                 }
             }
         }
@@ -249,7 +359,7 @@ public final class AdFilterService extends VpnService {
         try{workers.execute(()->{
             if(stopping)return;
             byte[] response = networkState.resolve(query, this::upstream,
-                    link -> main.post(() -> stopAfterDnsFailures(link)));
+                    link -> main.postDelayed(() -> stopAfterDnsFailures(link), 1_500));
             if(!stopping)callback.accept(response);
         });}catch(RejectedExecutionException e){if(!stopping)callback.accept(DnsWire.error(query,2,false));}
     }
@@ -297,7 +407,14 @@ public final class AdFilterService extends VpnService {
             }catch(IOException e){failed=true;}}
         if(failed)main.post(()->{if(tunnel==owner&&!stopping)stop("网络接口写入失败，已退出过滤");});
     }
-    private void persist(){if(store==null)return;synchronized(historyLock){store.counters(queries.get(),blocks.get(),recent);}}
+    private void persist() {
+        if (store == null) return;
+        synchronized (historyLock) {
+            if (savedQueries == queries.get()) return;
+            savedQueries = queries.get();
+            store.counters(savedQueries, blocks.get(), recent);
+        }
+    }
     private static String readable(Exception e){String message=e.getMessage();return message==null?e.getClass().getSimpleName():message;}
     private void stop(String message){
         if(Looper.myLooper()!=main.getLooper()){
@@ -311,7 +428,7 @@ public final class AdFilterService extends VpnService {
         stopSelf();
         if(active==this)active=null;
     }
-    private void release(){
+    private synchronized void release(){
         synchronized(writeLock){
             if(stopping)return;
             stopping=true;
@@ -320,6 +437,7 @@ public final class AdFilterService extends VpnService {
             tunnel=null;
             if(fd!=null)try{fd.close();}catch(IOException ignored){}
         }
+        if (loop != null && loop != Thread.currentThread()) loop.interrupt();
         BypassChange pending=pendingBypass.getAndSet(null);
         if(pending!=null)report(pending,"过滤已停止，未应用这次变更");
         if(tcp!=null)tcp.close();
@@ -328,7 +446,12 @@ public final class AdFilterService extends VpnService {
     }
     @Override public void onRevoke(){stop("系统已撤销 VPN 授权或已切换到其他 VPN");}
     @Override public void onDestroy(){
+        boolean interrupted = active == this && !stopping;
         release();
+        if (interrupted) {
+            store.enabled(false);
+            store.message("过滤服务已中断，系统已接管网络，请重新开启");
+        }
         unregisterNetworkCallback(networkCallback);
         if(Build.VERSION.SDK_INT>=31)unregisterNetworkCallback(bestNetworkCallback);
         if(active==this)active=null;

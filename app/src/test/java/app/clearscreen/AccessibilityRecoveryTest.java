@@ -363,6 +363,110 @@ public class AccessibilityRecoveryTest {
         }
     }
 
+    @Test @Config(sdk = 34) public void supportedBrandsUseTheSameConnectionAndDistinctSystemGuidance() {
+        String[][] cases = {
+                {"Xiaomi", "省电策略"}, {"Redmi", "自启动"}, {"POCO", "省电策略"},
+                {"OPPO", "应用耗电管理"}, {"OnePlus", "后台活动"}, {"realme", "自启动"},
+                {"vivo", "后台耗电管理"}, {"iQOO", "后台高耗电"},
+                {"HONOR", "应用启动管理"}, {"HUAWEI", "手动管理"}, {"samsung", "休眠"}
+        };
+        for (String[] item : cases) {
+            ShadowBuild.setManufacturer(item[0]);
+            ShadowBuild.setBrand(item[0]);
+            assertTrue(item[0], AccessibilityRecovery.supported());
+            assertTrue(item[0], PermissionAccess.backgroundHint().contains(item[1]));
+            startRecovery();
+            cleaner.onUnbind(new Intent());
+            settle();
+            assertEquals(PermissionAccess.State.DISCONNECTED, PermissionAccess.state(app));
+            cleaner.onServiceConnected();
+            assertEquals(PermissionAccess.State.READY, PermissionAccess.state(app));
+            assertEquals(SkipKeepAliveService.RecoveryConnection.RESTORED, SkipKeepAliveService.recoveryConnection());
+            SkipKeepAliveService.stopRecovery(app);
+            destroyKeepAlive();
+        }
+        assertEquals(selectedServices(), enabledServices());
+    }
+
+    @Test public void screenOffSuspendsPollingUntilWakeAndKeepsTheRealBindRequirement() throws Exception {
+        startRecovery();
+        cleaner.onUnbind(new Intent());
+        app.sendBroadcast(new Intent(Intent.ACTION_SCREEN_OFF));
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMinutes(40));
+        assertTrue(PermissionAccess.diagnostics(app).getBoolean("recoveryWaitingForWake"));
+        assertEquals(0, SkipKeepAliveService.timedRecoveryChecks());
+        assertTrue(SkipKeepAliveService.recoveryRunning());
+
+        app.sendBroadcast(new Intent(Intent.ACTION_SCREEN_ON));
+        app.sendBroadcast(new Intent(Intent.ACTION_USER_PRESENT));
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(6500));
+        assertFalse(SkipKeepAliveService.waitingForWake());
+        assertEquals(1, SkipKeepAliveService.timedRecoveryChecks());
+        assertEquals(PermissionAccess.State.DISCONNECTED, PermissionAccess.state(app));
+        cleaner.onServiceConnected();
+        assertEquals(SkipKeepAliveService.RecoveryConnection.RESTORED, SkipKeepAliveService.recoveryConnection());
+        assertTrue(AccessibilityReliability.lastRecoveryWaitMillis(app) >= 40 * 60_000);
+    }
+
+    @Test public void screenOffRevocationTakesPriorityEvenBeforeUnbind() {
+        startRecovery();
+        app.sendBroadcast(new Intent(Intent.ACTION_SCREEN_OFF));
+        settle();
+        setEnabledServices(OTHER_SERVICE);
+        assertEquals(PermissionAccess.State.OFF, PermissionAccess.state(app));
+        settle();
+        assertFalse(SkipKeepAliveService.recoveryRunning());
+        assertEquals(AccessibilityRecovery.StopReason.SWITCH_OFF, AccessibilityRecovery.stopReason(app));
+        app.sendBroadcast(new Intent(Intent.ACTION_USER_PRESENT));
+        settle();
+        assertNoForegroundWatch();
+        assertEquals(OTHER_SERVICE, enabledServices());
+    }
+
+    @Test @Config(sdk = 34) public void backgroundRestrictionBlocksStartingAndEndsTheCurrentWatch() {
+        ActivityManager manager = app.getSystemService(ActivityManager.class);
+        shadowOf(manager).setBackgroundRestricted(true);
+        assertFalse(SkipKeepAliveService.startRecovery(app));
+        assertTrue(AccessibilityRecovery.statusHint(app).contains("后台"));
+        assertNoForegroundWatch();
+        shadowOf(manager).setBackgroundRestricted(false);
+        startRecovery();
+        shadowOf(manager).setBackgroundRestricted(true);
+        SkipKeepAliveService.onForeground(app);
+        assertNoForegroundWatch();
+        assertEquals(AccessibilityRecovery.StopReason.RESTRICTED, AccessibilityRecovery.stopReason(app));
+        shadowOf(manager).setBackgroundRestricted(false);
+        SkipKeepAliveService.onForeground(app);
+        assertNoForegroundWatch();
+    }
+
+    @Test public void upgradeBeforeBindDisarmsWithoutStartingAnOrdinaryService() throws Exception {
+        startRecovery();
+        destroyKeepAlive();
+        android.content.pm.PackageInfo info = app.getPackageManager().getPackageInfo(app.getPackageName(), 0);
+        info.lastUpdateTime = System.currentTimeMillis() + 1000;
+        shadowOf(app.getPackageManager()).installPackage(info);
+        SkipKeepAliveService.onAccessibilityConnected(app);
+        assertNoForegroundWatch();
+        assertFalse(AccessibilityRecovery.watching(app));
+        assertTrue(AccessibilityRecovery.statusHint(app).contains("更新"));
+        assertEquals("UPDATE", PermissionAccess.diagnostics(app).getString("recoveryStopReason"));
+        assertEquals(Service.START_NOT_STICKY, restartService());
+        assertEquals(selectedServices(), enabledServices());
+    }
+
+    @Test public void rebootBeforeBindingOffersANewOptInAndClearsTheNoteWhenAccepted() {
+        startRecovery();
+        destroyKeepAlive();
+        Settings.Global.putInt(app.getContentResolver(), Settings.Global.BOOT_COUNT, BOOT_COUNT + 1);
+        SkipKeepAliveService.onAccessibilityConnected(app);
+        assertNoForegroundWatch();
+        assertTrue(AccessibilityRecovery.statusHint(app).contains("重启"));
+        startRecovery();
+        assertEquals("", AccessibilityRecovery.statusHint(app));
+        assertEquals(AccessibilityRecovery.StopReason.NONE, AccessibilityRecovery.stopReason(app));
+    }
+
     private void startRecovery() {
         assertTrue(SkipKeepAliveService.startRecovery(app));
         assertEquals(Service.START_STICKY, acceptForegroundStart());

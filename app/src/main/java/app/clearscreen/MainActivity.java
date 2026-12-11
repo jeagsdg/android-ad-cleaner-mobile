@@ -17,12 +17,31 @@ import java.util.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public final class MainActivity extends Activity {
-    static final int BG = 0xfff5f6f0, INK = 0xff162e24, MUTED = 0xff51645a;
+    static final int BG = 0xfff4f6f5, INK = 0xff132b21, MUTED = 0xff53655d;
     static final int GREEN = 0xff16624c, MINT = 0xffe9f1e9, LIME = 0xffd9eea6;
     static final int COMMUNITY_RULES=43;
     static final int SKIP_MANAGEMENT = 7, CUSTOM_RULES = 9, POPUP_MANAGEMENT = 10;
     static final int APP_ADS = 11, APP_AD_DETAIL = 12, UPDATE_PAGE = 13, ACCESSIBILITY_RECOVERY = 14;
     static final int SYSTEM_CLEAN_PREVIEW = 15, RULE_DIRECTORY = 16, APP_AD_MISS = 17;
+    static final int TRENDS=18;
+    private int primaryTab,trendDays=7,supportParent;
+    private DailyOverview daily;
+    private StatusEmblem emblem;
+    boolean dark(){
+        return (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                ==android.content.res.Configuration.UI_MODE_NIGHT_YES;
+    }
+    int tint(int color){
+        if(!dark())return color;
+        if(color==INK)return 0xfff2f7f4;
+        if(color==MUTED)return 0xffb2c4bb;
+        if(color==GREEN)return 0xff83dfb9;
+        if(color==BG)return 0xff101513;
+        if(color==MINT)return 0xff224237;
+        if(color==0xff9d302a)return 0xffffa792;
+        return color;
+    }
+    int surface(){return dark()?0xff1b2521:Color.WHITE;}
     private static final int VPN_CONSENT = 41;
     static final int START_FILTER_NOTIFICATIONS = 42, FILTER_NOTIFICATIONS = 43;
     static final int KEEP_ALIVE_NOTIFICATIONS = 44;
@@ -95,6 +114,9 @@ public final class MainActivity extends Activity {
         directoryPage = new RuleDirectoryPage(this, state);
         tab = state != null ? state.getInt("tab") : getIntent().getIntExtra("tab", 0);
         if (state != null) {
+            primaryTab=state.getInt("primaryTab",0);
+            supportParent=state.getInt("supportParent",0);
+            trendDays=state.getInt("trendDays",7);
             permissionParent = state.getInt("permissionParent");
             rulesParent = state.getInt("rulesParent", SKIP_MANAGEMENT);
             appAdsParent = state.getInt("appAdsParent");
@@ -151,6 +173,9 @@ public final class MainActivity extends Activity {
         super.onDestroy();
     }
     @Override protected void onSaveInstanceState(Bundle state) {
+        state.putInt("primaryTab",primaryTab);
+        state.putInt("supportParent",supportParent);
+        state.putInt("trendDays",trendDays);
         if(ruleForm!=null)state.putBundle("localRuleDraft",ruleForm.state());
         state.putInt("tab", tab);
         state.putInt("permissionParent", permissionParent);
@@ -169,6 +194,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        primaryTab=0;
         tab = intent.getIntExtra("tab", 1);
         if (tab == 1) onlyUnfinished = false;
         if (tab == ACCESSIBILITY_RECOVERY) recoveryParent = 0;
@@ -190,7 +216,7 @@ public final class MainActivity extends Activity {
         TextView view = new TextView(this);
         view.setText(value);
         view.setTextSize(size);
-        view.setTextColor(color);
+        view.setTextColor(tint(color));
         view.setLineSpacing(dp(3), 1);
         view.setIncludeFontPadding(false);
         return view;
@@ -210,7 +236,7 @@ public final class MainActivity extends Activity {
     LinearLayout card(LinearLayout parent) {
         LinearLayout card = column();
         card.setPadding(dp(18), dp(16), dp(18), dp(16));
-        card.setBackground(shape(Color.WHITE, 20));
+        card.setBackground(shape(surface(), 20));
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
         params.bottomMargin = dp(12);
         parent.addView(card, params);
@@ -222,10 +248,10 @@ public final class MainActivity extends Activity {
         button.setTextSize(15);
         button.setAllCaps(false);
         button.setTypeface(null, Typeface.BOLD);
-        button.setTextColor(primary ? Color.WHITE : GREEN);
+        button.setTextColor(primary ? Color.WHITE : tint(GREEN));
         button.setStateListAnimator(null);
         button.setElevation(0);
-        button.setBackground(touchBackground(primary ? GREEN : MINT, 14, primary ? 0x28ffffff : 0x1a16624c));
+        button.setBackground(touchBackground(primary ? GREEN : tint(MINT), 14, primary ? 0x28ffffff : 0x1a16624c));
         button.setMinHeight(dp(48));
         button.setPadding(dp(16), dp(10), dp(16), dp(10));
         button.setOnClickListener(v -> action.run());
@@ -237,7 +263,7 @@ public final class MainActivity extends Activity {
         parent.addView(button(label, primary, action), params);
     }
     void linkAction(LinearLayout parent,String label,Runnable action){
-        Button link=button(label,false,action);link.setTextColor(INK);link.setTypeface(null,Typeface.NORMAL);link.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);link.setPadding(0,dp(10),0,dp(10));
+        Button link=button(label,false,action);link.setTextColor(tint(INK));link.setTypeface(null,Typeface.NORMAL);link.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);link.setPadding(0,dp(10),0,dp(10));
         link.setBackground(touchBackground(Color.TRANSPARENT, 10, 0x1416624c));
         android.graphics.drawable.Drawable arrow = getDrawable(R.drawable.ic_next);
         arrow.setBounds(0, 0, dp(18), dp(18));
@@ -261,7 +287,11 @@ public final class MainActivity extends Activity {
         return new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(ripple),
                 base == Color.TRANSPARENT ? null : shape(base, radius), shape(Color.WHITE, radius));
     }
-    void showPage(int page) { tab = page; render(); }
+    void showPage(int page) {
+        if(page==8&&tab!=8)supportParent=tab;
+        tab=page;
+        render();
+    }
     private void openAppAds() {
         appAdsParent = tab;
         showPage(APP_ADS);
@@ -281,20 +311,23 @@ public final class MainActivity extends Activity {
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setPaddingRelative(dp(12), 0, dp(12), 0);
         String label = tab == COMMUNITY_RULES ? "返回精选规则" : tab == 5 ? "返回权限设置" : tab == CUSTOM_RULES ? rulesParent == APP_AD_DETAIL
-                ? "返回应用详情" : rulesParent == POPUP_MANAGEMENT ? "返回弹窗管理" : "返回开屏管理"
+                ? "返回应用详情" : rulesParent == POPUP_MANAGEMENT ? "返回弹窗管理" : rulesParent == RULE_DIRECTORY ? "返回精选规则" : "返回开屏管理"
                 : tab == APP_AD_DETAIL ? "返回应用列表" : tab == APP_AD_MISS ? appAdManagement.missedBackLabel()
                 : tab == APP_ADS && appAdsParent == SKIP_MANAGEMENT ? "返回开屏管理"
                 : tab == RULE_DIRECTORY && directoryParent == APP_AD_DETAIL ? "返回应用详情"
                 : tab == RULE_DIRECTORY && directoryParent == APP_ADS ? "返回应用列表"
-                : tab == UPDATE_PAGE && updateParent == 3 ? "返回使用说明"
+                : tab == RULE_DIRECTORY && directoryParent == TRENDS || tab == 8 && supportParent == TRENDS ? "返回处理记录"
+                : tab == UPDATE_PAGE && updateParent == 3 || tab == 8 && supportParent == 3 ? primaryTab==3 ? "返回我的" : "返回使用说明"
+                : tab == TRENDS && primaryTab==3 ? "返回我的"
                 : tab == ACCESSIBILITY_RECOVERY && recoveryParent == SKIP_MANAGEMENT ? "返回开屏管理"
                 : tab == ACCESSIBILITY_RECOVERY && recoveryParent == APP_AD_MISS ? "返回漏跳诊断"
                 : tab == 4 && permissionParent != 0 ? "返回上页" : "返回首页";
         Button back = button(label, false, this::backToParentPage);
-        back.setTextColor(INK);
+        back.setTextColor(tint(INK));
         back.setTextSize(14);
         back.setBackground(touchBackground(Color.TRANSPARENT, 12, 0x1416624c));
         android.graphics.drawable.Drawable arrow = getDrawable(R.drawable.ic_back);
+        arrow.mutate().setTint(tint(INK));
         arrow.setBounds(0, 0, dp(18), dp(18));
         back.setCompoundDrawablesRelative(arrow, null, null, null);
         back.setCompoundDrawablePadding(dp(6));
@@ -315,7 +348,8 @@ public final class MainActivity extends Activity {
         homeSplashStatus=null;homeSplashCount=null;homeSplashButton=null;homeOpenApp=null;homePopupStatus=null;homeCleanStatus=null;homeRecovery=null;
         homeUpdateContainer=null;shownRelease=null;updateCheckStatus=null;homePreviewStatus=null;homeMissed=null;
         shell = column();
-        shell.setBackgroundColor(BG);
+        daily=null;emblem=null;
+        shell.setBackgroundColor(tint(BG));
         shell.setOnApplyWindowInsetsListener((view, insets) -> {
             if (Build.VERSION.SDK_INT >= 30) {
                 int types = WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout();
@@ -330,13 +364,14 @@ public final class MainActivity extends Activity {
         });
         setContentView(shell);
         shell.requestApplyInsets();
-        if (tab != 0) pageBackBar();
+        boolean primary=tab==0||tab==primaryTab;
+        if (!primary) pageBackBar();
         ScrollView scroll = new ScrollView(this);
         pageScroll=scroll;
         scroll.setFillViewport(true);
         scroll.setClipToPadding(false);
         body = column();
-        body.setPadding(dp(20), dp(tab == 0 ? 12 : 4), dp(20), dp(24));
+        body.setPadding(dp(18),dp(primary?12:4),dp(18),dp(18));
         scroll.addView(body, new FrameLayout.LayoutParams(pageWidth(), -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL));
         shell.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
         if (tab == 0) home(); else if (tab == 1) checks(); else if (tab == 2) history();
@@ -349,9 +384,22 @@ public final class MainActivity extends Activity {
         else if (tab == SYSTEM_CLEAN_PREVIEW) cleanPreviewPage.render();
         else if (tab == RULE_DIRECTORY) directoryPage.render();
         else if (tab == ACCESSIBILITY_RECOVERY) recoveryPage.render();
+        else if(tab==TRENDS)DailyOverview.detail(this,trendDays,days->{trendDays=days;render();});
         else if (tab == UPDATE_PAGE && networkFilterAvailable()) releaseUpdatePage.render(newerRelease(store.cachedRelease()));
         else if(tab==8) supportPage(); else about();
+        if(primary)MainNavigation.attach(this,shell,tab,this::selectPrimary);
         if(restoreY>0)scroll.post(()->scroll.scrollTo(0,restoreY));
+    }
+    private void selectPrimary(int target){
+        if(tab==target){pageScroll.smoothScrollTo(0,0);return;}
+        primaryTab=target;
+        if(target==APP_ADS)appAdsParent=0;
+        if(target==RULE_DIRECTORY){directoryParent=0;directoryPage.scopeTo("");}
+        showPage(target);
+        if(Build.VERSION.SDK_INT<26||android.animation.ValueAnimator.areAnimatorsEnabled()){
+            body.setTranslationY(dp(6));body.setAlpha(.78f);
+            body.animate().translationY(0).alpha(1f).setDuration(160).start();
+        }
     }
     void backToParentPage() {
         boolean fromAppDetail = tab == APP_AD_DETAIL;
@@ -359,9 +407,11 @@ public final class MainActivity extends Activity {
         if (tab == 4) returningFromAuthorization = false;
         tab = tab == COMMUNITY_RULES ? RULE_DIRECTORY : tab == 5 ? 4 : tab == 4 ? permissionParent : tab == CUSTOM_RULES ? rulesParent
                 : tab == APP_AD_DETAIL ? APP_ADS : tab == APP_AD_MISS ? appAdManagement.missedParent() : tab == APP_ADS ? appAdsParent : tab == UPDATE_PAGE ? updateParent
-                : tab == ACCESSIBILITY_RECOVERY ? recoveryParent : tab == RULE_DIRECTORY ? directoryParent : 0;
+                : tab == ACCESSIBILITY_RECOVERY ? recoveryParent : tab == RULE_DIRECTORY ? directoryParent
+                : tab == 8 ? supportParent : tab == TRENDS && primaryTab == 3 ? 3 : 0;
         render();
         if (fromAppDetail) appAdManagement.restoreListPosition();
+        if(tab==0)primaryTab=0;
     }
     @Override public void onBackPressed() {
         if (tab != 0) backToParentPage(); else super.onBackPressed();
@@ -406,17 +456,28 @@ public final class MainActivity extends Activity {
         space(body, 12);
 
         LinearLayout splash = card(body);
-        splash.setBackground(shape(0xff163f32, 22));
-        splash.setPaddingRelative(dp(18), dp(12), dp(18), dp(8));
-        splash.addView(text("广告跳过",14,0xffdcf1e5));
-        space(splash, 5);
-        homeSplashStatus = heading("", 26, Color.WHITE);
+        GradientDrawable backdrop=new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{0xff0e5643,0xff163f32});
+        backdrop.setCornerRadius(dp(24));
+        splash.setBackground(backdrop);
+        splash.setPaddingRelative(dp(19),dp(16),dp(19),dp(7));
+        LinearLayout headline=new LinearLayout(this);
+        headline.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout status=column();
+        status.addView(text("广告跳过",13,0xffcbefdd));
+        space(status,5);
+        homeSplashStatus = heading("",compactHeader?23:27,Color.WHITE);
         homeSplashStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        splash.addView(homeSplashStatus);
+        status.addView(homeSplashStatus);
+        headline.addView(status,new LinearLayout.LayoutParams(0,-2,1));
+        emblem=new StatusEmblem(this);
+        int emblemSize=dp(compactHeader?50:62);
+        headline.addView(emblem,new LinearLayout.LayoutParams(emblemSize,emblemSize));
+        splash.addView(headline);
         space(splash, 7);
         homeSplashCount = text("", 14, 0xffd7e8dd);
         splash.addView(homeSplashCount);
-        space(splash, 14);
+        space(splash, 11);
         homeOpenApp = button("打开一个常用应用", true,
                 () -> chooseInstalledApp(this::openInstalledApp, "请从桌面打开常用应用"));
         homeOpenApp.setTextColor(INK);
@@ -452,18 +513,22 @@ public final class MainActivity extends Activity {
         previewLayout.bottomMargin = dp(12);
         body.addView(homePreviewStatus, previewLayout);
 
+        daily=new DailyOverview(this,body);
+
         LinearLayout features = card(body);
         features.setPadding(dp(9), dp(4), dp(9), dp(4));
         homePopupStatus = featureRow(features, R.drawable.ic_popup, "使用中广告", () -> showPage(POPUP_MANAGEMENT));
+        featureRow(features,R.drawable.ic_add_rule,"新增规则",()->addRuleForApp(""))
+                .setText("按广告上的文字创建");
         featureRow(features, R.drawable.ic_apps, "应用广告管理", this::openAppAds)
-                .setText("选择哪些应用保持原样");
+                .setText("指定应用或暂停处理");
         sectionTitle("规则与高级工具");
         LinearLayout tools = card(body);
         tools.setPadding(dp(9), dp(4), dp(9), dp(4));
-        featureRow(tools,R.drawable.ic_apps,"新增规则",()->addRuleForApp(""))
-                .setText("选择应用，按广告上的文字创建");
-        featureRow(tools, R.drawable.ic_apps, "精选规则", this::openRuleDirectory)
-                .setText("查找并启停单条规则");
+        featureRow(tools,R.drawable.ic_focus,"识别方式",()->new RecognitionPage(this).open())
+                .setText(RecognitionPage.modeName(new RecognitionSettings(this).mode())+"模式");
+        featureRow(tools, R.drawable.ic_rules, "精选规则", this::openRuleDirectory)
+                .setText("查看来源与适配版本");
         if (networkFilterAvailable())
             filterStatus = featureRow(tools, R.drawable.ic_network, "网络广告过滤", () -> showPage(6));
         homeCleanStatus = featureRow(tools, R.drawable.ic_settings, "系统广告设置", () -> {
@@ -521,7 +586,7 @@ public final class MainActivity extends Activity {
                                 Runnable action, boolean appIcon) {
         if (parent.getChildCount() > 0) {
             View divider = new View(this);
-            divider.setBackgroundColor(0xffebf0e9);
+            divider.setBackgroundColor(dark()?0xff2e3c35:0xffebefec);
             LinearLayout.LayoutParams line = new LinearLayout.LayoutParams(-1, dp(1));
             line.setMarginStart(dp(54));
             line.setMarginEnd(dp(8));
@@ -536,7 +601,10 @@ public final class MainActivity extends Activity {
         symbol.setImageDrawable(icon);
         int iconPadding = dp(appIcon ? 3 : 9);
         symbol.setPadding(iconPadding, iconPadding, iconPadding, iconPadding);
-        if (!appIcon) symbol.setBackground(shape(MINT, 11));
+        if (!appIcon){
+            symbol.setBackground(shape(tint(MINT),11));
+            symbol.setColorFilter(tint(GREEN));
+        }
         row.addView(symbol, new LinearLayout.LayoutParams(dp(38), dp(38)));
         LinearLayout copy = column();
         LinearLayout.LayoutParams copyLayout = new LinearLayout.LayoutParams(0, -2, 1);
@@ -573,6 +641,8 @@ public final class MainActivity extends Activity {
         boolean active = splash && connected;
         PermissionAccess.State access = connected ? PermissionAccess.State.READY : PermissionAccess.state(this);
         boolean anyMode=splash||store.popupEnabled();
+        if(daily!=null)daily.refresh();
+        if(emblem!=null)emblem.connected(connected&&anyMode&&!busy);
         boolean unbound = anyMode && access == PermissionAccess.State.DISCONNECTED;
         boolean unknown = anyMode && access == PermissionAccess.State.UNKNOWN;
         updateText(homeSplashStatus, !anyMode ? "尚未开启" : unbound ? "开关已开启，服务未连接"
@@ -1010,13 +1080,13 @@ public final class MainActivity extends Activity {
     void historyToggle(LinearLayout card, String title, boolean enabled, java.util.function.Consumer<Boolean> save) {
         Switch toggle = new Switch(this);
         toggle.setText(title);
-        toggle.setTextColor(INK);
+        toggle.setTextColor(tint(INK));
         toggle.setTextSize(16);
         toggle.setMinHeight(dp(48));
         toggle.setSwitchPadding(dp(12));
         int[][] states = {{android.R.attr.state_checked}, {}};
-        toggle.setThumbTintList(new android.content.res.ColorStateList(states, new int[]{GREEN, Color.WHITE}));
-        toggle.setTrackTintList(new android.content.res.ColorStateList(states, new int[]{0xffa6c9b6, 0xffaeb7ae}));
+        toggle.setThumbTintList(new android.content.res.ColorStateList(states, new int[]{tint(GREEN), dark()?0xffbec9c4:Color.WHITE}));
+        toggle.setTrackTintList(new android.content.res.ColorStateList(states, dark()?new int[]{0xff389579,0xff71847c}:new int[]{0xffa6c9b6, 0xffaeb7ae}));
         toggle.setPaddingRelative(0, dp(8), 0, dp(8));
         toggle.setGravity(Gravity.CENTER_VERTICAL);
         toggle.setChecked(enabled);
@@ -1026,7 +1096,14 @@ public final class MainActivity extends Activity {
     void about() {
         boolean network = networkFilterAvailable();
         boolean channels = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O;
-        header("", "使用说明", "净屏 " + store.appVersion() + (network ? " · 完整版" : " · 纯离线版"));
+        header("",primaryTab==3?"我的":"使用说明","净屏 "+store.appVersion()+(network?" · 完整版":" · 纯离线版"));
+        if(primaryTab==3){
+            LinearLayout essentials=card(body);
+            linkAction(essentials,"处理记录与趋势",()->showPage(TRENDS));
+            linkAction(essentials,"选择识别方式",()->new RecognitionPage(this).open());
+            linkAction(essentials,"赞赏作者",()->showPage(8));
+            linkAction(essentials,"查看源码与更新记录",()->openUpdateLink(ReleaseUpdates.repositoryUri()));
+        }
         LinearLayout visibility=card(body);
         historyToggle(visibility,"在最近任务中隐藏",store.hideRecents(),hidden->{
             if(setRecentVisibility(hidden))store.setHideRecents(hidden);
@@ -1056,10 +1133,18 @@ public final class MainActivity extends Activity {
         historyToggle(privacy, "保留开屏与弹窗明细", store.keepsSkipDetails(), store::setKeepSkipDetails);
         if (network) historyToggle(privacy, "保留最近拦截域名", new FilterStore(this).keepsDomainDetails(),
                 enabled -> AdFilterService.setKeepDomainDetails(this, enabled));
+        else if(new FilterStore(this).keepsDomainDetails()){
+            linkAction(privacy,"清除完整版留下的域名明细",()->new AlertDialog.Builder(this)
+                    .setTitle("清除域名明细？")
+                    .setMessage("一并关闭域名记录。累计次数、拦截和放行名单都会保留。")
+                    .setNegativeButton("取消",null)
+                    .setPositiveButton("清除",(d,w)->{AdFilterService.setKeepDomainDetails(this,false);render();}).show());
+        }
         linkAction(privacy, "查看数据与隐私说明", () -> new AlertDialog.Builder(this).setTitle("数据与隐私")
                 .setMessage("开屏、弹窗与自定义规则在这台设备上运行，没有账号、分析服务或自动上报。"
                         + (network ? "\n\n网络过滤会把放行的查询交给当前网络的 DNS。应用更新及官方规则从 GitHub 检查。社区订阅默认手动检查；为某个来源开启每日检查后，净屏会从该地址获取规则。只有你点击生成 AI 规则时，才会向你填写的服务发送目标包名和描述；密钥不会保存在净屏。" : "\n\n纯离线版没有 Android 联网权限。")
-                        + "\n\n处理明细由你选择是否保留。关闭保留开关时清除已有明细，仍可查看累计次数。系统设置的恢复记录保存在本机，供你还原改动。"
+                        + "\n\n近 30 天按日统计，应用排行随明细开关启用。关闭时清除已有明细，保留合计。系统设置的恢复记录保存在本机。"
+                        + "\n\n增强模式只在你逐个授权的应用内临时核对疑似广告画面，不保存或上传截图。控件记忆可在识别方式里单独关闭并清除。"
                         + "\n\n诊断由你手动开启，先预览，再决定是否复制或导出。")
                 .setPositiveButton("知道了", null).show());
         LinearLayout help = card(body);
@@ -1153,7 +1238,7 @@ public final class MainActivity extends Activity {
     private boolean isAccessibilityPermissionPage() {
         return tab == 4 || tab == 5;
     }
-    private void showObservedSessions() {
+    void showObservedSessions() {
         long safe=store.sessionValue("SAFE_EXIT"), attempted=store.sessionValue("ATTEMPTED"),
                 closed=store.sessionValue("CLOSED");
         long seen=store.sessionValue("DETECTED"), noExit=store.sessionValue("NO_SAFE_EXIT"), unknown=store.sessionValue("UNCERTAIN");
@@ -1505,9 +1590,25 @@ public final class MainActivity extends Activity {
             return;
         }
         List<String> domains=data.recent();Collections.reverse(domains);
-        if(domains.isEmpty()){toast("暂无拦截域名，运行记录约每 5 秒更新");return;}
-        new AlertDialog.Builder(this).setTitle("最近拦截 · 点选可放行").setItems(domains.toArray(new String[0]),(d,w)->new AlertDialog.Builder(this).setTitle("放行此域名？").setMessage(domains.get(w)+"\n放行后广告也可能重新出现。应用的 DNS 缓存可能需要稍后重新打开应用才会更新。")
-                .setPositiveButton("放行",(x,y)->{new FilterStore(this).allow(domains.get(w),true);toast("已放行该域名");}).setNegativeButton("取消",null).show()).setNegativeButton("关闭",null).show();
+        if(domains.isEmpty()){toast("暂无拦截域名");return;}
+        String[] rows=new String[domains.size()];
+        for(int i=0;i<domains.size();i++){
+            String host=domains.get(i);
+            rows[i]=host+"\n"+(data.allowsHost(host)?"已放行":data.recentReason(host));
+        }
+        new AlertDialog.Builder(this).setTitle("最近拦截 · 点选可放行").setItems(rows,(dialog,index)->{
+            String host=domains.get(index);
+            boolean restore=data.allowsHost(host);
+            new AlertDialog.Builder(this).setTitle(restore?"恢复此域名的过滤？":"放行此域名？")
+                    .setMessage(host+"\n上次拦截来源："+data.recentReason(host)
+                            +"\n只调整这个完整域名。已缓存的连接可能需要重新打开应用。")
+                    .setPositiveButton(restore?"恢复过滤":"放行",(d,w)->{
+                        if(restore)data.allow(host,false);
+                        else if(!data.restoreHost(host)){toast("未能放行，请检查域名");return;}
+                        toast(restore?"已恢复过滤":"已放行该域名");
+                        blockedDomains();
+                    }).setNegativeButton("取消",null).show();
+        }).setNegativeButton("关闭",null).show();
     }
     void allowedDomains(){
         List<String> domains=new ArrayList<>(new FilterStore(this).allowed());Collections.sort(domains);if(domains.isEmpty()){toast("放行列表为空");return;}
@@ -1590,6 +1691,8 @@ public final class MainActivity extends Activity {
         LinearLayout options = card(body);
         options.addView(bold("应用与记录", 17, INK));
         linkAction(options, "管理应用与排除项", this::openAppAds);
+        linkAction(options,"识别方式 · "+RecognitionPage.modeName(new RecognitionSettings(this).mode()),
+                ()->new RecognitionPage(this).open());
         linkAction(options, "最近跳过记录", () -> skipHistory(false));
         linkAction(options, "开屏漏跳诊断", this::launchDiagnostics);
         linkAction(options, "管理自定义规则", this::openCustomRules);
@@ -1638,6 +1741,8 @@ public final class MainActivity extends Activity {
         action(state, enabled ? "关闭弹窗处理" : "开启弹窗处理", true, this::togglePopup);
         if (enabled && !connected) linkAction(state, "继续授权", this::accessibility);
 
+        new QuietPrompts(this).controls(this);
+
         LinearLayout feedback=card(body);
         historyToggle(feedback,"允许用「不感兴趣」收起微博广告",store.allowAdDislike(),store::setAllowAdDislike);
         paragraph(feedback,"仅限净屏刚打开的微博广告菜单。开启会向微博提交不感兴趣，并影响推荐；不会举报或屏蔽博主。");
@@ -1651,22 +1756,20 @@ public final class MainActivity extends Activity {
     }
     void backgroundHelp() {
         Boolean restricted = PermissionAccess.backgroundRestricted(this), exempt = PermissionAccess.batteryExempt(this);
-        boolean xiaomi = AccessibilityRecovery.supported();
+        boolean supported = AccessibilityRecovery.supported();
         String state = restricted == null ? "此设备未提供后台限制状态。"
                 : restricted ? "系统已限制净屏在后台运行。" : "系统未报告净屏处于后台受限状态。";
         String battery = exempt == null ? "暂时无法读取电池优化状态。"
                 : exempt ? "净屏已被系统列入电池优化豁免。" : "净屏仍受系统电池优化管理。";
         new AlertDialog.Builder(this).setTitle("后台运行状态")
-                .setMessage(state + "\n" + battery + (xiaomi
-                        ? "\n\n在净屏应用详情里，将「省电策略」设为「无限制」，并开启「后台自启动」。若应用详情没有自启动开关，可在系统设置里搜索「后台自启动」。"
-                        : "\n\n若无障碍经常断开，可在系统设置中检查净屏的后台运行权限。厂商的省电策略由本机系统管理。"))
-                .setPositiveButton(xiaomi ? "打开净屏应用详情" : "打开系统设置", (d, w) -> {
-                    if (xiaomi && PermissionAccess.openAppInfo(this, this::startActivity)) return;
+                .setMessage(state + "\n" + battery + "\n\n"+PermissionAccess.backgroundHint())
+                .setPositiveButton(supported ? "打开净屏应用详情" : "打开系统设置", (d, w) -> {
+                    if (supported && PermissionAccess.openAppInfo(this, this::startActivity)) return;
                     if (!PermissionAccess.openBatterySettings(this, this::startActivity)) toast("请从系统设置手动打开净屏应用详情");
                 }).setNegativeButton("关闭", null).show();
     }
     void chooseMissedApp(){ chooseInstalledApp(appAdManagement::openMissedFromHome,"暂未找到可诊断的应用"); }
-    private void openRecentMiss(){
+    void openRecentMiss(){
         CleanerService service=CleanerService.get();String recent=service==null?"":service.recentAdApp();
         if(!recent.isEmpty()&&launcherApps().containsKey(recent))appAdManagement.openMissedFromHome(recent);
         else chooseMissedApp();
@@ -1770,6 +1873,7 @@ public final class MainActivity extends Activity {
         LinearLayout actions = card(body);
         actions.addView(bold("已保存 " + rules.size() + " / " + CustomSkipRule.MAX_RULES + " 条", 17, INK));
         action(actions, "添加规则", true, () -> editSkipRule(rules, -1));
+        linkAction(actions,"从页面样本选按钮",()->SampleLibrary.open(this,sample->RuleCanvas.chooseMode(this,sample),null));
         if (networkFilterAvailable()) {
             LinearLayout studio = card(body);
             studio.addView(heading("描述广告，起草规则", 21, INK));
@@ -1807,6 +1911,7 @@ public final class MainActivity extends Activity {
                 catch(IllegalArgumentException|IllegalStateException invalid){toast(invalid.getMessage());}
                 render();
             });
+            linkAction(entry,"分享这条规则",()->RuleSharing.contribute(this,rule));
             linkAction(entry, "试运行", () -> beginRulePreview(rule.sequenceIndex < 0
                     ? Collections.singletonList(rule)
                     : rules.stream().filter(step -> step.sequenceIndex >= 0 && step.pkg.equals(rule.pkg))
@@ -1963,10 +2068,9 @@ public final class MainActivity extends Activity {
         content.addView(search);
         ListView list = new ListView(this);
         content.addView(list, new LinearLayout.LayoutParams(-1, dp(260)));
-        List<String> shown = new ArrayList<>();
         Runnable refresh = () -> {
             String query = search.getText().toString().trim().toLowerCase(Locale.ROOT);
-            shown.clear();
+            List<String> shown = new ArrayList<>();
             List<String> labels = new ArrayList<>();
             for (String pkg : packages) {
                 String name = apps.get(pkg);
@@ -1983,10 +2087,11 @@ public final class MainActivity extends Activity {
                     if(split>0){
                         display.setSpan(new android.text.style.StyleSpan(Typeface.BOLD),0,split,0);
                         display.setSpan(new android.text.style.RelativeSizeSpan(.80f),split+1,value.length(),0);
-                        display.setSpan(new android.text.style.ForegroundColorSpan(MUTED),split+1,value.length(),0);
+                        display.setSpan(new android.text.style.ForegroundColorSpan(tint(MUTED)),split+1,value.length(),0);
                     }
+                    row.setTag(shown.get(position));
                     row.setSingleLine(false);row.setMaxLines(3);
-                    row.setTextSize(16);row.setTextColor(INK);row.setText(display);
+                    row.setTextSize(16);row.setTextColor(tint(INK));row.setText(display);
                     row.setPaddingRelative(dp(10),dp(8),dp(10),dp(8));row.setMinHeight(dp(56));
                     row.setLayoutParams(new android.widget.AbsListView.LayoutParams(-1,-2));
                     row.setOnClickListener(v->{
@@ -2002,7 +2107,10 @@ public final class MainActivity extends Activity {
         AlertDialog picker = new AlertDialog.Builder(this).setTitle("选择已安装应用").setView(content)
                 .setNegativeButton("取消", null).create();
         list.setOnItemClickListener((parent, row, position, id) -> {
-            String pkg = shown.get(position);
+            // A search update can replace the adapter between a press and its release.
+            // Only the package bound to the visible row may be selected.
+            if(row==null||!(row.getTag() instanceof String)||list.getPositionForView(row)!=position)return;
+            String pkg=(String)row.getTag();
             picker.dismiss();
             choice.accept(pkg);
         });
@@ -2227,6 +2335,10 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if(request==RecognitionPage.FILE_REQUEST){
+            if(result==RESULT_OK&&data!=null&&data.getData()!=null)new RecognitionPage(this).install(data.getData());
+            return;
+        }
         if(request==49){if(result==RESULT_OK&&data!=null&&data.getData()!=null)CommunityRulesPage.readFile(this,data.getData());return;}
         if(request==48&&result!=RESULT_OK){clearComparison();return;}
         if((request==47||request==48)&&result==RESULT_OK&&data!=null&&data.getData()!=null){

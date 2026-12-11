@@ -10,6 +10,10 @@ final class SampleInspector {
         LinearLayout form=s.skipDialogContent();
         form.addView(s.heading("在这次广告上试规则",21,MainActivity.INK));
         s.paragraph(form,sample.pkg+"\n"+(sample.page.isEmpty()?"未获得页面类名":sample.page));
+        s.linkAction(form,"在页面上选按钮",()->{
+            if(session!=null&&MissedAdCapture.LOCAL.session(sample.pkg)!=session){s.toast("样本已过期，请重新采集");return;}
+            RuleCanvas.show(s,sample,mode,session);
+        });
         EditText expr=s.skipRuleField(form,"目标选择器","gkd:[text=\"跳过\"]",
                 sample.candidates.isEmpty()?"gkd:[text=\"跳过\"]":sample.candidates.get(0).selector());
         if(!sample.candidates.isEmpty())s.linkAction(form,"从样本选择控件",()->{

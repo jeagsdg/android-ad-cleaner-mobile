@@ -286,6 +286,12 @@ abstract class SelectorNode {
 
     private static boolean compare(CharSequence value, JSONArray condition) {
         String actual = value == null ? null : value.toString();
+        if("oneOf".equals(condition.optString(1))){
+            JSONArray alternatives=condition.optJSONArray(2);
+            if(actual==null||alternatives==null)return false;
+            for(int i=0;i<alternatives.length();i++)if(actual.equals(alternatives.optString(i)))return true;
+            return false;
+        }
         String expected = condition.isNull(2) ? null : condition.optString(2);
         switch (condition.optString(1)) {
             case "=": return Objects.equals(actual, expected);

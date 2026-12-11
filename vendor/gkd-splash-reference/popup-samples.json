@@ -1,5 +1,16 @@
 [
   {
+    "package": "com.baidu.netdisk",
+    "name": "百度网盘",
+    "activity": "com.baidu.netdisk.video.VideoPlayerActivity",
+    "versionName": "13.2.5",
+    "snapshot": "https://i.gkd.li/i/20414230",
+    "sha256": "0b73afd2922e9d0965baf6cf43b723604eb3052fb2b87a83338c30b90043a7cf",
+    "selector": "@ImageView[id=\"com.baidu.netdisk:id/iv_close\"][clickable=true][childCount=0] <n ViewGroup[id=\"com.baidu.netdisk:id/rl_ad_root\"] >2 TextView[id=\"com.baidu.netdisk:id/tv_ad_warn\"][text=\"广告\"]",
+    "group": "竖屏视频推荐区广告",
+    "exactActivity": true
+  },
+  {
     "package": "com.chinamobile.mcloud",
     "name": "中国移动云盘",
     "activity": "com.chinamobile.mcloud.client.ui.MenuActivity",
@@ -385,6 +396,72 @@
     "sha256": "be55f49d2317c626c35238b82f18db2149595100e75a0e45d7f275529af87f7d",
     "selector": "LinearLayout[childCount=2] > ImageView[id=\"com.xmcy.hykb:id/dialog_home_notice_image_icon\"][clickable=true][childCount=0] + @ImageView[id=\"com.xmcy.hykb:id/dialog_home_notice_image_close\"][text=null][desc=null][clickable=true][childCount=0]",
     "group": "首页活动推广弹窗",
+    "exactActivity": true
+  },
+  {
+    "package": "com.baidu.netdisk.samsung",
+    "name": "百度网盘（三星版）",
+    "activity": "com.baidu.netdisk.ui.MainActivity",
+    "versionName": "11.42.2",
+    "snapshot": "https://i.gkd.li/i/12738331",
+    "sha256": "dc81ecc4a1512fc82378f2f11ae327a9de781cda72376068eafd7390bf265a04",
+    "selector": "ViewGroup[id=\"com.baidu.netdisk.samsung:id/cl_root\"][childCount=2] > @ImageView[id=\"com.baidu.netdisk.samsung:id/iv_close\"][clickable=true][childCount=0] + [id=\"com.baidu.netdisk.samsung:id/cl_content\"] > [id=\"com.baidu.netdisk.samsung:id/iv_content\"][clickable=true]",
+    "group": "首页营销图",
+    "exactActivity": true
+  },
+  {
+    "package": "com.baidu.netdisk",
+    "name": "百度网盘",
+    "activity": "com.baidu.netdisk.ui.MainActivity",
+    "versionName": "12.5.5",
+    "snapshot": "https://i.gkd.li/i/14278618",
+    "sha256": "56d66621e47f4f3e6c9395751bade3a66468eb67982580aad4e20da707f50841",
+    "selector": "[id=\"com.baidu.netdisk:id/drag_fab_fragment_container\"] > [id=\"com.baidu.netdisk:id/fab_root_id\"][childCount=2] > @ImageView[id=\"com.baidu.netdisk:id/float_btn_close\"][clickable=true][childCount=0] + [id=\"com.baidu.netdisk:id/float_btn_icon\"][clickable=true]",
+    "group": "首页活动浮层",
+    "exactActivity": true
+  },
+  {
+    "package": "com.xunlei.downloadprovider",
+    "name": "迅雷",
+    "activity": "com.xunlei.downloadprovider.frame.MainTabActivity",
+    "versionName": "8.48.0.1057",
+    "snapshot": "https://i.gkd.li/i/23762864",
+    "sha256": "21c2f5b0a9090923327e9efc1d40fbb12075af09de86cd4349e23c9059a68eb4",
+    "selector": "[id=\"com.xunlei.downloadprovider:id/ad_container\"][childCount=5] > [id=\"com.xunlei.downloadprovider:id/btn_title\"] + @ImageView[id=\"com.xunlei.downloadprovider:id/ad_close\"][clickable=true][childCount=0]",
+    "group": "首页会员试用推广",
+    "exactActivity": true
+  },
+  {
+    "package": "com.xunlei.downloadprovider",
+    "name": "迅雷",
+    "activity": "com.xunlei.downloadprovider.download.center.DownloadCenterActivity",
+    "versionName": "8.23.1.9485",
+    "snapshot": "https://i.gkd.li/i/17658831",
+    "sha256": "65e4055be844ee3c441789f14e061713ab03d11c033b105a414b6b6572b56f07",
+    "selector": "[id=\"com.xunlei.downloadprovider:id/title_tv\"][text=\"下载慢？试试超级加速下载\"] + @ImageView[id=\"com.xunlei.downloadprovider:id/close_btn\"][clickable=true][childCount=0] + [id=\"com.xunlei.downloadprovider:id/speedup_bg_rl\"] + [id=\"com.xunlei.downloadprovider:id/xflow_btn_layout_yjjs\"]",
+    "group": "下载中心速度推广",
+    "exactActivity": true
+  },
+  {
+    "package": "com.kmxs.reader",
+    "name": "七猫免费小说",
+    "group": "阅读页 · 直接关闭广告",
+    "versionName": "7.33",
+    "activity": "org.geometerplus.android.fbreader.FBReader",
+    "selector": "[id=\"com.kmxs.reader:id/ad_report\"] + [id=\"com.kmxs.reader:id/ad_watch_reward_video\"] + @ImageView[id=\"com.kmxs.reader:id/ad_direct_close\"][clickable=true][childCount=0]",
+    "snapshot": "https://i.gkd.li/i/12640303",
+    "sha256": "d2672cd9002d68093c00a075d3e5b3f78cb26985741296c48e830d88080ea395",
+    "exactActivity": true
+  },
+  {
+    "package": "com.kmxs.reader",
+    "name": "七猫免费小说",
+    "group": "阅读页 · 原生横幅",
+    "versionName": "7.58",
+    "activity": "org.geometerplus.android.fbreader.FBReader",
+    "selector": "[id=\"com.kmxs.reader:id/iv_ad_native_close\"] + [id=\"com.kmxs.reader:id/iv_ad_feedback\"] + @ImageView[id=\"com.kmxs.reader:id/iv_ad_direct_close\"][clickable=true][childCount=0]",
+    "snapshot": "https://i.gkd.li/i/17574170",
+    "sha256": "a14f54ff7193dc04c5710d0905e3ed8596b1271427583e3a829e602ed5347a60",
     "exactActivity": true
   }
 ]

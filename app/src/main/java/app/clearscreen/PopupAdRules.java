@@ -159,11 +159,48 @@ final class PopupAdRules {
                 if (requirementsPresent == null) requirementsPresent = rule.requirementsPresent(nodes);
                 if (!requirementsPresent) break;
                 AccessibilityNodeInfo anchor = rule.pageDown() ? node : target;
-                if (hit != null && (!hit.target.equals(target) || !hit.anchor.equals(anchor))) return null;
-                if (hit == null) hit = new Match(rule, target, anchor);
+                if (hit == null) {
+                    hit = new Match(rule, target, anchor);
+                } else if (!hit.target.equals(target) || !hit.anchor.equals(anchor)) {
+                    if (hit.rule == rule || hit.rule.pageDown() || rule.pageDown()
+                            || !independentPanels(hit.target,target,screen)) return null;
+                    // Select one panel, then let the normal confirmation read and
+                    // arbitrate the remaining page again. Never queue the other click.
+                    if (PlayerAd.bounds(target).top < PlayerAd.bounds(hit.target).top)
+                        hit = new Match(rule,target,anchor);
+                }
             }
         }
         return hit != null && safePage(nodes, hit) ? hit : null;
+    }
+
+    static boolean independentPanels(AccessibilityNodeInfo first,AccessibilityNodeInfo second,Rect display) {
+        AccessibilityNodeInfo a=first.getParent(),b=second.getParent();
+        if(a==null||b==null||a.equals(b)||a.getWindowId()!=b.getWindowId()
+                ||!android.text.TextUtils.equals(a.getPackageName(),b.getPackageName()))return false;
+        Rect left=PlayerAd.bounds(a),right=PlayerAd.bounds(b);
+        return !Rect.intersects(left,right)&&selfContainedPanel(a,first,left,display)
+                &&selfContainedPanel(b,second,right,display);
+    }
+
+    private static boolean selfContainedPanel(AccessibilityNodeInfo parent,AccessibilityNodeInfo target,Rect rect,Rect screen) {
+        if(!parent.isVisibleToUser()||parent.isClickable()||parent.isScrollable()||parent.getCollectionInfo()!=null
+                ||parent.getViewIdResourceName()==null||!screen.contains(rect)||rect.width()<screen.width()/3
+                ||rect.height()>screen.height()/2||!rect.contains(PlayerAd.bounds(target)))return false;
+        List<AccessibilityNodeInfo> group=UiDriver.walkComplete(parent);
+        if(group.isEmpty())return false;
+        boolean evidence=AdExitEvidence.layer(parent);
+        for(AccessibilityNodeInfo n:group){
+            if(!n.isVisibleToUser())continue;
+            if(n.isEditable()||n.isPassword()||n.isCheckable()||n.getWindowId()!=parent.getWindowId()
+                    ||!android.text.TextUtils.equals(n.getPackageName(),parent.getPackageName()))return false;
+            if(!target.equals(n)&&TimedAd.tagged(n))evidence=true;
+            // Two independent rows on the reviewed Netdisk home page, snapshot 12706544.
+            if("com.baidu.netdisk".contentEquals(String.valueOf(n.getPackageName()))
+                    &&("com.baidu.netdisk:id/vf_content".equals(n.getViewIdResourceName())
+                    ||"com.baidu.netdisk:id/banner_view_pager".equals(n.getViewIdResourceName())))evidence=true;
+        }
+        return evidence;
     }
 
     boolean visible(AccessibilityNodeInfo root, String activity, Rule rule) {

@@ -16,6 +16,7 @@ final class AdFilterService {
     static boolean running() { return false; }
     static String health() { return "offline build"; }
     static long blocked(Context context) { return 0; }
+    static java.util.Map<String,FilterStore.Match> recentSnapshot() { return null; }
     static boolean clearRecent() { return false; }
     static void setKeepDomainDetails(Context context, boolean enabled) {
         new FilterStore(context).setKeepDomainDetails(enabled);

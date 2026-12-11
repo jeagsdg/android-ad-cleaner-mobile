@@ -16,7 +16,9 @@ from zipfile import ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 REPO = 'jeagsdg/android-ad-cleaner-mobile'
 PREFIX = REPO.split('/')[1] + '-main/'
-DELTA = '0-update/rules-delta-v2.json'
+PREVIOUS_DELTA = '0-update/rules-delta-v2.json'
+DELTA = '0-update/rules-delta-v32.json'
+VISION = '0-update/exit-vision-v1.json'
 SUMS = 'dist/SHA256SUMS.txt'
 PIN = '40d36629d9780396e88d286fa6f43771f8d663fbc0b9e9f951ad84c5153ddf4e'
 SOURCE_DIRS = ('app/src', 'fixture/src', 'gradle/wrapper', 'docs', 'tools', 'vendor', '.github/workflows')
@@ -56,11 +58,16 @@ def changed_sources(previous, extra):
         require(re.fullmatch(r'artifacts/[\w./-]+\.(?:json|jsonl|tsv|txt|md)', name)
                 and '..' not in name.split('/'), f'Invalid extra evidence path: {name}')
     paths.update(extra)
-    paths.add(DELTA)
+    paths.update((DELTA, VISION))
     changed = {}
     for name in sorted(paths):
         if name not in known:
-            require(Path(name).suffix.lower() in {'.java', '.py', '.md', '.tsv', '.json', '.jsonl', '.yaml', '.yml',
+            screenshot = re.fullmatch(r'docs/screens/[a-z0-9-]+\.png', name)
+            if screenshot:
+                data = local(name).read_bytes()
+                require(len(data) <= 1024 * 1024 and data.startswith(b'\x89PNG\r\n\x1a\n'),
+                        f'Invalid documentation screenshot: {name}')
+            require(screenshot or Path(name).suffix.lower() in {'.java', '.py', '.md', '.tsv', '.json', '.jsonl', '.yaml', '.yml',
                     '.html', '.xml', '.ps1', '.txt', '.properties', '.gradle', '.sh', '.js', '.csv'},
                     f'Review unexpected new file type: {name}')
         data = local(name).read_bytes()
@@ -118,7 +125,16 @@ def stage(args, previous, changes, old_mirror):
     allow = set(args.allowlist.read_text(encoding='utf-8-sig').splitlines())
     require(allow == set(changes), f'Changed paths differ from the review: {sorted(allow ^ changes.keys())}')
     require({'update.json', '.update.json', 'README.md', 'app/build.gradle'} <= allow, 'Missing release metadata')
-    require('0-update/rules-v22.json' not in allow and '0-update/rules.json' not in allow, 'Legacy feed changed')
+    require(not {'0-update/rules-v22.json', '0-update/rules.json', PREVIOUS_DELTA} & allow, 'Legacy feed changed')
+    require(PREVIOUS_DELTA in {n[len(PREFIX):] for n in previous.namelist()}, 'Missing previous delta')
+    require(local(PREVIOUS_DELTA).read_bytes() == previous.read(PREFIX + PREVIOUS_DELTA),
+            'Existing code-27 feed must stay byte-identical')
+    require(DELTA in allow and VISION in allow, 'Missing new update routes')
+    client = local('app/src/main/java/app/clearscreen/RulePack.java').read_text(encoding='utf-8')
+    require(re.search(r'DELTA_PATH\s*=\s*"' + re.escape(DELTA) + '"', client), 'Delta path differs from client')
+    reader = local('app/src/main/java/app/clearscreen/ExitReader.java').read_text(encoding='utf-8')
+    require(VISION in reader and len(changes[VISION]) <= 8192 and sha(changes[VISION]) in reader,
+            'Recognition asset must match the client hash and size limit')
     require(changes['update.json'] == changes['.update.json'] and len(changes['update.json']) <= 16384,
             'Update mirrors differ or exceed the client limit')
     info = json.loads(changes['update.json'])
@@ -145,8 +161,9 @@ def stage(args, previous, changes, old_mirror):
     endline = b'\r\n' if b'\r\n' in old_sums else b'\n'
     added = b''
     old_feeds = ['0-update/rules-v22.json']
-    if PREFIX + DELTA in previous.namelist():
-        old_feeds.append(DELTA)
+    for feed in (PREVIOUS_DELTA, DELTA):
+        if PREFIX + feed in previous.namelist():
+            old_feeds.append(feed)
     old_rule_version = max(json.loads(base64.b64decode(json.loads(previous.read(PREFIX + f))['payload']))['version']
                            for f in old_feeds)
     for variant, suffix in [('full', ''), ('offline', '-offline')]:
@@ -201,7 +218,7 @@ def verify_archive(previous, candidate, manifest):
     require(all(i.filename.startswith(PREFIX) for i in candidate.infolist()) and set(contents) == wanted
             and len(contents) == sum(not i.is_dir() for i in candidate.infolist()), 'Unexpected publication tree')
     current = '0-update/ClearScreen-' + plan['versionName'] + '.apk'
-    early = {'.update.json', current, '0-update/rules.json', '0-update/rules-v22.json', DELTA}
+    early = {'.update.json', current, '0-update/rules.json', '0-update/rules-v22.json', PREVIOUS_DELTA, DELTA, VISION}
     before = 0
     for index, item in enumerate(candidate.infolist()):
         name = item.filename[len(PREFIX):]
@@ -216,7 +233,7 @@ def verify_archive(previous, candidate, manifest):
                 require(data == previous.read(PREFIX + name), f'Unexpected change to public file: {name}')
             before += len(data)
     require(not early, f'Missing early update entries: {sorted(early)}')
-    print(f'Archive matches {len(contents)} files. All five update routes fit the client search budget.')
+    print(f'Archive matches {len(contents)} files. All seven update routes fit the client search budget.')
 
 
 def main():

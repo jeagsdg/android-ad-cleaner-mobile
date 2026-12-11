@@ -102,28 +102,6 @@ final class LocalRuleForm {
         technical.setVisibility(show?View.VISIBLE:View.GONE);details.setText(show?"收起更多条件":"更多匹配条件");
     }
     void show(){dialog.show();}
-    static void fromSample(MainActivity screen,RuleSample sample,String mode){
-        List<RuleSample.Item> exits=new ArrayList<>();
-        for(RuleSample.Item item:sample.candidates){
-            String word=item.text!=null?item.text:item.desc!=null?item.desc:"";
-            if(item.visible && (SplashSkipper.skipLabel(word)||word.equals("关闭")
-                    ||word.equals("关闭广告")||word.equals("关闭此广告")
-                    ||item.click&&item.id!=null&&item.id.matches(".*(?:skip|ad_close|close_ad).*")))exits.add(item);
-        }
-        if(exits.isEmpty()){screen.addRuleForApp(sample.pkg,mode,null);return;}
-        String[] labels=new String[exits.size()];
-        for(int i=0;i<exits.size();i++)labels[i]=exits.get(i).title();
-        new AlertDialog.Builder(screen).setTitle("选择广告上的退出控件").setItems(labels,(d,i)->{
-            RuleSample.Item target=exits.get(i);Bundle preset=new Bundle();
-            preset.putString("label",target.text!=null?target.text:target.desc!=null?target.desc:"");
-            preset.putString("id",target.id==null?"":target.id);preset.putString("activity",sample.page);
-            for(RuleSample.Item item:sample.items){
-                if(item==target||!item.visible||item.text==null||!SplashSkipper.adMarker(item.text))continue;
-                preset.putString("prompt",item.text);break;
-            }
-            screen.addRuleForApp(sample.pkg,mode,preset);
-        }).setNegativeButton("取消",null).show();
-    }
     private void problem(String message){
         error.setText(message);error.setVisibility(View.VISIBLE);scroll.post(()->scroll.fullScroll(View.FOCUS_DOWN));
     }

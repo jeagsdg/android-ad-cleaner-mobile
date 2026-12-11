@@ -22,6 +22,7 @@ import android.provider.Settings;
 import android.util.Log;
 
 import app.clearscreen.AccessibilityRecovery.Resume;
+import app.clearscreen.AccessibilityRecovery.StopReason;
 import app.clearscreen.AccessibilityReliability.Kind;
 
 /** User-visible foreground support for ad skipping and optional accessibility recovery. */
@@ -49,6 +50,7 @@ public final class SkipKeepAliveService extends Service {
     private final Handler notificationHandler = new Handler(Looper.getMainLooper());
     private boolean recovering;
     private boolean observingRecovery;
+    private boolean screenOff;
     private boolean eventCheckQueued;
     private int nextDelay;
     private int timedChecks;
@@ -70,7 +72,16 @@ public final class SkipKeepAliveService extends Service {
     };
     private final BroadcastReceiver screenWake = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
-            scheduleEventCheck();
+            screenOff = Intent.ACTION_SCREEN_OFF.equals(intent.getAction());
+            if (screenOff) {
+                // Leave the content observer active to respect revocation while the display is off.
+                notificationHandler.removeCallbacks(recoveryCheck);
+                notificationHandler.removeCallbacks(eventCheck);
+                eventCheckQueued = false;
+                checkRecovery();
+            } else {
+                scheduleEventCheck();
+            }
         }
     };
     private final Runnable legacyNotificationCheck = new Runnable() {
@@ -78,12 +89,12 @@ public final class SkipKeepAliveService extends Service {
             if (!running()) return;
             if (notificationsAllowed(SkipKeepAliveService.this)) {
                 notificationHandler.postDelayed(this, LEGACY_NOTIFICATION_CHECK_MS);
-            } else stopRunning();
+            } else stopRunning(StopReason.NOTIFICATIONS);
         }
     };
     private final BroadcastReceiver notificationChanges = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
-            if (!notificationsAllowed(context)) stopRunning();
+            if (!notificationsAllowed(context)) stopRunning(StopReason.NOTIFICATIONS);
         }
     };
 
@@ -94,6 +105,11 @@ public final class SkipKeepAliveService extends Service {
     static boolean recoveryRunning() {
         SkipKeepAliveService service = active;
         return service != null && service.recovering;
+    }
+
+    static boolean waitingForWake() {
+        SkipKeepAliveService service = active;
+        return service != null && service.recovering && service.screenOff && service.waitingSinceElapsed >= 0;
     }
 
     static boolean recoveryFailed() {
@@ -149,17 +165,17 @@ public final class SkipKeepAliveService extends Service {
         }
         Resume disposition = AccessibilityRecovery.resumeDisposition(context);
         if (disposition == Resume.DISARM) {
-            disarmKeepAlive(context);
+            disarmKeepAlive(context, AccessibilityRecovery.disarmReason(context));
             return;
         }
         if (!canResume(context)) {
-            clearRecovery(context);
+            clearRecovery(context, inactiveReason(context));
             sync(context);
             return;
         }
         try {
             if (!AccessibilityRecovery.configured(context)) {
-                clearRecovery(context);
+                clearRecovery(context, StopReason.SWITCH_OFF);
                 return;
             }
             if (disposition == Resume.ALLOWED) {
@@ -174,8 +190,15 @@ public final class SkipKeepAliveService extends Service {
 
     static void onAccessibilityConnected(Context context) {
         cancelSelectionNotice(context);
-        if (recoveryRunning()) active.checkRecovery();
-        else sync(context);
+        if (recoveryRunning()) {
+            active.checkRecovery();
+        } else if (AccessibilityRecovery.watching(context)) {
+            // A service bind can precede the first activity after reboot, update or user stop.
+            // Do not start a foreground service from this background callback.
+            if (AccessibilityRecovery.resumeDisposition(context) == Resume.DISARM)
+                disarmKeepAlive(context, AccessibilityRecovery.disarmReason(context));
+            else if (!canResume(context)) clearRecovery(context, inactiveReason(context));
+        } else sync(context);
     }
 
     /** Call on the main thread after a user setting or accessibility connection changes. */
@@ -185,7 +208,7 @@ public final class SkipKeepAliveService extends Service {
             if (active != null) {
                 if (active.recovering) {
                     if (canResume(context)) active.scheduleEventCheck();
-                    else active.endRecovery();
+                    else active.endRecovery(inactiveReason(context));
                     return;
                 }
                 if (!eligible(context)) active.stopRunning();
@@ -198,13 +221,15 @@ public final class SkipKeepAliveService extends Service {
     }
 
     private static boolean eligible(Context context) {
-        return CleanerService.get() != null && new Store(context).skipKeepAliveEnabled()
+        return PermissionAccess.state(context) == PermissionAccess.State.READY
+                && new Store(context).skipKeepAliveEnabled()
                 && canKeepAlive(context);
     }
 
     private static boolean canKeepAlive(Context context) {
         Store store = new Store(context);
         return (store.splashEnabled() || store.popupEnabled())
+                && !Boolean.TRUE.equals(PermissionAccess.backgroundRestricted(context))
                 && notificationsAllowed(context);
     }
 
@@ -222,17 +247,27 @@ public final class SkipKeepAliveService extends Service {
         AccessibilityReliability.record(context, Kind.RECOVERY_FAILED);
     }
 
+    private static StopReason inactiveReason(Context context) {
+        if (Boolean.TRUE.equals(PermissionAccess.backgroundRestricted(context))) return StopReason.RESTRICTED;
+        if (!notificationsAllowed(context)) return StopReason.NOTIFICATIONS;
+        return StopReason.STOPPED;
+    }
+
     private static void clearRecovery(Context context) {
+        clearRecovery(context, StopReason.STOPPED);
+    }
+
+    private static void clearRecovery(Context context, StopReason reason) {
         if (AccessibilityRecovery.watching(context)) {
-            AccessibilityRecovery.clearSession(context);
+            AccessibilityRecovery.clearSession(context, reason);
             AccessibilityReliability.record(context, Kind.RECOVERY_STOPPED);
         }
     }
 
-    private static void disarmKeepAlive(Context context) {
+    private static void disarmKeepAlive(Context context, StopReason reason) {
         pendingRecoveryRequest = 0;
         new Store(context).setSkipKeepAliveEnabled(false);
-        clearRecovery(context);
+        clearRecovery(context, reason);
         cancelSelectionNotice(context);
     }
 
@@ -267,7 +302,7 @@ public final class SkipKeepAliveService extends Service {
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         String action = intent == null ? null : intent.getAction();
         if (STOP.equals(action)) {
-            disarmKeepAlive(this);
+            disarmKeepAlive(this, StopReason.STOPPED);
             stopRunning();
             return START_NOT_STICKY;
         }
@@ -290,11 +325,11 @@ public final class SkipKeepAliveService extends Service {
             } else {
                 if ((systemRestart || foregroundRestart) && AccessibilityRecovery.watching(this)) {
                     Resume disposition = AccessibilityRecovery.resumeDisposition(this);
-                    if (disposition == Resume.DISARM) disarmKeepAlive(this);
-                    else if (!canResume(this)) clearRecovery(this);
+                    if (disposition == Resume.DISARM) disarmKeepAlive(this, AccessibilityRecovery.disarmReason(this));
+                    else if (!canResume(this)) clearRecovery(this, inactiveReason(this));
                     else if (!AccessibilityRecovery.configured(this)) {
                         if (starting) showNotification();
-                        stopRunning();
+                        stopRunning(StopReason.SWITCH_OFF);
                         return START_NOT_STICKY;
                     } else if (systemRestart) {
                         enableRecovery(WatchStart.SYSTEM_RESTART);
@@ -329,6 +364,9 @@ public final class SkipKeepAliveService extends Service {
         showNotification();
         IntentFilter wake = new IntentFilter(Intent.ACTION_SCREEN_ON);
         wake.addAction(Intent.ACTION_USER_PRESENT);
+        wake.addAction(Intent.ACTION_SCREEN_OFF);
+        android.os.PowerManager power = getSystemService(android.os.PowerManager.class);
+        screenOff = power != null && !power.isInteractive();
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(screenWake, wake, Context.RECEIVER_NOT_EXPORTED);
         else registerReceiver(screenWake, wake);
         observingRecovery = true;
@@ -360,12 +398,12 @@ public final class SkipKeepAliveService extends Service {
         notificationHandler.removeCallbacks(recoveryCheck);
         try {
             if (!canResume(this)) {
-                endRecovery();
+                endRecovery(inactiveReason(this));
                 return;
             }
             if (!AccessibilityRecovery.configured(this)) {
                 // A missing selection may be a deliberate revocation. Wait for a new opt-in.
-                stopRunning();
+                stopRunning(StopReason.SWITCH_OFF);
                 showSelectionNotice();
                 return;
             }
@@ -387,7 +425,7 @@ public final class SkipKeepAliveService extends Service {
                 noteRecoveryFailure(this);
             }
         }
-        if (waitingSinceElapsed >= 0 || recoveryFailed) {
+        if (!screenOff && (waitingSinceElapsed >= 0 || recoveryFailed)) {
             long delay = nextDelay < RECONNECT_DELAYS_MS.length ? RECONNECT_DELAYS_MS[nextDelay++] : PASSIVE_RECHECK_MS;
             notificationHandler.postDelayed(recoveryCheck, delay);
         }
@@ -401,6 +439,7 @@ public final class SkipKeepAliveService extends Service {
 
     private void stopWatching() {
         recovering = false;
+        screenOff = false;
         recoveryConnection = RecoveryConnection.CONNECTED;
         waitingSinceElapsed = -1;
         nextDelay = 0;
@@ -415,8 +454,12 @@ public final class SkipKeepAliveService extends Service {
     }
 
     private void endRecovery() {
+        endRecovery(StopReason.STOPPED);
+    }
+
+    private void endRecovery(StopReason reason) {
         recoveryFailed = false;
-        clearRecovery(this);
+        clearRecovery(this, reason);
         stopWatching();
         if (eligible(this)) {
             try {
@@ -442,7 +485,7 @@ public final class SkipKeepAliveService extends Service {
                 .setContentTitle(recovering ? "净屏 · 无障碍连接守护" : "净屏 · 跳过保活")
                 .setContentText(!recovering ? "点击管理开屏与弹窗跳过"
                         : CleanerService.get() == null ? "无障碍已开启，等待系统连接"
-                        : "正在检查净屏的无障碍服务")
+                        : "无障碍服务已连接，点此管理守护")
                 .setContentIntent(open)
                 .setDeleteIntent(recovering ? stop : null)
                 .setOngoing(true)
@@ -476,7 +519,11 @@ public final class SkipKeepAliveService extends Service {
     }
 
     private void stopRunning() {
-        clearRecovery(this);
+        stopRunning(StopReason.STOPPED);
+    }
+
+    private void stopRunning(StopReason reason) {
+        clearRecovery(this, reason);
         stopService();
     }
 

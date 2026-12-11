@@ -138,6 +138,7 @@ final class MissedAdCapture {
         switch (phase) {
             case WINDOW_UNAVAILABLE: case TREE_UNAVAILABLE: case WINDOW_MISMATCH: return 0;
             case COUNTDOWN_LOCKED: case NO_READABLE_TARGET: case PAGE_MISMATCH: return 1;
+            case VISUAL_ONLY: return 2;
             case TARGET_FOUND: case NO_RULE_MATCH: case AD_EVIDENCE_MISSING: case TARGET_UNSAFE:
             case GUARDED: case AMBIGUOUS: return 2;
             case SENT: return 3;

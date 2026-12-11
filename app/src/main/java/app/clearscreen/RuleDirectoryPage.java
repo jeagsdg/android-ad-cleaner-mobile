@@ -89,11 +89,12 @@ final class RuleDirectoryPage {
         screen.linkAction(screen.body,"管理自定义规则",screen::openCustomRules);
         screen.linkAction(screen.body,"我的订阅 · 导入与更新",()->screen.showPage(MainActivity.COMMUNITY_RULES));
         LinearLayout controls = screen.card(screen.body);
-        controls.setFocusableInTouchMode(true);
-        controls.requestFocus();
+        screen.body.setFocusableInTouchMode(true);
+        screen.body.requestFocus();
         EditText search = new EditText(screen);
         search.setSingleLine(true);
-        search.setHint("搜索应用名称、包名或广告样式");
+        search.setHint("搜索应用、版本或广告样式");
+        search.setTextSize(16);
         search.setText(query);
         controls.addView(search);
         Spinner scope = new Spinner(screen);
@@ -110,7 +111,7 @@ final class RuleDirectoryPage {
         controls.addView(summary);
         LinearLayout results = screen.column();
         screen.body.addView(results);
-        Runnable redraw = () -> list(state.rules, results, summary);
+        Runnable redraw = () -> list(CommunityExchange.reviewed(packs,packageScope,""), results, summary);
         scope.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
             @Override public void onItemSelected(android.widget.AdapterView<?> parent, android.view.View view, int at, long id) {
                 if (filter == at) return;
@@ -201,7 +202,7 @@ final class RuleDirectoryPage {
         screen.paragraph(content, rule.title);
         screen.paragraph(content, rule.testedAppVersion.isEmpty()
                 ? "目标应用版本暂无记录" : "适配证据版本 " + rule.testedAppVersion);
-        screen.paragraph(content, "收录于" + packName(rule.verifiedVersion));
+        screen.paragraph(content, CommunityExchange.updateStatus(RulePacks.get(screen),rule));
         if (!rule.sourceUrl.isEmpty()) {
             Uri source = Uri.parse(rule.sourceUrl);
             if ("https".equals(source.getScheme()) && source.getHost() != null) {
@@ -216,6 +217,7 @@ final class RuleDirectoryPage {
                         .setPositiveButton("关闭", null).show();
             });
         }
+        screen.linkAction(content,"反馈失效或误点",()->RuleSharing.report(screen,rule));
         screen.paragraph(content, "规则在下次进入目标应用时生效。应用排除和功能总开关仍然有效。");
         new AlertDialog.Builder(screen).setTitle(rule.name).setView(screen.scrollDialogContent(content))
                 .setPositiveButton(rule.enabled ? "停用此规则" : "启用此规则", (dialog, which) -> changeRule(rule))
@@ -261,9 +263,11 @@ final class RuleDirectoryPage {
 
     private void rollback(long previousVersion) {
         Context app = screen.getApplicationContext();
+        RulePacks.State expected=RulePacks.get(app).state();
+        if(expected.previousVersion!=previousVersion){requestRender();return;}
         new AlertDialog.Builder(screen).setTitle("返回" + packName(previousVersion) + "？")
                 .setMessage("下次打开目标应用时使用旧规则。你的启停设置继续保留。")
-                .setPositiveButton("返回上一版", (dialog, which) -> packWork(() -> RulePacks.get(app).rollback()
+                .setPositiveButton("返回上一版", (dialog, which) -> packWork(() -> CommunityExchange.rollback(RulePacks.get(app),expected)
                         ? "已返回" + packName(previousVersion) + "。" : "暂时无法返回上一版。"))
                 .setNegativeButton("取消", null).show();
     }

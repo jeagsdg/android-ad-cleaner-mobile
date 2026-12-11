@@ -46,6 +46,15 @@ final class AccessibilityRecoveryPage {
         activity.header("", "无障碍连接", "查看系统开关和服务连接。开启守护后，可从通知查看状态。");
 
         LinearLayout panel = activity.card(activity.body);
+        String hint=AccessibilityRecovery.statusHint(activity);
+        if(!hint.isEmpty()&&shown!=Step.RUNNING)activity.paragraph(panel,hint);
+        if(shown==Step.READY&&Boolean.TRUE.equals(PermissionAccess.backgroundRestricted(activity))){
+            prompt(panel,"后台运行受限",PermissionAccess.backgroundHint(),"查看应用详情",()->{
+                if(!PermissionAccess.openAppInfo(activity,activity::startActivity))activity.backgroundHelp();
+            });
+            troubleshooting();
+            return;
+        }
         switch (shown) {
             case ENABLE_SKIPPING:
                 prompt(panel, "先开启开屏跳过", "开屏跳过或弹窗处理开启后，就可以为它们开启连接守护。",

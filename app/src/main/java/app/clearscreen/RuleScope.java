@@ -19,14 +19,16 @@ final class RuleScope {
     private static final Runnable expire=RuleScope::clearEvent;
     private static final long SOURCE_LIFETIME_MS=250;
     private static AccessibilityNodeInfo eventSource;
-    final boolean eventScoped;
+    final boolean eventScoped,nodeOnly;
     final int cooldown,maximum,order,priorityTime;final boolean resetByApp;
     RuleScope(JSONObject fields) throws JSONException {
         source=new JSONObject(fields.toString());
-        for(Iterator<String> i=source.keys();i.hasNext();)if(!i.next().matches("require|any|exclude|excludeAll|pages|excludePages|delay|duration|cooldown|maximum|reset|order|priorityTime|root"))
+        for(Iterator<String> i=source.keys();i.hasNext();)if(!i.next().matches("require|any|exclude|excludeAll|pages|excludePages|delay|duration|cooldown|maximum|reset|order|priorityTime|root|nodeOnly"))
             throw new IllegalArgumentException("未知的范围条件");
         if(source.has("root")&&!(source.get("root") instanceof Boolean))throw new IllegalArgumentException("查询范围无效");
         eventScoped=Boolean.FALSE.equals(source.opt("root"));
+        if(source.has("nodeOnly")&&!(source.get("nodeOnly") instanceof Boolean))throw new IllegalArgumentException("点击类型无效");
+        nodeOnly=source.optBoolean("nodeOnly");
         require=compile("require");any=compile("any");exclude=compile("exclude");excludeAll=compile("excludeAll");
         excludedPages=strings("excludePages");pages=strings("pages");delay=millis("delay",0);until=millis("duration",Integer.MAX_VALUE);
         cooldown=millis("cooldown",1000);maximum=millis("maximum",Integer.MAX_VALUE);
@@ -111,6 +113,7 @@ final class RuleScope {
     JSONObject json()throws JSONException{return new JSONObject(source.toString());}
     String describe(){
         List<String> parts=new ArrayList<>();
+        if(nodeOnly)parts.add("仅点击目标本身");
         if(source.optBoolean("root"))parts.add("从完整窗口查询");
         if(eventScoped)parts.add("从事件控件查询；无来源时查当前窗口");
         if(!pages.isEmpty())parts.add("页面 "+android.text.TextUtils.join("、",pages));

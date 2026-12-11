@@ -108,6 +108,59 @@ public class DnsNetworkStateTest {
         assertFalse(state.shouldStop(limits.get(1)));
     }
 
+    @Test public void sameNetworkDnsChangeRejectsStaleAnswerAndResetsOnlyOnRealChanges() throws Exception {
+        DnsNetworkState state = new DnsNetworkState();
+        android.net.LinkProperties first = new android.net.LinkProperties();
+        first.setDnsServers(List.of(java.net.InetAddress.getByName("192.0.2.1")));
+        android.net.LinkProperties second = new android.net.LinkProperties();
+        second.setDnsServers(List.of(java.net.InetAddress.getByName("192.0.2.2")));
+        state.update(wifi, first, 0);
+        List<Network> attempts = new ArrayList<>();
+        byte[] answer = state.resolve(query, (network, request) -> {
+            attempts.add(network);
+            state.update(wifi, second, 100);
+            return DnsWire.error(request, attempts.size() == 1 ? 3 : 0, false);
+        }, ignored -> fail("DNS change counted as a resolver failure"));
+        assertEquals(List.of(wifi, wifi), attempts);
+        assertEquals(0, answer[3] & 15);
+        List<DnsNetworkState.Link> failures = new ArrayList<>();
+        for (int i = 0; i < 8; i++) {
+            state.update(wifi, second, 101 + i);
+            state.resolve(query, this::failLookup, failures::add);
+        }
+        assertTrue(state.shouldStop(failures.get(0)));
+        state.update(wifi, first, 150);
+        assertFalse(state.shouldStop(failures.get(0)));
+    }
+
+    @Test public void dnsServfailCountsButAnAuthoritativeMissingNameBreaksTheStreak() {
+        DnsNetworkState state = new DnsNetworkState();
+        state.update(mobile);
+        List<DnsNetworkState.Link> limits = new ArrayList<>();
+        for (int n = 0; n < 8; n++) {
+            byte[] response = state.resolve(query, (network, request) -> DnsWire.error(request, 2, false), limits::add);
+            assertEquals(2, response[3] & 15);
+        }
+        assertEquals(1, limits.size());
+        assertTrue(state.shouldStop(limits.get(0)));
+        state.resolve(query, (network, request) -> DnsWire.error(request, 3, false), limits::add);
+        assertFalse(state.shouldStop(limits.get(0)));
+    }
+
+    @Test public void repeatedOfflineCallbacksCannotExtendAnOutageAndARealReconnectResetsIt() {
+        DnsNetworkState state = new DnsNetworkState();
+        state.update(null, null, 0);
+        state.update(null, null, 6000);
+        assertEquals(24_000, state.remainingGrace(6000));
+        state.update(wifi, null, 27_000);
+        assertEquals(30_000, state.remainingGrace(45_000));
+        state.update(null, null, 50_000);
+        assertEquals(1, state.remainingGrace(79_999));
+        assertEquals(0, state.remainingGrace(80_000));
+        state.update(mobile, null, 80_001);
+        assertEquals(30_000, state.remainingGrace(90_000));
+    }
+
     private byte[] failLookup(Network network, byte[] request) throws IOException {
         throw new IOException("resolver unavailable");
     }
