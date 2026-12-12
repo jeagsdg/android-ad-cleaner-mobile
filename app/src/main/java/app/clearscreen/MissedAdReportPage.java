@@ -157,7 +157,7 @@ final class MissedAdReportPage {
                     MissedAdCapture.startLocal(pkg, screen.store.packageVersion(pkg), versionName(), mode, controls.isChecked());
                     MissedAdCapture.Session active=capture.session(pkg);
                     if(active!=null)active.captureSettings("服务已连接 · "+mode.label+"已开启 · 目标应用未排除 · "
-                            +"规则版本 "+RulePacks.get(screen).state().version);
+                            +"规则版本 "+catalogVersion());
                     if (target != null) {
                         try { screen.startActivity(target); return; }
                         catch (ActivityNotFoundException | SecurityException ignored) { }
@@ -213,13 +213,18 @@ final class MissedAdReportPage {
         screen.linkAction(card, "清除本机报告", () -> { capture.clear(pkg); screen.render(); });
     }
 
+    private String catalogVersion(){
+        RulePacks packs=RulePacks.cached(screen);
+        if(packs==null)return "暂未载入";
+        long version=packs.state().version;
+        return version==0?"随包规则":"v"+version;
+    }
     private void preview(MissedAdCapture.Session session) {
         if (!valid(session)) return;
-        long rulesVersion=RulePacks.get(screen).state().version;
         String report = session.report(screen.store.appVersion(), Build.VERSION.SDK_INT)
                 + "\n设备："+Build.MANUFACTURER+" "+Build.MODEL
                 + "\n查看报告时的服务："+PermissionAccess.title(PermissionAccess.state(screen))
-                + "\n查看报告时的规则："+(rulesVersion==0?"随包规则":"v"+rulesVersion)
+                + "\n查看报告时的规则："+catalogVersion()
                 + "\n查看报告时的处理设置："+(allowed(session.mode)?"已开启":settingIssue(session.mode));
         android.widget.EditText edited=new android.widget.EditText(screen);
         edited.setId(R.id.feedback_report_text);

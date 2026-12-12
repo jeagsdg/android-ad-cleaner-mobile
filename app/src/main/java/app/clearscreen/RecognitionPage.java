@@ -43,7 +43,7 @@ final class RecognitionPage {
         if(Build.VERSION.SDK_INT>=30&&settings.mode()==RecognitionSettings.Mode.ENHANCED){
             screen.space(form,14);
             form.addView(screen.bold("视觉辅助",17,MainActivity.INK));
-            screen.paragraph(form,"常规识别未找到出口时，才临时读取疑似开屏广告，在手机上识别按钮文字和图标。图像用后释放，不保存、不上传。");
+            screen.paragraph(form,"只在你授权的应用中识别开屏按钮。视频提示读不到文字时，点下方已授权的应用，另行允许识别自绘上滑提示。画面仅在本机处理，不保存、不上传。");
             if(!settings.neural()){
                 if(settings.installed())screen.paragraph(form,"仍在使用旧版字形模板。升级后可识别更多字体、深浅背景和英文按钮。");
                 if(screen.networkFilterAvailable())screen.linkAction(form,loading.get()?"正在获取识别包…":"获取本地识别模型 · 360 KB",()->{
@@ -65,7 +65,8 @@ final class RecognitionPage {
                 Map<String,String> labels=screen.launcherApps();
                 for(String pkg:settings.approved()){
                     String app=labels.getOrDefault(pkg,pkg);
-                    screen.linkAction(form,app+(settings.drawnAllowed(pkg)?" · 可点自绘按钮":" · 仅原生按钮"),()->{
+                    String controls=settings.drawnAllowed(pkg)?" · 可点自绘按钮":settings.swipeAllowed(pkg)?"":" · 仅原生按钮";
+                    screen.linkAction(form,app+controls+(settings.swipeAllowed(pkg)?" · 自绘上滑":""),()->{
                         dialog.dismiss();manageApproval(pkg,app);
                     });
                 }
@@ -124,10 +125,21 @@ final class RecognitionPage {
     }
     private void manageApproval(String pkg,String app){
         boolean active=settings.drawnAllowed(pkg);
-        String[] actions=settings.neural()?new String[]{active?"停用自绘按钮点击":"允许点击自绘跳过按钮","移除视觉授权"}
+        boolean swipe=settings.swipeAllowed(pkg);
+        String[] actions=settings.neural()?new String[]{active?"停用自绘按钮点击":"允许点击自绘跳过按钮",
+                swipe?"停用自绘上滑识别":"允许识别自绘上滑提示","移除视觉授权"}
                 :new String[]{"移除视觉授权"};
         new AlertDialog.Builder(screen).setTitle(app).setItems(actions,(d,i)->{
             if(i==actions.length-1){settings.approve(pkg,false);screen.toast("已移除视觉授权");screen.render();}
+            else if(i==1){
+                if(swipe){settings.allowSwipe(pkg,false);screen.toast("已停用自绘上滑识别");screen.render();return;}
+                new AlertDialog.Builder(screen).setTitle("识别「"+app+"」画面中的上滑提示？")
+                        .setMessage("开启使用中广告和上滑跳过后，净屏会在本机短暂读取带广告标记的画面。连续两帧确认允许上滑后，尝试翻到下一页。画面变化时可能误滑或错过奖励。画面不保存、不上传。")
+                        .setNegativeButton("取消",null).setPositiveButton("仅允许此应用",(a,w)->{
+                            settings.override(pkg,null);settings.allowSwipe(pkg,true);
+                            screen.toast(settings.swipeAllowed(pkg)?"已允许识别自绘上滑提示":"请先开启增强和视觉授权");screen.render();
+                        }).show();
+            }
             else if(active){settings.allowDrawn(pkg,false);screen.toast("已停用自绘按钮点击");screen.render();}
             else new AlertDialog.Builder(screen).setTitle("允许净屏点按自绘的跳过按钮？")
                     .setMessage("仅在「"+app+"」的开屏广告中使用。没有可点击控件时，净屏会在本机比对两帧画面，核对广告标记、跳过文字和位置，再模拟一次点按。画面变化时仍有误触风险。可随时在此关闭。")

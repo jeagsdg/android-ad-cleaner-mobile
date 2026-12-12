@@ -13,9 +13,14 @@ final class PurifyPage {
                 :"先选想减少的打扰，随时可以暂停。");
         LinearLayout main=a.card(a.body);
         main.addView(a.bold("广告处理",18,MainActivity.INK));a.space(main,4);
+        if(!splash||!popup){
+            boolean paused=a.store.pausedFromWidget();
+            a.paragraph(main,paused?"恢复暂停前选择的功能。":a.recommendedSummary());
+            a.action(main,paused?"恢复广告处理":"一键开启",true,a::enableRecommended);
+        }
         a.historyToggle(main,"开屏广告",splash,on->{a.render();a.toggleSplash();});
         a.historyToggle(main,"使用中广告",popup,on->{a.render();a.togglePopup();});
-        a.paragraph(main,"开屏时找跳过按钮。使用中处理视频、直播、推广卡片和弹窗里可用的关闭入口。");
+        if(splash&&popup)a.paragraph(main,"使用中广告包括视频、直播和弹窗。可在下方单独设置上滑跳过。");
         if(!connected&&(splash||popup))a.action(main,"连接无障碍服务",true,a::accessibility);
         a.linkAction(main,"识别方式 · "+RecognitionPage.modeName(new RecognitionSettings(a).mode()),()->new RecognitionPage(a).open());
         a.linkAction(main,"视频与弹窗设置",()->a.showPage(MainActivity.POPUP_MANAGEMENT));

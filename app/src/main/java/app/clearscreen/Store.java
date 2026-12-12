@@ -29,6 +29,8 @@ public final class Store {
         ScreenWidget.refresh(context);
     }
     public boolean popupEnabled(){return prefs().getBoolean("popup-enabled",false);}
+    boolean swipeAdsEnabled(){return prefs().getBoolean("swipe-ads",true);}
+    void setSwipeAdsEnabled(boolean enabled){prefs().edit().putBoolean("swipe-ads",enabled).apply();}
     public void setPopupEnabled(boolean enabled){
         prefs().edit().remove("widget-paused").putBoolean("popup-enabled",enabled).apply();
         ScreenWidget.refresh(context);

@@ -168,6 +168,7 @@ public final class MainActivity extends Activity {
     @Override protected void onPostResume() {
         super.onPostResume();
         if (pendingFilterStart) startFilter();
+        else QuickStartGuide.afterUpdate(this);
     }
     @Override protected void onPause() {
         inForeground = false;
@@ -518,24 +519,37 @@ public final class MainActivity extends Activity {
         homeSplashCount = text("",14,0xffddf3e6);
         splash.addView(homeSplashCount);
         space(splash,14);
-        homeOpenApp = button("打开一个常用应用", true,
-                () -> chooseInstalledApp(this::openInstalledApp, "请从桌面打开常用应用"));
+        homeOpenApp = button("打开一个常用应用", true, () -> {
+            if(store.splashEnabled()&&!store.popupEnabled())enableRecommended();
+            else chooseInstalledApp(this::openInstalledApp, "请从桌面打开常用应用");
+        });
         homeOpenApp.setTextColor(INK);
         homeOpenApp.setBackground(touchBackground(LIME, 14, 0x20162e24));
         homeSplashButton = button("", true, () -> {
             if(store.pausedFromWidget()){
-                store.toggleFromWidget();SkipKeepAliveService.sync(this);render();
-            }else if ((store.splashEnabled() || store.popupEnabled()) && CleanerService.get() == null
+                resumeSelected();
+            }else if(!store.splashEnabled()&&!store.popupEnabled()){
+                enableRecommended();
+            }else if (CleanerService.get() == null
                     && PermissionAccess.state(this) == PermissionAccess.State.DISCONNECTED
                     && AccessibilityRecovery.supported()) openRecoveryPage();
-            else if ((store.splashEnabled() || store.popupEnabled()) && CleanerService.get() == null) beginAccessibility();
+            else if (CleanerService.get() == null) beginAccessibility();
+            else if(store.splashEnabled()&&store.popupEnabled()){
+                store.toggleFromWidget();
+                SkipKeepAliveService.sync(this);
+                render();
+            }
+            else if(!store.splashEnabled())enableAdFeatures(true,false);
             else toggleSplash();
         });
         splash.addView(homeSplashButton, new LinearLayout.LayoutParams(-1, -2));
         LinearLayout actions = new LinearLayout(this);
         actions.addView(homeTextButton("管理开屏跳过", () -> showPage(SKIP_MANAGEMENT)),
                 new LinearLayout.LayoutParams(0, -2, 1));
-        homeMissed = homeTextButton("刚才没跳过", this::openRecentMiss);
+        homeMissed = homeTextButton("", () -> {
+            if(store.splashEnabled()||store.popupEnabled())openRecentMiss();
+            else if(!store.pausedFromWidget())enableAdFeatures(true,false);
+        });
         actions.addView(homeMissed, new LinearLayout.LayoutParams(0, -2, 1));
         splash.addView(actions);
         if (AccessibilityRecovery.supported()) {
@@ -686,16 +700,17 @@ public final class MainActivity extends Activity {
         boolean splash = store.splashEnabled();
         boolean active = splash && connected;
         PermissionAccess.State access = connected ? PermissionAccess.State.READY : PermissionAccess.state(this);
-        boolean anyMode=splash||store.popupEnabled();
+        boolean popup=store.popupEnabled();
+        boolean anyMode=splash||popup;
         if(daily!=null)daily.refresh();
         if(emblem!=null)emblem.connected(connected&&anyMode&&!busy);
         boolean unbound = anyMode && access == PermissionAccess.State.DISCONNECTED;
         boolean unknown = anyMode && access == PermissionAccess.State.UNKNOWN;
-        updateText(homeSplashStatus, store.pausedFromWidget()?"已暂停":!anyMode ? "尚未开启" : unbound ? "开关已开启，服务未连接"
+        updateText(homeSplashStatus, store.pausedFromWidget()?"已暂停":!anyMode ? connected?"无障碍已连接":"尚未开启" : unbound ? "开关已开启，服务未连接"
                 : unknown ? "暂时无法读取系统开关" : !connected ? "无障碍开关已关闭"
                 : busy ? "清理期间暂停" : "正在运行");
-        String buttonLabel = store.pausedFromWidget()?"恢复广告处理":!anyMode ? "开启自动跳过" : unbound && AccessibilityRecovery.supported() ? "检查并重新连接"
-                : !connected ? "打开手机设置" : !splash ? "开启开屏跳过" : "暂停开屏跳过";
+        String buttonLabel = store.pausedFromWidget()?"恢复广告处理":!anyMode ? "一键开启" : unbound && AccessibilityRecovery.supported() ? "检查并重新连接"
+                : !connected ? "打开手机设置" : !splash ? "开启开屏跳过" : popup?"一键暂停":"暂停开屏跳过";
         if (!buttonLabel.contentEquals(homeSplashButton.getText())) {
             homeSplashButton.setText(buttonLabel);
             homeSplashButton.setTextColor(active ? 0xffe5f1e8 : INK);
@@ -708,18 +723,20 @@ public final class MainActivity extends Activity {
         else if(unbound)guidance="等待系统重新连接。连接前不能跳过广告。";
         else if(unknown)guidance="可在手机的无障碍设置中查看净屏的开关。";
         else if(!connected&&anyMode)guidance="请在手机的无障碍设置中重新开启净屏。";
-        else if(!anyMode)guidance="自动点「跳过」，少等几秒。";
+        else if(!anyMode)guidance=recommendedSummary()+(connected?"":"\n下一步，在系统中开启「净屏」无障碍。");
         else if(busy)guidance="系统设置清理结束后会继续。";
         else {
-            String modes=splash?(store.popupEnabled()?"开屏广告、使用中广告":"开屏广告"):"使用中广告";
-            guidance=modes+"已开启";
+            guidance=splash&&popup?(store.swipeAdsEnabled()?"已开启开屏跳过、弹窗关闭和视频上滑":"已开启开屏跳过和弹窗关闭，视频上滑已关")
+                    :splash?"仅跳过开屏广告":"使用中广告已开启";
             String last=service.latestConfirmed();
             if(!last.isEmpty())guidance+="\n刚刚关闭了"+last;
             String recovery=recentRecoveryNote();if(!recovery.isEmpty())guidance+=" "+recovery;
         }
         updateText(homeSplashCount, guidance);
-        homeMissed.setVisibility(splash || store.popupEnabled() ? View.VISIBLE : View.GONE);
-        homeOpenApp.setVisibility(active && !busy && count == 0 ? View.VISIBLE : View.GONE);
+        updateText(homeMissed,anyMode?"刚才没跳过":"只跳开屏");
+        homeMissed.setVisibility(store.pausedFromWidget()?View.GONE:View.VISIBLE);
+        updateText(homeOpenApp,popup?"打开一个常用应用":store.swipeAdsEnabled()?"同时开启弹窗和视频上滑":"开启使用中广告");
+        homeOpenApp.setVisibility(active&&!busy&&(!popup||count==0)?View.VISIBLE:View.GONE);
         if (homeRecovery != null) updateText(homeRecovery, SkipKeepAliveService.recoveryRunning()
                 ? "无障碍连接守护已开启" : "无障碍连接守护");
         updateText(homePopupStatus, !store.popupEnabled() ? "未开启"
@@ -1170,6 +1187,7 @@ public final class MainActivity extends Activity {
             brand.addView(text("免费开源  ·  支持维护  ›",14,GREEN));
             row.addView(brand,new LinearLayout.LayoutParams(0,-2,1));intro.addView(row);
             LinearLayout essentials=card(body);
+            linkAction(essentials,"开启指南",()->QuickStartGuide.show(this,false));
             linkAction(essentials,"处理记录与趋势",()->showPage(TRENDS));
             linkAction(essentials,"运行诊断与耗电",()->ServiceHealth.open(this));
             linkAction(essentials,"添加桌面小组件",()->ScreenWidget.pin(this));
@@ -1814,10 +1832,14 @@ public final class MainActivity extends Activity {
         adState = bold(adStatus(enabled, connected), 17, GREEN);
         state.addView(adState);
         space(state, 8);
-        paragraph(state, "已确认处理 " + store.popupCount() + " 次。按应用规则关闭广告弹窗。");
+        paragraph(state, "已确认处理 " + store.popupCount() + " 次。");
         action(state, enabled ? "关闭弹窗处理" : "开启弹窗处理", true, this::togglePopup);
         if (enabled && !connected) linkAction(state, "继续授权", this::accessibility);
 
+        LinearLayout videos=card(body);
+        historyToggle(videos,"上滑跳过视频广告",store.swipeAdsEnabled(),store::setSwipeAdsEnabled);
+        paragraph(videos,"广告允许上滑后自动翻页，不等金币奖励。想看完领奖励，可关闭此项。");
+        if(Build.VERSION.SDK_INT>=30)linkAction(videos,"识别画面里的上滑提示",()->new RecognitionPage(this).open());
         new QuietPrompts(this).controls(this);
 
         LinearLayout feedback=card(body);
@@ -1858,16 +1880,10 @@ public final class MainActivity extends Activity {
             render();
             return;
         }
-        boolean offerBoth = (tab == 0||tab==PURIFY) && !store.popupEnabled();
-        String explanation = "净屏会在你打开应用时尝试跳过开屏广告。"
-                + (offerBoth ? "推荐同时开启使用中广告，刷视频或看短剧时也能处理已适配的广告。" : "")
-                + "需要在手机设置中允许无障碍服务。";
-        AlertDialog.Builder enable = new AlertDialog.Builder(this).setTitle(offerBoth?"要处理哪些广告？":"开启开屏广告跳过？")
-                .setMessage(explanation)
-                .setPositiveButton(offerBoth ? "同时开启" : "开启", (dialog, which) -> enableAdFeatures(true, offerBoth))
-                .setNegativeButton("取消", null);
-        if (offerBoth) enable.setNeutralButton("只跳开屏", (dialog, which) -> enableAdFeatures(true, false));
-        enable.show();
+        new AlertDialog.Builder(this).setTitle("开启开屏广告跳过？")
+                .setMessage("在打开应用时自动点「跳过」。需要允许净屏使用无障碍服务。")
+                .setPositiveButton("开启",(dialog,which)->enableAdFeatures(true,false))
+                .setNegativeButton("取消",null).show();
     }
     void togglePopup() {
         if (store.popupEnabled()) {
@@ -1877,9 +1893,22 @@ public final class MainActivity extends Activity {
             return;
         }
         new AlertDialog.Builder(this).setTitle("开启使用中广告处理？")
-                .setMessage("开启后，净屏会通过无障碍服务识别明确的广告弹窗，也会检查内置与自定义规则。匹配时会点击关闭控件，已有兼容规则也可能执行返回操作。你可以随时关闭或排除某个应用。")
+                .setMessage("净屏通过无障碍服务识别广告、点击关闭控件，并按规则处理弹窗。视频广告允许上滑时可自动翻页，已有兼容规则也可能执行返回。可单独关闭上滑，或排除某个应用。")
                 .setPositiveButton("开启", (dialog, which) -> enableAdFeatures(false, true))
                 .setNegativeButton("取消", null).show();
+    }
+    String recommendedSummary(){
+        return store.swipeAdsEnabled()?"自动跳开屏、关弹窗，视频广告允许时上滑。":"自动跳开屏、关弹窗，视频上滑保持关闭。";
+    }
+    void enableRecommended(){
+        if(store.pausedFromWidget()){resumeSelected();return;}
+        enableAdFeatures(true,true);
+    }
+    private void resumeSelected(){
+        if(!store.pausedFromWidget())return;
+        store.toggleFromWidget();
+        SkipKeepAliveService.sync(this);
+        if(CleanerService.get()==null)beginAccessibility();else render();
     }
     private void enableAdFeatures(boolean splash, boolean popup) {
         store.enableAdFeatures(splash, popup);

@@ -67,8 +67,86 @@ final class AdSurface {
         for(int i=0;i<value.length();i++)if(Character.isDigit(value.charAt(i)))return true;
         return false;
     }
+    /** A split caption is often a TextView inside the real button. Establish
+     * the artwork and the timer in that button's own small launch overlay. */
+    static boolean posterSkip(AccessibilityNodeInfo root,AccessibilityNodeInfo label,Rect screen){
+        if(!sameSurface(root,label)||label.getChildCount()!=0||label.isLongClickable())return false;
+        AccessibilityNodeInfo button=label.isClickable()?label:label.getParent();
+        if(!sameSurface(root,button)||!button.isClickable()||button.isLongClickable()||button.getChildCount()>2
+                ||!button.isEnabled()||list(button)||TimedAd.lockedControl(button))return false;
+        Rect b=PlayerAd.bounds(button);
+        if(!screen.contains(b)||b.left<screen.left+.6*screen.width()||b.bottom>screen.top+.21*screen.height()
+                ||!b.contains(PlayerAd.bounds(label))||b.width()>.32*screen.width()||b.height()>.09*screen.height())return false;
+        AccessibilityNodeInfo panel=button.getParent();
+        if(!sameSurface(root,panel)||panel.getChildCount()>4||panel.getChildCount()<2)return false;
+        AccessibilityNodeInfo parent=panel;
+        for(int i=0;i<48&&parent!=null;i++,parent=parent.getParent()){
+            if(!sameSurface(root,parent)||list(parent)||parent.isEditable()||parent.isCheckable())return false;
+            if(parent.equals(root))break;
+        }
+        if(!root.equals(parent))return false;
+        String caption=SplashSkipper.label(label.getText());
+        if(caption.isEmpty())caption=SplashSkipper.label(label.getContentDescription());
+        if(!SplashSkipper.skipLabel(caption))return false;
+        boolean timed=hasDigit(caption);
+        if(button.getChildCount()==2){
+            if(!label.equals(button.getChild(0)))return false;
+            AccessibilityNodeInfo number=button.getChild(1);
+            if(!sameSurface(root,number)||number.isClickable()||number.getChildCount()!=0
+                    ||!b.contains(PlayerAd.bounds(number))||!SplashSkipper.label(number.getText()).matches("[0-9]{1,2}(?:秒|s)?"))return false;
+            timed=true;
+        }
+        boolean artwork=false;
+        for(int i=0;i<panel.getChildCount();i++){
+            AccessibilityNodeInfo n=panel.getChild(i);
+            if(n==null)return false;
+            if(!n.isVisibleToUser()||button.equals(n))continue;
+            if(!sameSurface(root,n)||list(n)||n.isCheckable()||n.isEditable())return false;
+            Rect r=PlayerAd.bounds(n);
+            boolean image=isImage(n)&&r.contains(b)&&r.width()>=screen.width()*.87&&r.height()>=screen.height()*.62;
+            if(image){
+                boolean named=id(n).matches("iv_?splash_?ad|ivloginadimg|splash_ad_image")
+                        &&String.valueOf(n.getViewIdResourceName()).startsWith(root.getPackageName()+":id/");
+                // Split timers require independent evidence in the artwork ID.
+                // Otherwise an app-specific countdown row could bypass its exact
+                // activity and timing restrictions via this generic path.
+                boolean inlineTimer=button.getChildCount()==1&&!button.equals(label)&&hasDigit(caption);
+                if(artwork||!named&&!inlineTimer)return false;
+                if(!timed&&!id(button).matches("tvloginadskip|splash_skip|skip_ad_button"))return false;
+                artwork=true;
+            }else{
+                if(r.top<screen.top+screen.height()*.58||!screen.contains(r))return false;
+                if(!isImage(n)&&(n.getChildCount()!=1||!sameSurface(root,n.getChild(0))||!isImage(n.getChild(0))))return false;
+            }
+        }
+        return artwork;
+    }
     private static boolean isImage(AccessibilityNodeInfo n){
         return String.valueOf(n.getClassName()).endsWith(".ImageView")&&!n.isEditable()&&!n.isCheckable();
+    }
+    // Snapshot 12774846 uses a clickable cover instead of an ImageView.
+    // Require a timed caption inside this app's otherwise empty startup tree.
+    static boolean singleTimedCover(AccessibilityNodeInfo root,String page,AccessibilityNodeInfo button,Rect display){
+        if(!TextUtils.equals("com.tdx.AndroidNew",root.getPackageName())||!"com.tdx.Android.TdxAndroidActivity".equals(page)
+                ||!sameSurface(root,button)||!button.isClickable()||button.getChildCount()!=0
+                ||button.isLongClickable()||!TextUtils.equals("android.widget.TextView",button.getClassName())
+                ||!TextUtils.isEmpty(button.getContentDescription())
+                ||!SplashSkipper.label(button.getText()).matches("跳过\\s*\\([0-9]{1,2}s\\)"))return false;
+        Rect b=PlayerAd.bounds(button);
+        AccessibilityNodeInfo parent=button.getParent();
+        if(!sameSurface(root,parent)||!parent.isClickable()||parent.getChildCount()!=1
+                ||!TextUtils.equals(parent.getClassName(),"android.widget.RelativeLayout")
+                ||!parent.isEnabled()||b.left<display.left+display.width()*.72||b.bottom>display.top+display.height()*.18)return false;
+        Rect cover=PlayerAd.bounds(parent);
+        if(!display.contains(cover)||!cover.contains(b)||cover.width()!=display.width()||cover.height()<display.height()*.85)return false;
+        boolean content=false;
+        for(int i=0;i<10&&sameSurface(root,parent);i++,parent=parent.getParent()){
+            if(list(parent)||parent.isCheckable()||parent.isEditable()||parent.getChildCount()!=1
+                    ||!TextUtils.isEmpty(parent.getText())||!TextUtils.isEmpty(parent.getContentDescription()))return false;
+            content|="android:id/content".equals(parent.getViewIdResourceName());
+            if(root.equals(parent))return content;
+        }
+        return false;
     }
     static boolean musicSplash(AccessibilityNodeInfo root,String page,AccessibilityNodeInfo node,Rect display){
         if(!"com.kugou.android".contentEquals(String.valueOf(root.getPackageName()))

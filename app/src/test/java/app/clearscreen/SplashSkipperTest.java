@@ -86,6 +86,61 @@ public class SplashSkipperTest {
         }
     }
 
+    @Test public void translatedWindowCannotClickAnOffscreenLaunchButton() {
+        CleanerService service=Robolectric.buildService(CleanerService.class).create().get();
+        Point size=new Point();
+        service.getSystemService(DisplayManager.class).getDisplay(Display.DEFAULT_DISPLAY).getRealSize(size);
+        AccessibilityWindowInfo win=AccessibilityWindowInfo.obtain();
+        shadowOf(win).setId(44);
+        int top=size.y*95/100;
+        AccessibilityNodeInfo root=windowNode("",new Rect(0,top,size.x,top+size.y),win);
+        AccessibilityNodeInfo exit=windowNode("跳过广告",new Rect(size.x*70/100,top+size.y/12,
+                size.x*94/100,top+size.y/6),win);
+        exit.setClickable(true);
+        shadowOf(root).addChild(exit);
+        assertEquals(exit,SplashSkipper.match(root));
+        ActiveRootService shadow=Shadow.extract(service);
+        shadow.activeRoot=()->root;
+        new Store(service).setSplashEnabled(true);
+        SplashSkipper skipper=new SplashSkipper(service);
+        try{
+            sendWindowEvent(skipper,AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED,PKG,44);
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(900));
+            assertTrue(shadowOf(exit).getPerformedActions().isEmpty());
+            assertTrue(shadow.getGesturesDispatched().isEmpty());
+        }finally{skipper.close();service.onDestroy();}
+    }
+
+    @Test public void coldCatalogUsesFreshWindowAndHonorsInterruption(){
+        CleanerService service=Robolectric.buildService(CleanerService.class).create().get();
+        try {
+            new Store(service).setSplashEnabled(true);
+            ActiveRootService shadow=Shadow.extract(service);
+            RulePacks packs=RulePacks.get(service);
+            Point size=new Point();
+            service.getSystemService(DisplayManager.class).getDisplay(Display.DEFAULT_DISPLAY).getRealSize(size);
+            for(int mode=0;mode<4;mode++){
+                AccessibilityWindowInfo win=AccessibilityWindowInfo.obtain();
+                shadowOf(win).setId(61);
+                AccessibilityNodeInfo root=windowNode("",new Rect(0,0,size.x,size.y),win);
+                AccessibilityNodeInfo exit=windowNode("跳过广告",new Rect(size.x*3/4,25,size.x-9,65),win);
+                exit.setClickable(true);shadowOf(root).addChild(exit);
+                shadow.activeRoot=()->root;
+                SplashSkipper pending=new SplashSkipper(service,null);
+                sendWindowEvent(pending,AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED,PKG,61);
+                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(200));
+                assertTrue(shadowOf(exit).getPerformedActions().isEmpty());
+                if(mode==1)sendWindowEvent(pending,AccessibilityEvent.TYPE_VIEW_SCROLLED,PKG,61);
+                if(mode==2)shadow.activeRoot=()->node("播放内容",new Rect(0,0,size.x,size.y));
+                if(mode==3)pending.close();
+                pending.catalogReady(packs);
+                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(1800));
+                assertEquals("scenario "+mode,mode==0?1:0,shadowOf(exit).getPerformedActions().size());
+                if(mode!=3)pending.close();
+            }
+        }finally{service.onDestroy();}
+    }
+
     @Test public void genericPopupRetriesOneMissingRootWithoutAnotherContentEvent() {
         assertInitialPopupRootRetry(PopupRootChange.RECOVERED);
         assertInitialPopupRootRetry(PopupRootChange.STILL_MISSING);
@@ -411,7 +466,10 @@ public class SplashSkipperTest {
         }
     }
 
-    @Test public void delayedLaunchWindowCanConfirmAfterPollingEnds() {
+    // All tests using the fixed 1080 x 2400 fixtures below must also model
+    // that display, otherwise a valid top-right node is outside Robolectric's screen.
+    @Test @Config(qualifiers="w360dp-h800dp-xxhdpi")
+    public void delayedLaunchWindowCanConfirmAfterPollingEnds() {
         assertEquals(List.of(AccessibilityNodeInfo.ACTION_CLICK), clicksAfterDelayedWindow(42, 42, 550, 0, null));
     }
 
@@ -582,7 +640,8 @@ public class SplashSkipperTest {
         assertDismissalAfterClick(false, true, true);
     }
 
-    @Test public void naturalCountdownEndIsNotAttributedToAnAcceptedSplashClick() {
+    @Test @Config(qualifiers="w360dp-h800dp-xxhdpi")
+    public void naturalCountdownEndIsNotAttributedToAnAcceptedSplashClick() {
         CleanerService service=Robolectric.buildService(CleanerService.class).create().get();
         Store store=new Store(service);store.setSplashEnabled(true);store.setPopupEnabled(false);
         ActiveRootService shadowService=Shadow.extract(service);
@@ -663,18 +722,20 @@ public class SplashSkipperTest {
         }
     }
 
-    @Test public void delayedContentNeedsAFreshSignalForTheSameWindow() {
+    @Test @Config(qualifiers="w360dp-h800dp-xxhdpi")
+    public void delayedContentNeedsAFreshSignalForTheSameWindow() {
         assertTrue(clicksAfterDelayedWindow(null, 42, 550, 0, null).isEmpty());
         assertTrue(clicksAfterDelayedWindow(42, 43, 550, 0, null).isEmpty());
         assertTrue(clicksAfterDelayedWindow(42, 42, 1_500, 0, null).isEmpty());
         assertTrue(clicksAfterDelayedWindow(42, 42, 550, 0, AccessibilityEvent.TYPE_VIEW_CLICKED).isEmpty());
     }
 
-    @Test public void delayedWindowDoesNotRestartLaunchDeadline() {
+    @Test @Config(qualifiers="w360dp-h800dp-xxhdpi")
+    public void delayedWindowDoesNotRestartLaunchDeadline() {
         assertTrue(clicksAfterDelayedWindow(42, 42, 550, SplashSkipper.WINDOW_MS - 450, null).isEmpty());
     }
 
-    @Test @Config(sdk = 34)
+    @Test @Config(sdk = 34,qualifiers="w360dp-h800dp-xxhdpi")
     public void scrollInThePendingLaunchWindowCancelsTheQueuedDismissal() {
         assertEquals(List.of(AccessibilityNodeInfo.ACTION_CLICK), clicksAfterDelayedWindow(42, 42, 550, 0, null));
         assertTrue(clicksAfterDelayedWindow(42, 42, 550, 0, AccessibilityEvent.TYPE_VIEW_SCROLLED).isEmpty());
@@ -717,7 +778,8 @@ public class SplashSkipperTest {
         }
     }
 
-    @Test public void warmSplashAndServiceReconnectEachStartAFreshDiagnostic() {
+    @Test @Config(qualifiers="w360dp-h800dp-xxhdpi")
+    public void warmSplashAndServiceReconnectEachStartAFreshDiagnostic() {
         String pkg = "com.tencent.qqlive";
         String hotActivity = "com.tencent.qqlive.qadsplash.template.QAdHotSplashActivity";
         CleanerService service = Robolectric.buildService(CleanerService.class).create().get();
@@ -851,7 +913,7 @@ public class SplashSkipperTest {
         }
     }
 
-    @Test @Config(sdk = 28)
+    @Test @Config(sdk = 28,qualifiers="w360dp-h800dp-xxhdpi")
     public void ookcamRecognizesTheDedicatedAdWindowAfterTheMainAppHasOpened() {
         String pkg = "com.okcam.ookcam";
         String home = pkg + ".MainActivity";

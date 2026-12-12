@@ -43,7 +43,7 @@ public class ScreenTest {
         find(reopened.getWindow().getDecorView(),"返回首页").performClick();
         find(reopened.getWindow().getDecorView(),"使用说明").performClick();assertNotNull(find(reopened.getWindow().getDecorView(),"数据留在你的手机"));capture(reopened,"about.png",822,1782);
     }
-    @Test @Config(qualifiers="zh-rCN-w360dp-h780dp-xhdpi") public void narrowHomeKeepsMainActionAndNavigation()throws Exception{MainActivity a=Robolectric.buildActivity(MainActivity.class).setup().get();capture(a,"home-narrow.png",720,1560);assertNotNull(find(a.getWindow().getDecorView(),"开启自动跳过"));assertTrue(find(a.getWindow().getDecorView(),"使用说明").getWidth()>0);}
+    @Test @Config(qualifiers="zh-rCN-w360dp-h780dp-xhdpi") public void narrowHomeKeepsMainActionAndNavigation()throws Exception{MainActivity a=Robolectric.buildActivity(MainActivity.class).setup().get();capture(a,"home-narrow.png",720,1560);assertNotNull(find(a.getWindow().getDecorView(),"一键开启"));assertTrue(find(a.getWindow().getDecorView(),"使用说明").getWidth()>0);}
     @Test public void resultFilterShowsOnlyUnfinishedItems() throws Exception {
         MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
         Store store = new Store(a);
@@ -157,14 +157,72 @@ public class ScreenTest {
         ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class).setup();
         try {
             MainActivity activity = controller.get();
-            clickFeature(activity, "暂停开屏跳过");
+            clickFeature(activity, "管理开屏跳过");
+            clickFeature(activity, "关闭开屏跳过");
             assertFalse(store.splashEnabled());
             assertTrue(store.popupEnabled());
+            activity.onBackPressed();
             assertNotNull(find(activity.body, "开启开屏跳过"));
         } finally {
             controller.pause().stop().destroy();
             service.onDestroy();
         }
+    }
+    @Test public void oneTapWorksAfterAccessibilityWasEnabledFirstAndPausesAndResumesBoth(){
+        Context context=RuntimeEnvironment.getApplication();
+        Store store=new Store(context);
+        store.noteUpdateCheck(System.currentTimeMillis());
+        CleanerService service=Robolectric.buildService(CleanerService.class).create().get();
+        service.onServiceConnected();
+        ActivityController<MainActivity> controller=Robolectric.buildActivity(MainActivity.class).setup();
+        try{
+            MainActivity a=controller.get();
+            assertNotNull(find(a.body,"无障碍已连接"));
+            clickFeature(a,"一键开启");
+            assertTrue(store.splashEnabled());assertTrue(store.popupEnabled());assertTrue(store.swipeAdsEnabled());
+            assertEquals(0,a.tab);assertNotNull(find(a.body,"正在运行"));
+            assertFalse(store.allowBiliFeedback());assertFalse(store.allowAdDislike());
+            assertFalse(new QuietPrompts(context).any());
+            assertEquals(RecognitionSettings.Mode.BALANCED,new RecognitionSettings(context).mode());
+            clickFeature(a,"一键暂停");
+            assertFalse(store.splashEnabled());assertFalse(store.popupEnabled());assertTrue(store.pausedFromWidget());
+            clickFeature(a,"恢复广告处理");
+            assertTrue(store.splashEnabled());assertTrue(store.popupEnabled());assertFalse(store.pausedFromWidget());
+        }finally{controller.pause().stop().destroy();service.onDestroy();}
+    }
+    @Test public void oneTapBeforePermissionNeedsOnlyASystemGrantEvenAfterRecreation(){
+        Store store=new Store(RuntimeEnvironment.getApplication());
+        store.noteUpdateCheck(System.currentTimeMillis());
+        ActivityController<MainActivity> controller=Robolectric.buildActivity(MainActivity.class).setup();
+        CleanerService service=Robolectric.buildService(CleanerService.class).create().get();
+        try{
+            MainActivity a=controller.get();
+            clickFeature(a,"一键开启");
+            assertTrue(store.splashEnabled());assertTrue(store.popupEnabled());
+            assertNotNull(shadowOf(a).getNextStartedActivity());
+            assertNotNull(find(a.body,"无障碍授权"));
+            assertNull(find(a.body,"正在运行"));
+            controller.recreate();a=controller.get();
+            service.onServiceConnected();a.permissionRefresh.run();
+            assertNotNull(find(a.body,"正在运行"));assertEquals(0,a.tab);
+        }finally{controller.pause().stop().destroy();service.onDestroy();}
+    }
+    @Test public void splashOnlyAndExistingOptOutsSurviveOneTapAndResume(){
+        Context context=RuntimeEnvironment.getApplication();Store store=new Store(context);
+        store.noteUpdateCheck(System.currentTimeMillis());store.setSwipeAdsEnabled(false);
+        store.setSplashExcluded(java.util.Collections.singleton("example.film"));
+        CleanerService service=Robolectric.buildService(CleanerService.class).create().get();service.onServiceConnected();
+        ActivityController<MainActivity> controller=Robolectric.buildActivity(MainActivity.class).setup();
+        try{
+            MainActivity a=controller.get();
+            clickFeature(a,"只跳开屏");assertTrue(store.splashEnabled());assertFalse(store.popupEnabled());
+            clickFeature(a,"暂停开屏跳过");assertFalse(store.splashEnabled());assertFalse(store.popupEnabled());
+            a.showPage(MainActivity.PURIFY);clickFeature(a,"一键开启");
+            assertTrue(store.splashEnabled());assertTrue(store.popupEnabled());
+            assertFalse(store.swipeAdsEnabled());assertTrue(store.splashExcluded().contains("example.film"));
+            store.setPopupEnabled(false);assertTrue(store.toggleFromWidget());a.showPage(0);
+            clickFeature(a,"恢复广告处理");assertTrue(store.splashEnabled());assertFalse(store.popupEnabled());
+        }finally{controller.pause().stop().destroy();service.onDestroy();}
     }
     @Test public void historyShowsAnUnsentChangeWithoutARecoveryAction() {
         ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class).setup();

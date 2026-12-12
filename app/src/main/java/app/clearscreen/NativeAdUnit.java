@@ -102,6 +102,9 @@ final class NativeAdUnit {
         return !n.isClickable()&&n.getChildCount()==0&&SplashSkipper.skipLabel(SplashSkipper.label(n.getText()));
     }
     static AccessibilityNodeInfo find(AccessibilityNodeInfo root,List<AccessibilityNodeInfo> nodes,Rect screen){
+        return find(root,nodes,screen,"");
+    }
+    static AccessibilityNodeInfo find(AccessibilityNodeInfo root,List<AccessibilityNodeInfo> nodes,Rect screen,String activity){
         if(root==null||screen.isEmpty()||nodes.isEmpty())return null;
         AccessibilityNodeInfo hit=null;
         for(AccessibilityNodeInfo n:nodes){
@@ -114,12 +117,21 @@ final class NativeAdUnit {
                 exit=n.getParent();key="#caption";
             }else if(!n.isClickable())continue;
             List<Unit> candidates=BY_EXIT.get(key);
-            if(candidates==null||exit==null||!exit.isClickable()||!exit.isEnabled()||exit.isLongClickable()
+            boolean poster=key.equals("iv_home_ad_close")||POSTER_EXIT.matcher(key).matches();
+            if((candidates==null&&!poster)||exit==null||!exit.isClickable()||!exit.isEnabled()||exit.isLongClickable()
                     ||!TimedAd.onPage(root,exit,screen)||TimedAd.lockedControl(exit))continue;
             if(!caption&&!(AdExitEvidence.weakExit(exit)||"关闭，按钮，单指双击即可执行。".equals(SplashSkipper.label(exit.getContentDescription()))))continue;
             Rect b=PlayerAd.bounds(exit);
             if(!screen.contains(b)||b.width()<12||b.height()<12||b.width()>screen.width()*.36||b.height()>screen.height()*.15
                     ||!SplashSkipper.safeClickTarget(exit))continue;
+            if(poster){
+                if(key.equals("iv_home_ad_close")?isolatedPoster(root,exit,b,screen,nodes):
+                        posterExit(root,exit,b,screen,activity)){
+                    if(hit!=null&&!hit.equals(exit))return null;
+                    hit=exit;
+                }
+                if(candidates==null)continue;
+            }
             for(Unit unit:candidates){
                 if(!confirmed(root,exit,b,unit,screen))continue;
                 if(hit!=null&&!hit.equals(exit)){
@@ -147,6 +159,106 @@ final class NativeAdUnit {
             if(CustomSkipRule.sensitiveText(desc)&&!disclosure(n,desc))return null;
         }
         return hit;
+    }
+
+    // A poster dialog can be hosted by several different activities. Scope the
+    // control to the two-image window itself, never to controls beneath it.
+    private static boolean isolatedPoster(AccessibilityNodeInfo root,AccessibilityNodeInfo exit,Rect box,
+                                          Rect screen,List<AccessibilityNodeInfo> nodes){
+        AccessibilityNodeInfo panel=exit.getParent();
+        if(panel==null||panel.getChildCount()!=2||panel.isClickable()||!panel.isVisibleToUser()
+                ||!exit.equals(panel.getChild(0))||exit.getChildCount()!=0
+                ||!TextUtils.equals(exit.getClassName(),"android.widget.ImageView"))return false;
+        AccessibilityNodeInfo artwork=panel.getChild(1);
+        if(artwork==null||!artwork.isClickable()||!artwork.isEnabled()||!TimedAd.onPage(root,artwork,screen)
+                ||!TextUtils.equals(artwork.getClassName(),"android.widget.ImageView")||artwork.getChildCount()!=0)return false;
+        String prefix=root.getPackageName()+":id/iv_home_ad_";
+        if(!(prefix+"close").equals(exit.getViewIdResourceName())||!(prefix+"bg").equals(artwork.getViewIdResourceName()))return false;
+        Rect frame=PlayerAd.bounds(root),image=PlayerAd.bounds(artwork);
+        if(!screen.contains(frame)||!frame.equals(PlayerAd.bounds(panel))||!frame.contains(image)
+                ||!frame.contains(box)||frame.height()>=screen.height()*.9||box.bottom>image.top
+                ||box.centerX()<frame.left+.8*frame.width()||box.centerY()>frame.top+.18*frame.height()
+                ||image.width()<frame.width()*.83||image.height()<frame.height()*.63)return false;
+        for(AccessibilityNodeInfo n:nodes){
+            if(!n.isVisibleToUser())continue;
+            if(!TimedAd.onPage(root,n,frame)||n.isCheckable()||n.isEditable()||n.isLongClickable()
+                    ||n.isScrollable()||!TextUtils.isEmpty(n.getText())||!TextUtils.isEmpty(n.getContentDescription()))return false;
+            if(!n.equals(exit)&&!n.equals(artwork)&&!n.equals(panel)
+                    &&(n.isClickable()||n.getChildCount()!=1||!frame.equals(PlayerAd.bounds(n))))return false;
+        }
+        return true;
+    }
+    private static final Pattern POSTER_EXIT=Pattern.compile("iv_close|ivClose|img_close|close_btn|close|close_dialog_lv");
+    private static final Pattern POSTER_IMAGE=Pattern.compile("ad_image|iv_adv|ivAdv|ad_img_view|iv_ad|img_advert");
+    private static boolean posterExit(AccessibilityNodeInfo root,AccessibilityNodeInfo exit,Rect box,Rect screen,String activity){
+        AccessibilityNodeInfo panel=exit.getParent();
+        if(panel==null||!panel.isVisibleToUser()||panel.isClickable()||panel.isScrollable()||panel.getChildCount()!=2
+                ||!exit.equals(panel.getChild(1))||!String.valueOf(exit.getViewIdResourceName()).startsWith(root.getPackageName()+":id/")
+                ||box.width()>screen.width()*.16||box.height()>screen.height()*.09
+                ||box.width()>2*box.height()||box.height()>2*box.width())return false;
+        if(exit.getChildCount()>0){
+            AccessibilityNodeInfo icon=exit.getChild(0);
+            if(exit.getChildCount()!=1||icon==null||!id(icon).equals("close_dialog_im")||icon.isClickable())return false;
+        }
+        Rect frame=PlayerAd.bounds(panel);
+        if(!screen.contains(frame)||!frame.contains(box)||frame.width()<screen.width()*.5||frame.height()>=screen.height()*.83)return false;
+        AccessibilityNodeInfo content=panel.getChild(0);
+        if(content==null||!content.isVisibleToUser()||content.isScrollable())return false;
+        boolean named=false,adBadge=false;
+        Rect image=null;
+        for(AccessibilityNodeInfo n:UiDriver.walkComplete(content)){
+            if(!n.isVisibleToUser())continue;
+            if(!TimedAd.onPage(root,n,frame)||n.isEditable()||n.isPassword()||n.isCheckable()
+                    ||n.isScrollable()||n.isLongClickable()||TimedAd.locked(n))return false;
+            String key=id(n);
+            if(key.equals("iv_adv_tip"))adBadge=true;
+            if(!n.isClickable())continue;
+            if(image!=null||!n.isEnabled()||!TextUtils.equals("android.widget.ImageView",n.getClassName()))return false;
+            image=PlayerAd.bounds(n);
+            named=POSTER_IMAGE.matcher(key).matches()||key.equals("shouye_dialog")&&id(exit).equals("close_dialog_lv")
+                    &&"com.guodongbaohe.app.activity.AdvertisementTwoActivity".equals(activity)
+                    &&TextUtils.equals("com.guodongbaohe.app",root.getPackageName());
+        }
+        if(image==null||!frame.contains(image)||!named&&!adBadge||image.width()<frame.width()*.65
+                ||image.height()<frame.height()*.58||!image.contains(frame.centerX(),frame.centerY()))return false;
+        boolean below=box.top>=image.bottom&&box.top-image.bottom<frame.height()*.19
+                &&Math.abs(box.centerX()-image.centerX())<=image.width()*.12;
+        boolean corner=image.contains(box)&&box.left>image.left+image.width()*.8&&box.bottom<image.top+.2*image.height()
+                &&id(content).equals("layout_video_container")&&id(exit).equals("iv_close");
+        return below||corner;
+    }
+
+    static boolean separateDoorShortcut(AccessibilityNodeInfo shortcut,AccessibilityNodeInfo exit,String text,String desc){
+        if(!"com.qinlin.edoor:id/close".equals(exit.getViewIdResourceName())||!exit.isClickable()
+                ||!TextUtils.equals(shortcut.getPackageName(),exit.getPackageName())
+                ||shortcut.getWindowId()!=exit.getWindowId()||shortcut.isCheckable()
+                ||shortcut.isEditable()||shortcut.isPassword()||shortcut.isLongClickable())return false;
+        AccessibilityNodeInfo ad=exit.getParent();
+        if(ad==null||(ad=ad.getParent())==null)return false;
+        Rect panel=PlayerAd.bounds(ad),box=PlayerAd.bounds(exit),link=PlayerAd.bounds(shortcut);
+        if(!panel.contains(box)||link.isEmpty()||box.centerX()<panel.centerX()
+                ||box.centerY()>panel.centerY())return false;
+        boolean shortcutLink=shortcut.isClickable()&&shortcut.getChildCount()==0&&link.top>panel.bottom
+                &&((text.isEmpty()&&desc.equals("申请开门权限"))||(desc.isEmpty()&&text.equals("申请开门权限")));
+        boolean status=!shortcut.isClickable()&&text.isEmpty()&&link.contains(panel)
+                &&desc.matches("(?:早上|上午|中午|下午|晚上)好，尊敬的业主\\n无开门权限\\n业主权益");
+        if(!shortcutLink&&!status)return false;
+        if(status){
+            boolean owns=false;
+            for(AccessibilityNodeInfo p=ad.getParent();p!=null;p=p.getParent())if(p.equals(shortcut)){owns=true;break;}
+            if(!owns)return false;
+        }
+        boolean source=false,badge=false;
+        for(AccessibilityNodeInfo n:UiDriver.walkComplete(ad)){
+            if(!n.isVisibleToUser())continue;
+            if(n.getWindowId()!=exit.getWindowId()||!TextUtils.equals(n.getPackageName(),exit.getPackageName())
+                    ||n.isEditable()||n.isCheckable()||n.isPassword())return false;
+            Rect b=PlayerAd.bounds(n);
+            if(!panel.contains(b)||Rect.intersects(b,box))continue;
+            if(id(n).equals("reaper_ad_source_layout"))source=true;
+            if(TimedAd.tagged(n))badge=true;
+        }
+        return source&&badge;
     }
 
     private static boolean confirmed(AccessibilityNodeInfo root,AccessibilityNodeInfo exit,Rect box,Unit unit,Rect screen){

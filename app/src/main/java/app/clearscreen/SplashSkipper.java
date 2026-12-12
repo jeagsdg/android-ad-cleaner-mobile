@@ -73,8 +73,8 @@ final class SplashSkipper {
     private final QuietPrompts quiet;
     private long foregroundVersion=-1;
     private String remembered="",lastResource="";
-    private final RulePacks rulePacks;
-    private SplashRules rules;
+    private RulePacks rulePacks;
+    private SplashRules rules=SplashRules.EMPTY;
     private PopupAdRules popupAds;
     private final SkipFeedback feedback;
     private final SkipDiagnostics diagnostics = SkipDiagnostics.LOCAL;
@@ -89,6 +89,14 @@ final class SplashSkipper {
     private long scanAt=Long.MAX_VALUE, nextSplashProbe, lastSplashProbe;
     private long activitySince;
     private long lastPageDownVisit=-1, launchStarted;
+    private AccessibilityNodeInfo lastPager;
+    private long stableLayoutUntil;
+    private final SwipeAd.Watch swipeWatch=new SwipeAd.Watch();
+    private SwipeAd.Frame lastAdvanced;
+    private SwipeAd.Frame paintedCard;
+    private Rect paintedBox;
+    private long paintedUntil,paintedAt;
+    private int paintedPhrase;
     private final TimedAd.Watch launchAd=new TimedAd.Watch(), popupAd=new TimedAd.Watch();
     private long pauseUntil, nextPopupProbe, nextPreviewProbe, previewDue=Long.MAX_VALUE, lastHotSplash;
     private boolean exactActivitySplash,verifiedLayerOnly;
@@ -140,7 +148,11 @@ final class SplashSkipper {
     private final Set<PopupAdRules.Rule> catalogUnconfirmed=new HashSet<>();
     private List<CustomSkipRule> popupRuleSnapshot=Collections.emptyList();
     SplashSkipper(CleanerService service){
-        this.service=service;store=new Store(service);sessions=new AdSessions(store.adSessionSink());rulePacks=RulePacks.get(service);useCurrentCatalog();
+        this(service,RulePacks.get(service));
+    }
+    SplashSkipper(CleanerService service,RulePacks initial){
+        this.service=service;store=new Store(service);sessions=new AdSessions(store.adSessionSink());
+        rulePacks=initial;useCurrentCatalog();
         recognition=new RecognitionSettings(service);
         pacing=new ScanPacing(service);
         quiet=new QuietPrompts(service);
@@ -149,7 +161,17 @@ final class SplashSkipper {
         feedback = new SkipFeedback(service, main);
         try{android.content.pm.ResolveInfo info=service.getPackageManager().resolveActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME),0);if(info!=null&&info.activityInfo!=null)launcher=info.activityInfo.packageName;}catch(Exception ignored){}
     }
+    void catalogReady(RulePacks packs){
+        if(closed||rulePacks!=null)return;
+        rulePacks=packs;
+        useCurrentCatalog();
+        // Use only current window state. Do not replay stale clicks or resume
+        // timers cancelled by user input during the cold start.
+        firstRoot=null;
+        schedule();
+    }
     private void useCurrentCatalog(){
+        if(rulePacks==null)return;
         RulePacks.State state=rulePacks.state();
         rules=state.splashRules;
         popupAds=state.popupRules;
@@ -335,7 +357,7 @@ final class SplashSkipper {
                 }
             }
             if(relevant){
-                if(inActiveWindow&&popupAd.sameWindow(activeWindow)){
+                if(inActiveWindow&&(popupAd.sameWindow(activeWindow)||swipeWatch.active())){
                     // A timer tick or an unlock supersedes the fallback poll. Keep
                     // the interval between actual probes as the debounce boundary.
                     nextGenericProbe=Math.min(nextGenericProbe,nextPopupProbe);
@@ -414,6 +436,8 @@ final class SplashSkipper {
         visual.cancel();
         launchAd.clear();
         popupAd.clear();
+        swipeWatch.clear();
+        resetPainted();
         deadline=0;
         cancelWindowRetry();
         cancelDelayedSplash();
@@ -527,7 +551,15 @@ final class SplashSkipper {
         }
         String previousActivity=activity;
         boolean newActivity=rememberActivity(pkg,windowClass,windowId,launchAt>=0?launchAt:now);
-        if(newActivity||newWindow)pageBudgets.clear();
+        if(newVisit||newActivity||newWindow){
+            pageBudgets.clear();
+            lastAdvanced=null;
+            lastPager=null;
+            lastPageDownVisit=-1;
+            stableLayoutUntil=now+2300;
+            swipeWatch.clear();
+            resetPainted();
+        }
         if(newWindow){
             visual.cancel();
             popupAd.clear();
@@ -663,7 +695,7 @@ final class SplashSkipper {
         return !genericUnconfirmedWindows.contains(activeWindow)&&defaultPopupAllowed();
     }
     private boolean catalogPopupAllowed(){
-        return defaultPopupAllowed()&&popupAds.hasRules(foreground,catalogPage(),activityAge(),this::catalogRuleAvailable);
+        return popupAds!=null&&defaultPopupAllowed()&&popupAds.hasRules(foreground,catalogPage(),activityAge(),this::catalogRuleAvailable);
     }
     private String catalogPage(){
         // Some SDK dialogs report a private View class instead of an installed Activity.
@@ -673,7 +705,8 @@ final class SplashSkipper {
         return activity;
     }
     private boolean catalogRuleAvailable(PopupAdRules.Rule rule){
-        if(rule.pageDown())return activeWindow>=0&&activityWindow==activeWindow&&lastPageDownVisit!=foregroundVisit;
+        if(rule.pageDown())return store.swipeAdsEnabled()&&activeWindow>=0&&activityWindow==activeWindow
+                &&lastPageDownVisit!=foregroundVisit&&lastAdvanced==null;
         return !catalogUnconfirmed.contains(rule)&&catalogAttempts.getOrDefault(rule,0)<rule.maxPerVisit();
     }
     private long activityAge(){return SystemClock.elapsedRealtime()-activitySince;}
@@ -704,7 +737,7 @@ final class SplashSkipper {
         missedCapture.note(foreground,MissedAdCapture.Mode.SPLASH,phase);
     }
     private void schedule(){
-        if(closed)return;
+        if(closed||rulePacks==null)return;
         long now=SystemClock.elapsedRealtime(), due=Long.MAX_VALUE;
         if(!service.busy&&preview.observes(foreground)){
             if(previewDue!=Long.MAX_VALUE)due=Math.max(now+QUICK_SCAN_MS,previewDue);
@@ -853,6 +886,16 @@ final class SplashSkipper {
             if(checkMedia)mediaPending=false;
             schedule();
             return;
+        }
+        // Reuse an already-read launch tree. A rotation can finish after the
+        // only popup event, leaving a newly visible exit with no second event.
+        if(!checkPopup&&checkSplash&&store.popupEnabled()&&store.swipeAdsEnabled()
+                &&!popupVerifying&&!splashVerifying&&now>=pauseUntil&&now>=nextPopupClick&&now>=nextPopupProbe
+                &&!swipeWatch.active()&&lastAdvanced==null
+                &&(SwipeAd.hasCue(nodes)||now<stableLayoutUntil&&recognition.swipeAllowed(foreground))
+                &&!PopupAdRules.protectedActivity(activity)&&defaultPopupAllowed()){
+            checkPopup=true;
+            popupPending=false;
         }
         if(checkPopup){
             nextPopupProbe=now+POPUP_PROBE_INTERVAL_MS;
@@ -1059,6 +1102,9 @@ final class SplashSkipper {
         dispatchSplash(root,verifiedNodes,hit,null);
     }
     private void dispatchSplash(AccessibilityNodeInfo root,List<AccessibilityNodeInfo> verifiedNodes,SplashHit hit,GestureDescription drawn){
+        if(drawn==null&&!screen(root).contains(PlayerAd.bounds(hit.target))){
+            note(SkipDiagnostics.Phase.TARGET_UNSAFE);schedule();return;
+        }
         exitDelay=launchAge();
         GestureDescription gesture=drawn;
         if(hit.usesGesture()){
@@ -1121,6 +1167,8 @@ final class SplashSkipper {
                 return true;
             }
         }
+        if(hit==null&&defaultPopupAllowed()&&store.swipeAdsEnabled()&&popupAds.swipeAllowed(foreground)
+                &&scanSwipe(root,nodes,display))return true;
         if(hit==null&&genericPopupAllowed()){
             long now=SystemClock.elapsedRealtime();
             if(now<nextGenericProbe){
@@ -1266,11 +1314,177 @@ final class SplashSkipper {
         }
         schedule();
     }
+    private boolean scanSwipe(AccessibilityNodeInfo root,List<AccessibilityNodeInfo> nodes,Rect display){
+        long now=SystemClock.elapsedRealtime();
+        boolean visualAllowed=recognition.swipeAllowed(foreground);
+        if(lastPageDownVisit==foregroundVisit){
+            // An un-attributable scroll can interrupt verification. A later
+            // clean episode re-arms the visit, without counting an automatic skip.
+            if(lastPager!=null&&ShortDramaAd.resumed(lastPager,display,nodes)){
+                lastPager=null;lastPageDownVisit=-1;
+            }
+            return false;
+        }
+        if(now<stableLayoutUntil&&visualAllowed){
+            // The rotation animation may emit the only ad event before any
+            // usable coordinates exist. Re-read even on popup-only installs.
+            popupPending=true;
+            popupDue=nextPopupProbe;
+        }
+        SwipeAd.Frame frame=SwipeAd.inspect(root,nodes,display,swipeWatch.active()||visualAllowed);
+        if(frame==null){
+            swipeWatch.clear();
+            resetPainted();
+            if(lastAdvanced!=null&&SwipeAd.playback(root,nodes))lastAdvanced=null;
+            if(now<stableLayoutUntil&&SwipeAd.hasCue(nodes)){
+                popupPending=true;
+                popupDue=nextPopupProbe;
+            }
+            return false;
+        }
+        if(lastAdvanced!=null){
+            if(lastAdvanced.sameCard(frame))return false;
+            if(frame.seconds<1&&lastAdvanced.offer.equals(frame.offer))return false;
+            lastAdvanced=null;
+        }
+        if(frame.seconds==SwipeAd.ABSENT&&!swipeWatch.active()&&visualAllowed)
+            return scanPainted(root,nodes,display,frame,now);
+        resetPainted();
+        if(!swipeWatch.update(frame,now)){
+            if(!swipeWatch.observing(now))return false;
+            sessions.observed(foregroundVisit,now,-1);
+            missedCapture.note(foreground,MissedAdCapture.Mode.POPUP,SkipDiagnostics.Phase.COUNTDOWN_LOCKED);
+            popupPending=true;
+            nextPopupProbe=now+swipeWatch.interval(now);
+            popupDue=nextPopupProbe;
+            schedule();return true;
+        }
+        if(frame.action==0&&recognition.mode(foreground)==RecognitionSettings.Mode.CAREFUL)return false;
+        popupVerifying=true;
+        long visit=foregroundVisit,input=userInteraction;
+        String host=activity;
+        sessions.candidate(visit,now);
+        main.postDelayed(()->finishSwipe(visit,input,host,frame,null),85);
+        return true;
+    }
+    private void resetPainted(){
+        paintedCard=null;paintedBox=null;paintedUntil=0;paintedPhrase=0;paintedAt=0;
+    }
+    private boolean scanPainted(AccessibilityNodeInfo root,List<AccessibilityNodeInfo> nodes,Rect display,SwipeAd.Frame frame,long now){
+        Rect region=SwipeAd.captionBox(frame,nodes);
+        if(region==null){resetPainted();return false;}
+        if(!frame.sameExit(paintedCard)||!region.equals(paintedBox)){
+            resetPainted();paintedCard=frame;paintedBox=region;paintedUntil=now+6500;
+        }
+        if(now>=paintedUntil)return false;
+        long visit=foregroundVisit,input=userInteraction;
+        String host=activity;
+        visual.readSwipe(root,display,region,result->{
+            long at=SystemClock.elapsedRealtime();
+            if(!frame.sameExit(paintedCard)||!region.equals(paintedBox)||at>paintedUntil||input!=userInteraction
+                    ||!ready(visit)||popupVerifying||splashVerifying||splashWaiting||!host.equals(activity))return;
+            if(result>0&&result==paintedPhrase&&at-paintedAt>=300&&at-paintedAt<1550){
+                sessions.candidate(visit,at);
+                finishSwipe(visit,input,host,frame,region);
+            }else{
+                paintedPhrase=result;paintedAt=at;
+            }
+        });
+        popupPending=true;popupDue=nextPopupProbe=now+535;
+        schedule();return true;
+    }
+    private void finishSwipe(long visit,long input,String host,SwipeAd.Frame expected,Rect painted){
+        if(closed||visit!=foregroundVisit)return;
+        popupVerifying=false;
+        if(input!=userInteraction||activeWindow!=expected.window||!ready(visit)||!activity.equals(host)
+                ||!store.popupEnabled()||!store.swipeAdsEnabled()||!defaultPopupAllowed()
+                ||!rulePacks.state().popupRules.swipeAllowed(foreground)){
+            swipeWatch.clear();schedule();return;
+        }
+        AccessibilityNodeInfo root=service.getRootInActiveWindow();
+        if(!matchesWindow(root,foreground,expected.window)){schedule();return;}
+        List<AccessibilityNodeInfo> nodes=UiDriver.walkComplete(root);
+        Rect screen=screen(root);
+        SwipeAd.Frame current=SwipeAd.inspect(root,nodes,screen,expected.seconds==SwipeAd.ABSENT);
+        if(!expected.sameExit(current)||(painted==null?!swipeWatch.update(current,SystemClock.elapsedRealtime()):
+                !recognition.swipeAllowed(foreground)||!painted.equals(SwipeAd.captionBox(current,nodes)))){
+            finishPopupVerification();return;
+        }
+        GestureDescription gesture=null;
+        if(current.action==0){
+            if(recognition.mode(foreground)==RecognitionSettings.Mode.CAREFUL
+                    ||(gesture=swipeGesture(root,current,nodes))==null){schedule();return;}
+        }
+        swipeWatch.clear();
+        resetPainted();
+        lastAdvanced=current;
+        String pkg=foreground;
+        long now=SystemClock.elapsedRealtime();
+        nextPopupClick=now+POPUP_COOLDOWN_MS;
+        sessions.attempt(visit,now);
+        popupVerifying=true;
+        // A successful dispatch is not evidence of a page change. In particular
+        // never follow a slow native response with a second swipe.
+        Runnable confirm=()->main.postDelayed(()->verifySwipe(visit,input,host,pkg,current,0),300);
+        Runnable failed=()->{
+            if(visit!=foregroundVisit||closed)return;
+            sessions.finish(visit,SystemClock.elapsedRealtime(),false,AdSessions.Metric.ACTION_FAILED);
+            recordPopup(pkg,false);finishPopupVerification();
+        };
+        if(current.action!=0){
+            if(!current.pager.performAction(current.action)){failed.run();return;}
+            confirm.run();
+        }else if(!sendGesture(gesture,confirm,failed)){failed.run();return;}
+        sessions.accepted(visit);
+    }
+    private GestureDescription swipeGesture(AccessibilityNodeInfo root,SwipeAd.Frame ad,List<AccessibilityNodeInfo> nodes){
+        AccessibilityWindowInfo window=root.getWindow();
+        if(window==null||window.getType()!=AccessibilityWindowInfo.TYPE_APPLICATION||!window.isActive()
+                ||!window.isFocused()||window.getId()!=ad.window||displayId(root)!=Display.DEFAULT_DISPLAY)return null;
+        List<AccessibilityWindowInfo> windows=service.getWindows();
+        List<Rect> overlays=new ArrayList<>();
+        boolean listed=false;
+        if(windows==null)return null;
+        for(AccessibilityWindowInfo other:windows){
+            if(other.getId()==ad.window){listed=true;continue;}
+            if(other.getLayer()<window.getLayer())continue;
+            Rect bounds=new Rect();other.getBoundsInScreen(bounds);
+            overlays.add(bounds);
+        }
+        if(!listed)return null;
+        Rect lane=SwipeAd.lane(ad,nodes,overlays);
+        if(lane==null)return null;
+        int x=lane.centerX(),start=lane.bottom,end=lane.top;
+        if(!containsPoint(window,x,start)||!containsPoint(window,x,end))return null;
+        Path path=new Path();path.moveTo(x,start);path.lineTo(x,end);
+        return new GestureDescription.Builder().addStroke(new GestureDescription.StrokeDescription(path,0,215)).build();
+    }
+    private void verifySwipe(long visit,long input,String host,String pkg,SwipeAd.Frame original,int probe){
+        if(visit!=foregroundVisit||closed)return;
+        boolean eligible=userInteraction==input&&host.equals(activity)&&activeWindow==original.window
+                &&verificationAllowed(pkg,false)&&store.swipeAdsEnabled();
+        AccessibilityNodeInfo root=eligible&&pendingWindow==null?service.getRootInActiveWindow():null;
+        boolean confirmed=false;
+        if(matchesWindow(root,pkg,original.window)&&PlayerAd.bounds(root).equals(original.area)){
+            List<AccessibilityNodeInfo> nodes=UiDriver.walkComplete(root);
+            SwipeAd.Frame next=SwipeAd.inspect(root,nodes,screen(root));
+            boolean another=next!=null&&!next.sameCard(original)&&next.seconds>0&&!next.offer.equals(original.offer);
+            confirmed=another||SwipeAd.playback(root,nodes);
+            if(confirmed)lastAdvanced=null;
+        }
+        if(!confirmed&&eligible&&probe<3){
+            main.postDelayed(()->verifySwipe(visit,input,host,pkg,original,probe+1),probe==0?340:540);
+            return;
+        }
+        sessions.finish(visit,SystemClock.elapsedRealtime(),confirmed,null);
+        recordPopup(pkg,confirmed,true);finishPopupVerification();
+    }
     private void pageDown(AccessibilityNodeInfo root,AccessibilityNodeInfo pager){
         long visit=foregroundVisit,interaction=userInteraction;
         String pkg=foreground;
         ConfirmationWindow origin=new ConfirmationWindow(root,activityWindow,activity);
         lastPageDownVisit=visit;
+        lastPager=pager;
         sessions.attempt(visit,SystemClock.elapsedRealtime());
         nextPopupClick=SystemClock.elapsedRealtime()+POPUP_COOLDOWN_MS;
         if(!pager.performAction(ShortDramaAd.PAGE_DOWN)){
@@ -1287,7 +1501,7 @@ final class SplashSkipper {
                                 AccessibilityNodeInfo pager,int probe){
         if(closed)return;
         boolean sameVisit=visit==foregroundVisit&&pkg.equals(foreground);
-        boolean eligible=sameVisit&&input==userInteraction&&!screenLocked()&&store.popupEnabled()
+        boolean eligible=sameVisit&&input==userInteraction&&!screenLocked()&&store.popupEnabled()&&store.swipeAdsEnabled()
                 &&!store.skipExcluded(CustomSkipRule.POPUP).contains(pkg)&&!excluded(pkg)
                 &&activityWindow==origin.id&&activeWindow==origin.id&&activity.equals(origin.hostActivity);
         AccessibilityNodeInfo root=eligible&&pendingWindow==null?service.getRootInActiveWindow():null;
@@ -1298,11 +1512,11 @@ final class SplashSkipper {
             return;
         }
         if(sameVisit){
-            if(resumed)lastPageDownVisit=-1;
+            if(resumed){lastPageDownVisit=-1;lastPager=null;}
             sessions.finish(visit,SystemClock.elapsedRealtime(),resumed,null);
             finishPopupVerification();
         }
-        recordPopup(pkg,resumed);
+        recordPopup(pkg,resumed,true);
     }
     private void finishGenericPopup(long visit,long interaction,int window,String host,PopupMatch expected){
         if(visit!=foregroundVisit)return;
@@ -1632,12 +1846,15 @@ final class SplashSkipper {
         recordPopup(pkg,confirmed);
     }
     private void recordPopup(String pkg,boolean confirmed){
+        recordPopup(pkg,confirmed,false);
+    }
+    private void recordPopup(String pkg,boolean confirmed,boolean swipe){
         if(confirmed){latestConfirmedAt=SystemClock.elapsedRealtime();latestConfirmedKind="使用中广告";}
         recentOutcome.observe(pkg,false,confirmed?"上次已确认广告关闭。":"上次尝试退出，但没有确认广告已关闭。");
         try{store.recordPopup(pkg,confirmed);}catch(RuntimeException ignored){/* History failure never retries a screen click. */}
         missedCapture.note(pkg,MissedAdCapture.Mode.POPUP,
                 confirmed?SkipDiagnostics.Phase.CONFIRMED:SkipDiagnostics.Phase.UNCONFIRMED);
-        if(confirmed)showFeedback(pkg,"净屏 · 弹窗已关闭");
+        if(confirmed)showFeedback(pkg,swipe?"净屏 · 已上滑跳过广告":"净屏 · 弹窗已关闭");
     }
     private void verifySplash(String pkg,long visit,long interaction,SkipDiagnostics.Attempt attempt,
                               AccessibilityNodeInfo target,ConfirmationWindow origin,boolean retried){
@@ -1863,7 +2080,8 @@ final class SplashSkipper {
             AccessibilityNodeInfo overlayTarget=!known&&useGeneric&&!onboarding?AdSurface.overlaidExit(root,node,screen):null;
             boolean musicCard=useGeneric&&AdSurface.musicSplash(root,activity,node,screen);
             boolean hasLayer=overlayTarget!=null||musicCard||(!known&&!explicit&&(AdSurface.launchControl(root,node,screen)
-                    ||AdSurface.coverWithCountdown(root,node,screen)));
+                    ||AdSurface.coverWithCountdown(root,node,screen)||AdSurface.posterSkip(root,node,screen)
+                    ||AdSurface.singleTimedCover(root,activity,node,screen)));
             if(!known&&!explicit&&!ad&&!hasLayer&&!LiveRoomAd.launchExit(pkg,activity,root,node,screen)){missingAd=true;continue;}
             if(!node.isEnabled()||node.isCheckable()||!safeActionLabel(text)||!safeActionLabel(desc)){unsafe=true;continue;}
             boolean paired=useGeneric && !known && !onboarding && !WECHAT_PACKAGE.equals(pkg) && ad && (skipLabel(text)||skipLabel(desc))

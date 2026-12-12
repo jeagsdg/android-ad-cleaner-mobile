@@ -67,7 +67,11 @@ public class ExitNetworkTest {
         s.allowDrawn(pkg,true);assertFalse(s.drawnAllowed(pkg));
         byte[] bytes=model(ExitNetwork.PATH);
         s.install(bytes);assertTrue(s.allowed(pkg));assertFalse(s.drawnAllowed(pkg));
-        s.allowDrawn(pkg,true);assertTrue(s.drawnAllowed(pkg));
+        s.allowDrawn(pkg,true);assertTrue(s.drawnAllowed(pkg));assertFalse(s.swipeAllowed(pkg));
+        s.allowSwipe(pkg,true);assertTrue(s.swipeAllowed(pkg));
+        s.approve(pkg,false);s.approve(pkg,true);
+        assertFalse(s.swipeAllowed(pkg));assertFalse(s.drawnAllowed(pkg));
+        s.allowDrawn(pkg,true);
         s.override(pkg,RecognitionSettings.Mode.CAREFUL);assertFalse(s.allowed(pkg));assertFalse(s.drawnAllowed(pkg));
         s.override(pkg,null);assertTrue(s.drawnAllowed(pkg));
         bytes[bytes.length-32]^=42;

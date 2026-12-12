@@ -19,6 +19,7 @@ final class RecognitionSettings {
     private static final String PREF="ad-recognition";
     private static final String APPROVED="visual-apps";
     private static final String DRAWN="visual-drawn:";
+    private static final String SWIPE="visual-swipe:";
     private static volatile ExitReader loaded;
     private static volatile String loadedPath;
     private final Context context;
@@ -57,6 +58,12 @@ final class RecognitionSettings {
     void allowDrawn(String pkg,boolean requested){
         prefs.edit().putBoolean(DRAWN+pkg,requested&&allowed(pkg)&&neural()).apply();
     }
+    boolean swipeAllowed(String pkg){
+        return prefs.getBoolean(SWIPE+pkg,false)&&allowed(pkg)&&neural();
+    }
+    void allowSwipe(String pkg,boolean enabled){
+        prefs.edit().putBoolean(SWIPE+pkg,enabled&&allowed(pkg)&&neural()).apply();
+    }
     private long installation(String pkg){
         try{return context.getPackageManager().getPackageInfo(pkg,0).firstInstallTime;}
         catch(android.content.pm.PackageManager.NameNotFoundException|SecurityException e){return -1L;}
@@ -71,10 +78,10 @@ final class RecognitionSettings {
         long stamp=installation(pkg);
         SharedPreferences.Editor update=prefs.edit();
         if(allow&&stamp>0&&!CustomSkipRule.protectedPackage(pkg)){
-            if(!apps.contains(pkg))update.remove(DRAWN+pkg);
+            if(!apps.contains(pkg))update.remove(DRAWN+pkg).remove(SWIPE+pkg);
             apps.add(pkg);update.putLong("install:"+pkg,stamp);
         }else{
-            apps.remove(pkg);update.remove("install:"+pkg).remove(DRAWN+pkg);
+            apps.remove(pkg);update.remove("install:"+pkg).remove(DRAWN+pkg).remove(SWIPE+pkg);
         }
         update.putStringSet(APPROVED,apps).apply();
     }
@@ -119,7 +126,7 @@ final class RecognitionSettings {
             }
             if(!upgraded){
                 SharedPreferences.Editor edit=prefs.edit();
-                for(String key:prefs.getAll().keySet())if(key.startsWith(DRAWN))edit.remove(key);
+                for(String key:prefs.getAll().keySet())if(key.startsWith(DRAWN)||key.startsWith(SWIPE))edit.remove(key);
                 edit.apply();
             }
             file(!upgraded).delete();
@@ -142,7 +149,7 @@ final class RecognitionSettings {
         synchronized(RecognitionSettings.class){
             file(true).delete();file(false).delete();loaded=null;loadedPath=null;
             SharedPreferences.Editor edit=prefs.edit().putString("mode",Mode.BALANCED.name()).remove(APPROVED);
-            for(String key:prefs.getAll().keySet())if(key.startsWith("install:")||key.startsWith(DRAWN))edit.remove(key);
+            for(String key:prefs.getAll().keySet())if(key.startsWith("install:")||key.startsWith(DRAWN)||key.startsWith(SWIPE))edit.remove(key);
             edit.apply();
         }
     }

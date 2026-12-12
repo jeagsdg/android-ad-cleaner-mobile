@@ -79,9 +79,9 @@ final class RuleDirectoryPage {
 
     void render() {
         active = new WeakReference<>(this);
-        RulePacks packs = RulePacks.get(screen);
-        RulePacks.State state = packs.state();
-        RulePacks.Coverage coverage = state.coverage.get(packageScope);
+        RulePacks packs = RulePacks.cached(screen);
+        RulePacks.State state = packs==null?null:packs.state();
+        RulePacks.Coverage coverage = state==null?null:state.coverage.get(packageScope);
         screen.header("", "精选规则", packageScope.isEmpty() ? "按应用、页面或广告样式查找。"
                 : coverage == null ? packageScope : coverage.name);
         LinearLayout fast=new LinearLayout(screen);
@@ -93,6 +93,19 @@ final class RuleDirectoryPage {
         manage.setPadding(screen.dp(18),screen.dp(3),screen.dp(18),screen.dp(3));
         screen.linkAction(manage,"管理自定义规则",screen::openCustomRules);
         screen.linkAction(manage,"我的订阅 · 导入与更新",()->screen.showPage(MainActivity.COMMUNITY_RULES));
+        if(state==null){
+            screen.paragraph(manage,"正在载入内置规则…");
+            Context app=screen.getApplicationContext();
+            LinearLayout current=screen.body;
+            WORKER.execute(()->{
+                RulePacks.get(app);
+                MAIN.post(()->{
+                    if(!screen.isFinishing()&&!screen.isDestroyed()&&screen.body==current
+                            &&screen.tab==MainActivity.RULE_DIRECTORY)screen.render();
+                });
+            });
+            return;
+        }
         showPack(state);
         LinearLayout controls = screen.card(screen.body);
         screen.body.setFocusableInTouchMode(true);

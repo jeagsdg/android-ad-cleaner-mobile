@@ -105,6 +105,12 @@ final class PopupAdRules {
     boolean hasRules(String pkg, String activity) {
         return hasRules(pkg, activity, 0);
     }
+    boolean swipeAllowed(String pkg) {
+        // The new recognizer must not bring a disabled Hongguo playback rule back.
+        if(!"com.phoenix.read".equals(pkg))return true;
+        for(Rule rule:byPackage.getOrDefault(pkg,Collections.emptyList()))if(rule.pageDown())return true;
+        return false;
+    }
     boolean hasExplicitScope(String pkg,String page) {
         if(page.isEmpty()||protectedActivity(page))return false;
         for(Rule rule:byPackage.getOrDefault(pkg,Collections.emptyList())){
@@ -245,6 +251,7 @@ final class PopupAdRules {
             if (!node.isVisibleToUser()) continue;
             if (SplashSkipper.unsafeWindowNode(node, false)) return false;
             String text = label(node.getText()), desc = label(node.getContentDescription());
+            if("com.qinlin.edoor".equals(hit.rule.pkg)&&NativeAdUnit.separateDoorShortcut(node,hit.target,text,desc))continue;
             if ((CustomSkipRule.sensitiveText(text)||CustomSkipRule.sensitiveText(desc))
                     &&hit.rule.entry.optInt("groupKey")==360&&hit.rule.entry.optBoolean("exactActivity")
                     &&NativeAdUnit.informational(node,hit.target,text,desc))continue;

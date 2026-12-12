@@ -165,8 +165,8 @@ final class RulePacks {
 
     private static final int FILE_FORMAT = 0x43525031; // CRP1
     private static final int MAX_DISABLED = 4096;
-    private static Context appContext;
-    private static RulePacks instance;
+    private static volatile Context appContext;
+    private static volatile RulePacks instance;
     private final RulePack bundled;
     private final AtomicFile storage;
     private final Feed feed;
@@ -177,6 +177,11 @@ final class RulePacks {
     private boolean refreshing;
     private volatile Preview pending;
     private long rollbackGeneration;
+
+    /** Never take the loader monitor on the main thread while a pack is being decoded. */
+    static RulePacks cached(Context context) {
+        return appContext==context.getApplicationContext()?instance:null;
+    }
 
     static synchronized RulePacks get(Context context) {
         Context app = context.getApplicationContext();

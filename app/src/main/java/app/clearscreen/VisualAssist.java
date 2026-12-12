@@ -27,6 +27,8 @@ final class VisualAssist {
     private final CleanerService service;
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private final boolean lowRam;
+    private SwipeCaption captions;
+    private long nextSwipeFrame;
     private long nextAt,visit=-1;
     private volatile int generation;
     private boolean pending;
@@ -49,6 +51,8 @@ final class VisualAssist {
         final Rect windowFrame=new Rect();
         ExitLocator.Read caption;
         boolean verifiedDrawn;
+        boolean swipe;
+        int instruction;
         Candidate(AccessibilityNodeInfo root,AccessibilityNodeInfo control,Rect crop,boolean icon){
             this(root,control,crop,icon,null);
         }
@@ -154,6 +158,50 @@ final class VisualAssist {
     boolean stillActive(AccessibilityNodeInfo root,Candidate candidate,Rect display){
         return Build.VERSION.SDK_INT>=30&&activeSurface(root,candidate,display);
     }
+    void readSwipe(AccessibilityNodeInfo root,Rect display,Rect region,Consumer<Integer> result){
+        long now=SystemClock.elapsedRealtime();
+        if(Build.VERSION.SDK_INT<30||pending||now<nextSwipeFrame||!settings.swipeAllowed(String.valueOf(root.getPackageName())))return;
+        Candidate c=new Candidate(root,null,new Rect(region),false);
+        if(!activeSurface(root,c,display))return;
+        c.swipe=true;
+        int ticket=++generation;
+        pending=true;
+        nextSwipeFrame=now+480;
+        main.postDelayed(()->{if(ticket==generation&&pending)cancel();},MAX_AGE);
+        try{capture(c,display,ticket,now,null,read->result.accept(read.instruction));}
+        catch(IllegalStateException|SecurityException unavailable){cancel();}
+    }
+    private static SwipeCaption.Ink drawPhrase(String text){
+        android.graphics.Paint paint=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG|android.graphics.Paint.SUBPIXEL_TEXT_FLAG);
+        paint.setTextSize(44);paint.setColor(android.graphics.Color.WHITE);
+        int w=(int)Math.ceil(paint.measureText(text))+16,h=72;
+        Bitmap sheet=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);
+        int[] pixels=new int[w*h];
+        try{
+            new android.graphics.Canvas(sheet).drawText(text,8,52,paint);
+            sheet.getPixels(pixels,0,w,0,0,w,h);
+            for(int i=0;i<pixels.length;i++)pixels[i]=(pixels[i]>>>24)>110?-1:0;
+            return new SwipeCaption.Ink(pixels,w,h);
+        }finally{sheet.recycle();}
+    }
+    @TargetApi(30)
+    private int recognizeSwipe(Bitmap image,Candidate c,int offsetY){
+        Rect r=new Rect(c.area);r.offset(0,-offsetY);
+        if(!settings.swipeAllowed(c.pkg)||r.left<0||r.top<0||r.right>image.getWidth()||r.bottom>image.getHeight()
+                ||r.isEmpty()||r.width()>1800||r.height()>500)return 0;
+        Bitmap hardware=Bitmap.createBitmap(image,r.left,r.top,r.width(),r.height());
+        Bitmap crop=hardware.copy(Bitmap.Config.ARGB_8888,false);
+        try{
+            if(crop==null)return 0;
+            if(captions==null)captions=new SwipeCaption(VisualAssist::drawPhrase);
+            int[] pixels=new int[r.width()*r.height()];
+            crop.getPixels(pixels,0,r.width(),0,0,r.width(),r.height());
+            return captions.read(pixels,r.width(),r.height());
+        }finally{
+            if(crop!=null)crop.recycle();
+            if(hardware!=image)hardware.recycle();
+        }
+    }
     static boolean usableFrame(Rect display,Rect visible,Rect target){
         // An edge-to-edge activity can still be inset by a status/navigation bar.
         // Split, floating, off-display and partially covered buttons are excluded.
@@ -195,7 +243,11 @@ final class VisualAssist {
                     if(cropped&&(Build.VERSION.SDK_INT<34||buffer.getHeight()!=c.windowFrame.height()))return;
                     Bitmap image=Bitmap.wrapHardwareBuffer(buffer,shot.getColorSpace());
                     if(image==null)return;
-                    try{match=recognize(image,c,screen.width(),settings.reader(),cropped?c.windowFrame.top:0);}
+                    try{
+                        int offset=cropped?c.windowFrame.top:0;
+                        if(c.swipe){c.instruction=recognizeSwipe(image,c,offset);match=true;}
+                        else match=recognize(image,c,screen.width(),settings.reader(),offset);
+                    }
                     finally{image.recycle();}
                 }catch(IOException|RuntimeException invalid){match=false;}
                 boolean success=match;
@@ -204,6 +256,7 @@ final class VisualAssist {
                     if(!success||SystemClock.elapsedRealtime()-began>=MAX_AGE||!settings.allowed(c.pkg)){
                         pending=false;return;
                     }
+                    if(c.swipe&&!settings.swipeAllowed(c.pkg)){pending=false;return;}
                     if(c.control==null&&c.adLayer!=null&&c.caption!=null&&settings.drawnAllowed(c.pkg)){
                         if(first==null){
                             ExitLocator.Read read=c.caption;
@@ -228,7 +281,8 @@ final class VisualAssist {
         // Keep OS callbacks on the main executor; refuse work after service destruction.
         AccessibilityService.TakeScreenshotCallback dispatch=new AccessibilityService.TakeScreenshotCallback(){
             @Override public void onSuccess(AccessibilityService.ScreenshotResult shot){
-                if(ticket!=generation||worker.isShutdown()||!activeSurface(service.getRootInActiveWindow(),c,screen)){
+                if(ticket!=generation||worker.isShutdown()||c.swipe&&!settings.swipeAllowed(c.pkg)
+                        ||!activeSurface(service.getRootInActiveWindow(),c,screen)){
                     shot.getHardwareBuffer().close();return;
                 }
                 worker.execute(()->callback.onSuccess(shot));

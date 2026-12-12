@@ -44,7 +44,18 @@ public final class CleanerService extends AccessibilityService {
         boolean newlyConnected=get()!=this;
         reference=new java.lang.ref.WeakReference<>(this);
         if(skipper!=null)skipper.close();
-        skipper=new SplashSkipper(this);
+        // Binding and launching the upgrade screen share the main looper.
+        // Parse the catalog on the service worker, never in the bind callback.
+        RulePacks loaded=RulePacks.cached(this);
+        SplashSkipper current=new SplashSkipper(this,loaded);
+        skipper=current;
+        if(loaded==null){
+            Context app=getApplicationContext();
+            worker.execute(()->{
+                RulePacks packs=RulePacks.get(app);
+                main.post(()->{if(skipper==current)current.catalogReady(packs);});
+            });
+        }
         if(newlyConnected)AccessibilityReliability.record(this,AccessibilityReliability.Kind.CONNECTED);
         SkipKeepAliveService.onAccessibilityConnected(this);
         ScreenWidget.refresh(this);

@@ -25,6 +25,34 @@ public class NativeAdUnitTest {
     private static AccessibilityNodeInfo find(AccessibilityNodeInfo root){
         return NativeAdUnit.find(root,UiDriver.walkComplete(root),SCREEN);
     }
+    @Test public void posterNeedsOneNamedImageAndADetachedCloseBelowIt(){
+        AccessibilityNodeInfo root=button(null,"","",false,SCREEN);
+        Rect dialog=new Rect(84,520,997,1880);
+        AccessibilityNodeInfo panel=button(root,"dialog","",false,dialog);
+        AccessibilityNodeInfo art=button(panel,"iv_adv","",true,new Rect(84,520,997,1720));
+        art.setClassName("android.widget.ImageView");
+        AccessibilityNodeInfo exit=button(panel,"iv_close","",true,new Rect(493,1770,587,1864));
+        assertEquals(exit,find(root));
+        art.setViewIdResourceName("example.video:id/album");
+        assertNull(find(root));
+        art.setViewIdResourceName("example.video:id/iv_adv");
+        exit.setBoundsInScreen(new Rect(493,1630,587,1724));assertNull(find(root));
+        exit.setBoundsInScreen(new Rect(493,1770,587,1864));assertEquals(exit,find(root));
+        button(panel,"terms","同意并继续",true,new Rect(120,1530,670,1588));assertNull(find(root));
+    }
+    @Test public void imageAndSplitTimerBelongToOneLaunchPanel(){
+        AccessibilityNodeInfo root=button(null,"","",false,SCREEN);
+        AccessibilityNodeInfo art=button(root,"iv_splash_ad","",true,SCREEN);
+        art.setClassName("android.widget.ImageView");
+        AccessibilityNodeInfo exit=button(root,"ll_down_time_layout","",true,TimedAdTest.EXIT);
+        button(exit,"","跳过",false,new Rect(826,100,956,160));
+        AccessibilityNodeInfo count=button(exit,"tv_time_count","3",false,new Rect(960,100,998,160));
+        assertEquals(exit,SplashSkipper.match(root));
+        art.setViewIdResourceName("example.video:id/photo");assertNull(SplashSkipper.match(root));
+        art.setViewIdResourceName("example.video:id/iv_splash_ad");
+        count.setText("领取");assertNull(SplashSkipper.match(root));
+        count.setText("3");art.setVisibleToUser(false);assertNull(SplashSkipper.match(root));
+    }
     @Test public void sdkProofIsLocalToTheCreativeAndRequiresOneAvailableExit(){
         AccessibilityNodeInfo root=button(null,"main","",false,SCREEN);
         AccessibilityNodeInfo host=button(root,"anythink_myoffer_banner_root","",false,PANEL);

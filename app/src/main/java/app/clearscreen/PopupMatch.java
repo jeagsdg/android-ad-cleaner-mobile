@@ -128,7 +128,7 @@ final class PopupMatch {
         if(generic!=null)return generic;
         String host=String.valueOf(root.getPackageName());
         if(CustomSkipRule.protectedPackage(host)||PopupAdRules.protectedActivity(activity))return null;
-        AccessibilityNodeInfo unit=NativeAdUnit.find(root,nodes,screen);
+        AccessibilityNodeInfo unit=NativeAdUnit.find(root,nodes,screen,activity);
         if(unit==null)unit=MediaPromotion.find(root,nodes,screen);
         return unit==null?null:new PopupMatch(new CustomSkipRule(host,"",CustomSkipRule.POPUP,"","关闭广告","广告组件"),unit);
     }
