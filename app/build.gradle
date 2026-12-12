@@ -16,10 +16,11 @@ def generateAppCoverage = tasks.register('generateAppCoverage') {
             rules.each { rule ->
                 String pkg = rule['package']
                 def entry = packages.computeIfAbsent(pkg) {
-                    [package: pkg, name: '', splash: 0, popup: 0]
+                    [package: pkg, name: '', splash: 0, popup: 0, sdk: 0]
                 }
                 if (!entry.name && rule.name) entry.name = rule.name
                 entry[catalog[1]] = entry[catalog[1]] + 1
+                if (rule.evidence == 'sdk-profile') entry.sdk = entry.sdk + 1
             }
         }
         def output = coverageOutput.get().file('app-ad-coverage.json').asFile
@@ -34,8 +35,8 @@ android {
         applicationId 'app.clearscreen'
         minSdk 24
         targetSdk 35
-        versionCode 32
-        versionName '3.5.0'
+        versionCode 37
+        versionName '4.0.0'
         testInstrumentationRunner 'app.clearscreen.DeviceChecks'
         resValue 'bool', 'network_filter_available', offlineOnly ? 'false' : 'true'
     }
@@ -43,6 +44,7 @@ android {
         main.java.srcDir(offlineOnly ? 'src/offline/java' : 'src/network/java')
         main.assets.srcDir(coverageOutput)
         if (!offlineOnly) {
+            main.res.srcDir 'src/network/res'
             test.java.srcDir 'src/networkTest/java'
             debug.manifest.srcFile 'src/network/AndroidManifest.xml'
             release.manifest.srcFile 'src/network/AndroidManifest.xml'
@@ -63,6 +65,11 @@ android {
 tasks.named('preBuild').configure { dependsOn(generateAppCoverage) }
 dependencies { testImplementation 'junit:junit:4.13.2'; testImplementation 'org.robolectric:robolectric:4.12.2' }
 tasks.withType(Test).configureEach {
+    // Robolectric retains Android SDK class loaders for each tested API level.
+    // Recycle the test process between small groups, including in CI.
+    maxParallelForks = 1
+    forkEvery = 8
+    maxHeapSize = '768m'
     systemProperty 'clearscreen.artifacts', rootProject.file('artifacts').absolutePath
     systemProperty 'file.encoding', 'UTF-8'
     systemProperty 'robolectric.dependency.repo.url', 'https://maven.aliyun.com/repository/public'

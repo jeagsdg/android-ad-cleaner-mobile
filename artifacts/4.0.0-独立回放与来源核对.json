@@ -1,0 +1,503 @@
+{
+ "versionName": "4.0.0",
+ "versionCode": 37,
+ "date": "2026-12-12",
+ "method": "400c 在 Robolectric API 28 按 1500 毫秒完成四组只读回放。400e 核对 42 个匹配类、合并 assets 和来源记录的字节指纹，未重跑四组。固定组与扩展组沿用 3.5 原预期，251 条专属控件另验，独立结构观察不计成功率。各组有重叠，不合计。",
+ "catalog": {
+  "catalogPackages": 1950,
+  "directPackages": 500,
+  "directRules": 724,
+  "sdkCandidates": 1450,
+  "sdkDistinctRecords": 1450,
+  "sdkDistinctHashes": 1450,
+  "sdkOverlappingDirect": [],
+  "exactTemplateVariants": 1,
+  "reviewedRows": 251,
+  "reviewedUniqueTargets": 251,
+  "reviewedPackages": 194,
+  "sdkControl": {
+   "snapshot": "17058992",
+   "package": "camera.timestamp.mark.watermark",
+   "activity": "com.google.android.gms.ads.AdActivity",
+   "sha256": "bdf69efde66a319e6dbc7875ec6290cae4dbd86f19e42eb04fda2ee1c548f5bc",
+   "controls": [
+    45
+   ]
+  }
+ },
+ "sdkEvidence": {
+  "source": "https://zenodo.org/records/20315589",
+  "license": "mit-license",
+  "md5": "68b799c9de11870a0e690bf8d760ae75",
+  "notes": "每个候选均有对应历史版本的 AdMob 报告。全部使用同一控件模板。某一版本存在 SDK 依赖，不代表当前版本的广告可关闭。",
+  "controlExample": "17058992"
+ },
+ "baseline350": {
+  "fixed": {
+   "total": 958,
+   "checks": {
+    "positiveCount": 215,
+    "positivePassed350": 193,
+    "positivePassedNow": 213,
+    "negativeCount": 58,
+    "negativePassed350": 58,
+    "negativePassedNow": 58
+   },
+   "positiveAppsPassed": 169,
+   "changes": 34,
+   "gained": 25,
+   "unlabeledChanges": 10,
+   "lost": 0,
+   "unexpectedOrLost": [],
+   "sha256": "aac981e383411f41177fb55e0c02ebf182542e9346d71c854200b4c3e528371b",
+   "baselineSha256": "085772d071a42eca890981948a999b114624358605c64cec564d6311ec816372",
+   "uniqueUnlabeledAdditions": [
+    [
+     "13063222",
+     "com.cyl.musiccy.ou",
+     30,
+     false
+    ],
+    [
+     "13378925",
+     "com.lptiyu.tanke",
+     12,
+     false
+    ],
+    [
+     "13702339",
+     "com.maxhom.weibu",
+     211,
+     false
+    ],
+    [
+     "13702345",
+     "com.maxhom.weibu",
+     211,
+     false
+    ],
+    [
+     "13562649",
+     "com.miui.player",
+     265,
+     false
+    ]
+   ],
+   "notSelected": [
+    [
+     "13414401",
+     "cn.yonghui.hyd",
+     [
+      13
+     ]
+    ],
+    [
+     "12707733",
+     "com.qinlin.edoor",
+     [
+      56
+     ]
+    ]
+   ],
+   "channelCounts": {
+    "splash": [
+     224,
+     227,
+     0,
+     0
+    ],
+    "catalog": [
+     252,
+     260,
+     0,
+     0
+    ],
+    "popup": [
+     33,
+     59,
+     0,
+     0
+    ],
+    "menuEntry": [
+     13,
+     13,
+     0,
+     0
+    ],
+    "menuExit": [
+     15,
+     15,
+     0,
+     0
+    ]
+   },
+   "unlabeledAddedTargets": 5
+  },
+  "expanded": {
+   "total": 455,
+   "checks": {
+    "negativeCount": 98,
+    "negativePassed350": 98,
+    "negativePassedNow": 98,
+    "positiveCount": 81,
+    "positivePassed350": 57,
+    "positivePassedNow": 80
+   },
+   "positiveAppsPassed": 73,
+   "changes": 26,
+   "gained": 24,
+   "unlabeledChanges": 1,
+   "lost": 0,
+   "unexpectedOrLost": [],
+   "sha256": "f30b9d8f5d713d1cb12bfc70fef4cdcac290edd0b2dae11704b7b353e7b6d012",
+   "baselineSha256": "7fc6665ca2bb55d7f8e86e1ed77512a3f900fca5ef9dc0a42f4cddb84c709a10",
+   "uniqueUnlabeledAdditions": [
+    [
+     "15320990",
+     "com.baidu.input",
+     141,
+     true
+    ]
+   ],
+   "notSelected": [
+    [
+     "25995791",
+     "com.hungrypanda.waimai",
+     [
+      7
+     ]
+    ]
+   ],
+   "channelCounts": {
+    "splash": [
+     24,
+     28,
+     0,
+     0
+    ],
+    "catalog": [
+     35,
+     47,
+     0,
+     0
+    ],
+    "popup": [
+     2,
+     16,
+     0,
+     0
+    ],
+    "menuEntry": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "menuExit": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "unlabeledAddedTargets": 1
+  }
+ },
+ "scoped": {
+  "groupKey": 360,
+  "reviewed": 251,
+  "packages": 194,
+  "fullAndIsolatedMatch": {
+   "popup": 87,
+   "splash": 164
+  },
+  "targetMatchedInSpecificRule": 251,
+  "redactedTreeInputs": 227,
+  "contentFieldsRedacted": 182,
+  "discrepancies": [],
+  "sha256": "76c6b77829c2528e9de519a7264610233661a860e59bda5c497d3b7a89b9aaea"
+ },
+ "scopedOverlapsWithPriorCaptureSets": 24,
+ "gkdHistoricalLedger": {
+  "priorUniqueTrees": 1408,
+  "mergedUniqueTrees": 1635,
+  "mergedDistinctPackages": 633,
+  "historicallyAssertedTrees": 730,
+  "currentReplayedUniqueTrees": 1634,
+  "currentReplayedPackages": 633,
+  "currentPassingPositivePackages": 413,
+  "scopedOverlapWithLabeledTrees": 22,
+  "scopedOverlapWithOverallSets": 24,
+  "resolvedHistoricalFailures": 43,
+  "directWithTrees": 497,
+  "directWithAnyHistoricalAssertion": 410,
+  "directWithCurrentPositive": 407,
+  "sdkWithTrees": 0,
+  "sdkWithAnyHistoricalAssertion": 0,
+  "sdkWithCurrentPositive": 0,
+  "activeLimitations": 4
+ },
+ "sourceScope": {
+  "snapshots": "https://gkd.li/guide/snapshot",
+  "notice": "仅引用公开快照编号、应用版本及控件编号。不再分发页面正文、截图或原始树。订阅许可不代表第三方原始快照的授权。",
+  "sdkPaper": "https://arxiv.org/abs/2607.02627",
+  "sdkDataset": "https://zenodo.org/records/20315589",
+  "sdkLicense": "MIT",
+  "mobileViews": "https://huggingface.co/datasets/mllmTeam/MobileViews",
+  "mobileViewsLicense": "MIT",
+  "controlsSource": "vendor/gkd-splash-reference/reviewed-360.json",
+  "sdkIndex": "vendor/gkd-splash-reference/sdk-coverage.json",
+  "sdkSourceFields": [
+   "pkg_name",
+   "vercode",
+   "sha256",
+   "sdk_names_json",
+   "sdk_types_json"
+  ],
+  "catalogScope": "500 个应用包有专属规则。另 1450 个包只在历史报告中具有 AdMob 证据，共用同一插屏控件模板。两类清单按包名无交集。"
+ },
+ "mobileViews": {
+  "corpus": "MobileViews",
+  "revision": "c734715eb90a8f3ac0c80973f93ee63950e5a8c8",
+  "license": "MIT",
+  "source": "https://huggingface.co/datasets/mllmTeam/MobileViews",
+  "role": "独立无标签结构观察",
+  "trees": 12435,
+  "packages": 3281,
+  "fieldsRemoved": [
+   "text",
+   "content_description",
+   "signature",
+   "background services",
+   "device metadata"
+  ],
+  "preservedReportedWidth": 2340,
+  "preservedReportedHeight": 1080,
+  "split": {
+   "controls": {
+    "trees": 73,
+    "packages": 8,
+    "googleAdActivityTrees": 0,
+    "googleAdActivityPackages": 0
+   },
+   "reportOnly": {
+    "trees": 136,
+    "packages": 16,
+    "googleAdActivityTrees": 0,
+    "googleAdActivityPackages": 0
+   },
+   "unlisted": {
+    "trees": 12226,
+    "packages": 3257,
+    "googleAdActivityTrees": 69,
+    "googleAdActivityPackages": 33
+   }
+  },
+  "rootOutsideReportedDisplay": 12164,
+  "alsoCheckedTransposed": 12164,
+  "incompleteTraversal": 0,
+  "rootPackageMismatch": 17,
+  "mixedPackageNodes": 17,
+  "protectedActivity": 342,
+  "treesWithSelection": 0,
+  "transposedOnlyTestSelections": 0,
+  "orientationSensitiveRows": [],
+  "selectedTargets": [],
+  "outOfDisplayTargets": 0,
+  "anomalousTargets": [],
+  "sourceIndexSha256": "3cacb88e2d29b27206bf5877674a0e9bc01daabe27a88134e77a6a7442d4d35f",
+  "adapterSha256": "2946c5a0d151d71429871e44cb611a470d3b65f7a498f8fdf2c1b919248a9ee8",
+  "resultSha256": "55594577d7c325862c05244dbd12bcb6ba7108ff1d6de15477221c298fced865",
+  "method": "按原始父子顺序、控件包名、资源标识和源尺寸重建节点，不补写文字。若屏幕容纳不了根框而宽高互换后可容纳，则单列宽高互换的对照结果。未发起实际操作。"
+ },
+ "privacy": "MobileViews 已移除文本、描述及设备字段，仅记录输入结构与目标选择情况，不作为正反例或成功率。专属回放中标明文本删减的样本仅验证保留控件，不能据此证明原始页面的全部保护条件。",
+ "hashes": {
+  "compiledClasses": "fb9d25933e8eff6be4b554721a47db566e9896d7ea53ddecb8ea74d3763f79a6",
+  "sourceInputManifest": "1768cd56ff7c1c8e36e054d0a4a9d127b85c7b12100dc7d891aadb182a782e51",
+  "sdkCandidates": "e132a1be22974ae786eb833af76c54c9a6bc7d2e050be608b1e98a18b9c25b10",
+  "reviewed360": "ae8c19d35320e09065ce7ac209a6112a15cab58ba706592c945452b15980a8ce",
+  "legacyLedger": "d86a8645cbe7a6b3c43e7fc0331893d0a7480897adca3be57cd867392704d2cc",
+  "mergedLedger": "e53897ad2ee9ecf01dd461d16afa59642c535d0d1286720ef65d8127abce4dc9",
+  "coverageMatrix": "649a35893ac4aecac393aa685eddf127e49515a56c1b24bb99080e082dd9da8c",
+  "sdkVerifiedProjection": "66934df0c31e4517181f206030d1fb99c1c7a32be14e1eaadab4b00990f7b4e5",
+  "replayedCompiledClasses": "a96c17df692d78f8ca78eade42bf71af182e6bfacbda4c1016ac4023abe57eea",
+  "replayedSourceInputManifest": "47db156d861e9c09320798bde4a5232501bd548ff515220496677a0e8f9faa66",
+  "replayedSummary": "a7bbd938e660387cefba8068b37e4cd1be6e141171463638be0aab9cde5eb3bd"
+ },
+ "scopeLimit": "仅统计离线控件选择。未做广告实际消失、主动上滑或广告命中率验证。MobileViews 不参与 GKD 分母。专属目录中 3 包仍缺 GKD 页面树。同一树的多个通道可以选择同一节点。",
+ "baseline390": {
+  "version": "3.9.0",
+  "method": "3.9.0 与 400c 的四组回放结果均逐字节相同。400e 仅复核匹配类、合并 assets 与证据，结果文件沿用 400c 实测。",
+  "wholeClassJarChanged": true,
+  "priorClassesSha256": "171dac7afbac4b5bcb3ddee676e9203e4820cdacfbf600cbadea045af897569b",
+  "comparedMatcherClassCount": 42,
+  "differentMatcherClasses": [],
+  "sameSdkEvidence": true,
+  "inputFileHashes": {
+   "splash-rules.json": "49b56298be4e3e909a195c084a700ee447f5be04a59bfe38f70037e5a1321485",
+   "popup-ad-rules.json": "0a9045f58ce069057b04c6a999a5cff2a9bc49b1535e16496b45eb3ac4335fc6",
+   "reviewed-360.json": "ae8c19d35320e09065ce7ac209a6112a15cab58ba706592c945452b15980a8ce",
+   "sdk-coverage.json": "e132a1be22974ae786eb833af76c54c9a6bc7d2e050be608b1e98a18b9c25b10"
+  },
+  "resultFiles": {
+   "fixed": {
+    "rows": 958,
+    "differentRows": 0,
+    "byteIdentical": true,
+    "sha256": "aac981e383411f41177fb55e0c02ebf182542e9346d71c854200b4c3e528371b"
+   },
+   "expanded": {
+    "rows": 455,
+    "differentRows": 0,
+    "byteIdentical": true,
+    "sha256": "f30b9d8f5d713d1cb12bfc70fef4cdcac290edd0b2dae11704b7b353e7b6d012"
+   },
+   "scoped": {
+    "rows": 251,
+    "differentRows": 0,
+    "byteIdentical": true,
+    "sha256": "76c6b77829c2528e9de519a7264610233661a860e59bda5c497d3b7a89b9aaea"
+   },
+   "mobileviews": {
+    "rows": 12435,
+    "differentRows": 0,
+    "byteIdentical": true,
+    "sha256": "55594577d7c325862c05244dbd12bcb6ba7108ff1d6de15477221c298fced865"
+   }
+  },
+  "resultCandidate": "400c"
+ },
+ "recount": {
+  "columns": [
+   "样本组",
+   "正例检查数",
+   "3.5正例通过",
+   "3.9正例通过",
+   "4.0正例通过",
+   "反例检查数",
+   "3.5反例通过",
+   "3.9反例通过",
+   "4.0反例通过"
+  ],
+  "rows": [
+   [
+    "fixed",
+    215,
+    193,
+    213,
+    213,
+    58,
+    58,
+    58,
+    58
+   ],
+   [
+    "expanded",
+    81,
+    57,
+    80,
+    80,
+    98,
+    98,
+    98,
+    98
+   ]
+  ],
+  "note": "按兼容索引 checks[].method 汇总，expected 为空数组表示反例，status 为 pass 表示通过。4.0 的四组实测来自 400c，400e 经字节复核。专属回放单独列出。"
+ },
+ "candidateCheck": {
+  "replayedCandidate": "400c",
+  "verifiedCandidate": "400e",
+  "replayedOnVerifiedCandidate": false,
+  "mode": "400c 四组实测，400e 匹配类、合并资源与证据字节复核",
+  "previousReleaseCandidates": {
+   "400a": "四组实测",
+   "400b": "匹配类字节及证据复核",
+   "400c": "四组实测，作为本次对照",
+   "400d": "匹配类、合并 assets 与证据复核，未重跑四组"
+  },
+  "previousCandidateClassSha256": "145e18590f117166fc1fe4a50f540f229369deba232d77a7cba5325468044bbd",
+  "verifiedClassSha256": "fb9d25933e8eff6be4b554721a47db566e9896d7ea53ddecb8ea74d3763f79a6",
+  "matcherClassCount": 42,
+  "matcherClassPrefix": "app/clearscreen/",
+  "matcherClassNames": [
+   "AdExitEvidence.class",
+   "AdMenuEntry.class",
+   "AdSurface$Exit.class",
+   "AdSurface.class",
+   "BiliAd.class",
+   "CustomSkipRule.class",
+   "LiveRoomAd$Hit.class",
+   "LiveRoomAd.class",
+   "PauseAd.class",
+   "PlayerAd.class",
+   "PopupAdRules$Match.class",
+   "PopupAdRules$Rule.class",
+   "PopupAdRules.class",
+   "PopupMatch.class",
+   "RuleScope$Window.class",
+   "RuleScope.class",
+   "ShortDramaAd.class",
+   "SkipDiagnostics$Attempt.class",
+   "SkipDiagnostics$Observation.class",
+   "SkipDiagnostics$Phase.class",
+   "SkipDiagnostics.class",
+   "SplashRules$Action.class",
+   "SplashRules$Prepared.class",
+   "SplashRules.class",
+   "SplashSkipper$1.class",
+   "SplashSkipper$Budget.class",
+   "SplashSkipper$ClickEcho.class",
+   "SplashSkipper$ConfirmationWindow.class",
+   "SplashSkipper$SplashHit.class",
+   "SplashSkipper$SplashMatch.class",
+   "SplashSkipper.class",
+   "TimedAd$Evidence.class",
+   "TimedAd$ExitTiming.class",
+   "TimedAd$Watch.class",
+   "TimedAd.class",
+   "UiDriver$BeforeToggleClick.class",
+   "UiDriver$ConsentRequired.class",
+   "UiDriver$Foreground.class",
+   "UiDriver$Found.class",
+   "UiDriver$Halt.class",
+   "UiDriver$PageStamp.class",
+   "UiDriver.class"
+  ],
+  "matcherClassFingerprint": "00f3e41f6ceaf93336d11ac30be8269ccb0e0789bda61cd856e18faa4a6f514f",
+  "fingerprintFormat": "按 JAR 内完整路径升序，每行写入完整路径、制表符、class 文件的 SHA-256 小写十六进制值和 LF，再对全部行的 UTF-8 字节计算 SHA-256。",
+  "changedMatcherClasses": 0,
+  "otherClassChanges": 3,
+  "unmodifiedEvidenceInputs": [
+   "popup-ad-rules.json",
+   "reviewed-360.json",
+   "sdk-coverage.json",
+   "splash-rules.json"
+  ],
+  "sdkEvidenceRowsRechecked": 1450,
+  "sdkEvidenceMismatches": 0,
+  "sameFourResultsAs400a": true,
+  "replayClassSha256": "a96c17df692d78f8ca78eade42bf71af182e6bfacbda4c1016ac4023abe57eea",
+  "changedClassFiles": [
+   "MainActivity$3.class",
+   "MainActivity$4.class",
+   "MainActivity.class"
+  ],
+  "mergedAssetsCount": 14,
+  "mergedAssetsSha256": "423038eca4a012125102c2d590c36d393d89721a6965c37a69c74b8e9fc083aa",
+  "mergedAssetsCheck": "按合并 assets 内相对路径升序，每行写入相对路径、制表符、文件 SHA-256 小写十六进制值与 LF，再计算 UTF-8 字节 SHA-256。",
+  "scope": "仅对照指定的只读选择类、合并 assets 及来源证据。完整编译输入有变化，手动选框、服务行为、设备事件时序与组件操作另验。",
+  "changedSinceReplayCandidate": {
+   "candidate": "400c",
+   "classes": [
+    "MainActivity$3.class",
+    "MainActivity$4.class",
+    "MainActivity.class",
+    "RulePicker$MapView.class",
+    "RulePicker.class"
+   ],
+   "count": 5
+  },
+  "comparedPredecessor": "400d"
+ }
+}

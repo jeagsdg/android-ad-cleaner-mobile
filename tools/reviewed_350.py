@@ -6,7 +6,7 @@ from pathlib import Path
 SAMPLES = Path(__file__).resolve().parents[1] / 'vendor/gkd-splash-reference/reviewed-350.json'
 
 
-def reviewed_rules(kind, compile_selector, samples=SAMPLES):
+def reviewed_rules(kind, compile_selector, samples=SAMPLES, group=350):
     rows = []
     for item in json.loads(samples.read_bytes()):
         if item['kind'] != kind:
@@ -22,7 +22,7 @@ def reviewed_rules(kind, compile_selector, samples=SAMPLES):
         if not item['activity'] or not re.fullmatch(r'https://i\.gkd\.li/i/[0-9]+', item['snapshot']):
             raise ValueError(f'Missing public sample or activity in {pkg}')
         row = dict(package=pkg, name=item['name'], group=item['group'],
-                   groupKey=350, ruleIndex=int(item['snapshot'].split('/')[-1]),
+                   groupKey=group, ruleIndex=int(item['snapshot'].split('/')[-1]),
                    activityIds=[item['activity']], exactActivity=True,
                    selector=item['selector'], targetSelector=selector, required=required,
                    requiredSelectors=item['required'], snapshots=[item['snapshot']],

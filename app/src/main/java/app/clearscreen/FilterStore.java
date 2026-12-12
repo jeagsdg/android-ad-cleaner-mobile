@@ -10,7 +10,7 @@ final class FilterStore {
     static final int MAX_RECENT = 30;
     enum Match {
         NONE("未拦截"), BUILTIN("内置规则"), CUSTOM("自定义名单"),
-        BOTH("内置规则和自定义名单"), LEGACY("旧记录，来源未知");
+        BOTH("内置规则和自定义名单"), SOURCE("附加域名列表"), LEGACY("旧记录，来源未知");
         final String title;
         Match(String title) { this.title = title; }
     }
@@ -83,10 +83,14 @@ final class FilterStore {
     }
 
     Match match(String host, DomainRules rules) {
+        return match(host,rules,DomainList.Collection.EMPTY);
+    }
+    Match match(String host, DomainRules rules,DomainList.Collection extra) {
         if (allowsHost(host) || !DomainRules.canBlockHost(host)) return Match.NONE;
         boolean builtin = rules.contains(host);
         if (customHost(host)) return builtin ? Match.BOTH : Match.CUSTOM;
-        return builtin ? Match.BUILTIN : Match.NONE;
+        if(builtin)return Match.BUILTIN;
+        return extra.source(host).isEmpty()?Match.NONE:Match.SOURCE;
     }
 
     boolean restoreHost(String host) {

@@ -126,7 +126,10 @@ final class PopupAdRules {
     }
 
     static boolean protectedActivity(String activity) {
-        return activity != null && PROTECTED_ACTIVITY.matcher(activity).find();
+        // This is a dedicated full-screen SDK host, not the adjacent account
+        // form in the same Java package. The matcher still requires a native exit.
+        return activity != null && !"com.wwwscn.yuexingbao.ui.login.CSJSplashActivity".equals(activity)
+                && PROTECTED_ACTIVITY.matcher(activity).find();
     }
 
     Match find(AccessibilityNodeInfo root, String activity, Rect screen) {
@@ -160,6 +163,11 @@ final class PopupAdRules {
                 if (!requirementsPresent) break;
                 AccessibilityNodeInfo anchor = rule.pageDown() ? node : target;
                 if (hit == null) {
+                    hit = new Match(rule, target, anchor);
+                } else if (hit.target.equals(target)&&hit.anchor.equals(anchor)
+                        &&rule.entry.optInt("groupKey")==360&&rule.entry.optBoolean("exactActivity")) {
+                    // A checked panel in the exact activity is more specific
+                    // than an older unscoped selector for the very same control.
                     hit = new Match(rule, target, anchor);
                 } else if (!hit.target.equals(target) || !hit.anchor.equals(anchor)) {
                     if (hit.rule == rule || hit.rule.pageDown() || rule.pageDown()
@@ -237,6 +245,9 @@ final class PopupAdRules {
             if (!node.isVisibleToUser()) continue;
             if (SplashSkipper.unsafeWindowNode(node, false)) return false;
             String text = label(node.getText()), desc = label(node.getContentDescription());
+            if ((CustomSkipRule.sensitiveText(text)||CustomSkipRule.sensitiveText(desc))
+                    &&hit.rule.entry.optInt("groupKey")==360&&hit.rule.entry.optBoolean("exactActivity")
+                    &&NativeAdUnit.informational(node,hit.target,text,desc))continue;
             if (CustomSkipRule.sensitiveText(text) && !LiveRoomAd.passiveChatNotice(node,hit.target)
                     && !separateAdDisclosure(node,text,hit.target)) return false;
             if (CustomSkipRule.sensitiveText(desc) && !isWeiboNewsDescription(node, desc, hit)) return false;

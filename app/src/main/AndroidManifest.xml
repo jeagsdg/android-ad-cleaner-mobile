@@ -49,8 +49,14 @@
         <package android:name="com.vivo.hiboard"/>
         <package android:name="com.xiaomi.market"/>
     </queries>
-    <application android:theme="@style/AppTheme" android:label="净屏" android:icon="@drawable/ic_app" android:allowBackup="false" android:fullBackupContent="false" android:dataExtractionRules="@xml/data_extraction_rules" android:supportsRtl="true">
+    <application android:theme="@style/AppTheme" android:label="净屏" android:icon="@mipmap/launcher" android:roundIcon="@mipmap/launcher" android:allowBackup="false" android:fullBackupContent="false" android:dataExtractionRules="@xml/data_extraction_rules" android:supportsRtl="true">
         <activity android:name=".MainActivity" android:exported="true" android:enableOnBackInvokedCallback="true" tools:targetApi="33"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
+        <provider android:name=".ReportShare" android:authorities="app.clearscreen.reports"
+            android:exported="false" android:grantUriPermissions="true" />
+        <receiver android:name=".ScreenWidget" android:label="@string/widget_title" android:exported="false">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/overview_widget" />
+        </receiver>
         <service android:name=".RuleTile" android:label="净屏规则" android:icon="@drawable/ic_apps"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE" android:exported="true">
             <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE"/></intent-filter>

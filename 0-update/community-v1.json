@@ -1,0 +1,330 @@
+{
+  "schema": 1,
+  "version": 1,
+  "entries": [
+    {
+      "id": "startup-17631261",
+      "name": "快手极速版 · 开屏跳过",
+      "author": "净屏项目",
+      "version": 1,
+      "description": "适合按钮文字随倒计时变化的开屏。按 12.9.40.8943 版的控件 ID 和页面定位，建议先试运行。",
+      "rule": {
+        "schemaVersion": 1,
+        "rules": [
+          {
+            "package": "com.kuaishou.nebula",
+            "activity": "com.yxcorp.gifshow.HomeActivity",
+            "mode": "splash",
+            "viewId": "com.kuaishou.nebula:id/splash_skip_text"
+          }
+        ]
+      }
+    },
+    {
+      "id": "startup-32155585",
+      "name": "应用汇 · 开屏跳过",
+      "author": "净屏项目",
+      "version": 1,
+      "description": "适合按钮文字随倒计时变化的开屏。按 2.1.65380 版的控件 ID 和页面定位，建议先试运行。",
+      "rule": {
+        "schemaVersion": 1,
+        "rules": [
+          {
+            "package": "com.yingyonghui.market",
+            "activity": "com.yingyonghui.market.ui.MainActivity",
+            "mode": "splash",
+            "viewId": "com.yingyonghui.market:id/splashAdvert_skipLayout"
+          }
+        ]
+      }
+    },
+    {
+      "id": "startup-15858024",
+      "name": "最右 · 开屏跳过",
+      "author": "净屏项目",
+      "version": 1,
+      "description": "适合按钮文字随倒计时变化的开屏。按 6.1.11 版的控件 ID 和页面定位，建议先试运行。",
+      "rule": {
+        "schemaVersion": 1,
+        "rules": [
+          {
+            "package": "cn.xiaochuankeji.tieba",
+            "activity": "cn.xiaochuankeji.tieba.ui.base.SplashActivity",
+            "mode": "splash",
+            "viewId": "cn.xiaochuankeji.tieba:id/ksad_splash_circle_skip_view"
+          }
+        ]
+      }
+    },
+    {
+      "id": "startup-13215214",
+      "name": "叮咚买菜 · 开屏跳过",
+      "author": "净屏项目",
+      "version": 1,
+      "description": "适合按钮文字随倒计时变化的开屏。按 11.4.1 版的控件 ID 和页面定位，建议先试运行。",
+      "rule": {
+        "schemaVersion": 1,
+        "rules": [
+          {
+            "package": "com.yaya.zone",
+            "activity": "cn.me.android.splash.activity.SplashActivity",
+            "mode": "splash",
+            "viewId": "com.yaya.zone:id/tv_skip"
+          }
+        ]
+      }
+    },
+    {
+      "id": "startup-12891918",
+      "name": "盒马 · 开屏跳过",
+      "author": "净屏项目",
+      "version": 1,
+      "description": "适合按钮文字随倒计时变化的开屏。按 5.75.0 版的控件 ID 和页面定位，建议先试运行。",
+      "rule": {
+        "schemaVersion": 1,
+        "rules": [
+          {
+            "package": "com.wudaokou.hippo",
+            "activity": "com.wudaokou.hippo.launcher.splash.SplashActivity",
+            "mode": "splash",
+            "viewId": "com.wudaokou.hippo:id/splash_skip"
+          }
+        ]
+      }
+    },
+    {
+      "id": "startup-21808124",
+      "name": "完美世界电竞 · 开屏跳过",
+      "author": "净屏项目",
+      "version": 1,
+      "description": "适合按钮文字随倒计时变化的开屏。按 3.5.9.184 版的控件 ID 和页面定位，建议先试运行。",
+      "rule": {
+        "schemaVersion": 1,
+        "rules": [
+          {
+            "package": "com.pwrd.steam.esports",
+            "activity": "com.pwrd.steam.esports.ui.activity.launcher.AdvertisementActivity",
+            "mode": "splash",
+            "viewId": "com.pwrd.steam.esports:id/rl_skip"
+          }
+        ]
+      }
+    },
+    {
+      "id": "startup-13049046",
+      "name": "马蜂窝 · 开屏跳过",
+      "author": "净屏项目",
+      "version": 1,
+      "description": "适合按钮文字随倒计时变化的开屏。按 11.0.0 版的控件 ID 和页面定位，建议先试运行。",
+      "rule": {
+        "schemaVersion": 1,
+        "rules": [
+          {
+            "package": "com.mfw.roadbook",
+            "activity": "com.mfw.roadbook.business.launch.SplashAdActivity",
+            "mode": "splash",
+            "viewId": "com.mfw.roadbook:id/skipLayout"
+          }
+        ]
+      }
+    },
+    {
+      "id": "startup-12508764",
+      "name": "瑞幸咖啡 · 开屏跳过",
+      "author": "净屏项目",
+      "version": 1,
+      "description": "适合按钮文字随倒计时变化的开屏。按 5.1.46 版的控件 ID 和页面定位，建议先试运行。",
+      "rule": {
+        "schemaVersion": 1,
+        "rules": [
+          {
+            "package": "com.lucky.luckyclient",
+            "activity": "com.luckin.client.main.FirstActivity",
+            "mode": "splash",
+            "viewId": "com.lucky.luckyclient:id/tv_skip"
+          }
+        ]
+      }
+    },
+    {
+      "id": "startup-12506297",
+      "name": "微店 · 开屏跳过",
+      "author": "净屏项目",
+      "version": 1,
+      "description": "适合按钮文字随倒计时变化的开屏。按 7.2.3 版的控件 ID 和页面定位，建议先试运行。",
+      "rule": {
+        "schemaVersion": 1,
+        "rules": [
+          {
+            "package": "com.koudai.weidian.buyer",
+            "activity": "com.koudai.weidian.buyer.activity.SplashActivity",
+            "mode": "splash",
+            "viewId": "com.koudai.weidian.buyer:id/skip_view"
+          }
+        ]
+      }
+    },
+    {
+      "id": "startup-13163668",
+      "name": "1号会员店 · 开屏跳过",
+      "author": "净屏项目",
+      "version": 1,
+      "description": "适合按钮文字随倒计时变化的开屏。按 8.6.2 版的控件 ID 和页面定位，建议先试运行。",
+      "rule": {
+        "schemaVersion": 1,
+        "rules": [
+          {
+            "package": "com.thestore.main",
+            "activity": "com.thestore.main.LoadingActivity",
+            "mode": "splash",
+            "viewId": "com.thestore.main:id/ll_skip"
+          }
+        ]
+      }
+    },
+    {
+      "id": "startup-12901733",
+      "name": "京东小家 · 开屏跳过",
+      "author": "净屏项目",
+      "version": 1,
+      "description": "适合按钮文字随倒计时变化的开屏。按 1.14.2 版的控件 ID 和页面定位，建议先试运行。",
+      "rule": {
+        "schemaVersion": 1,
+        "rules": [
+          {
+            "package": "com.jd.iots",
+            "activity": "com.jd.smart.activity.LoadingActivity",
+            "mode": "splash",
+            "viewId": "com.jd.iots:id/skip"
+          }
+        ]
+      }
+    },
+    {
+      "id": "startup-24695040",
+      "name": "雷神加速器 · 开屏跳过",
+      "author": "净屏项目",
+      "version": 1,
+      "description": "适合按钮文字随倒计时变化的开屏。按 2.3.4 版的控件 ID 和页面定位，建议先试运行。",
+      "rule": {
+        "schemaVersion": 1,
+        "rules": [
+          {
+            "package": "com.nn.accelerator.box",
+            "activity": "com.nn.accelerator.box.activity.WelcomeActivity",
+            "mode": "splash",
+            "viewId": "com.nn.accelerator.box:id/ptgSkipLayout"
+          }
+        ]
+      }
+    },
+    {
+      "id": "startup-12846375",
+      "name": "极氪 · 开屏跳过",
+      "author": "净屏项目",
+      "version": 1,
+      "description": "适合按钮文字随倒计时变化的开屏。按 3.9.0 版的控件 ID 和页面定位，建议先试运行。",
+      "rule": {
+        "schemaVersion": 1,
+        "rules": [
+          {
+            "package": "com.zeekrlife.mobile",
+            "activity": "com.zeekrlife.main.MainActivity",
+            "mode": "splash",
+            "viewId": "com.zeekrlife.mobile:id/main_adv_skip"
+          }
+        ]
+      }
+    },
+    {
+      "id": "startup-12843901",
+      "name": "QooApp · 开屏跳过",
+      "author": "净屏项目",
+      "version": 1,
+      "description": "适合按钮文字随倒计时变化的开屏。按 8.3.32 版的控件 ID 和页面定位，建议先试运行。",
+      "rule": {
+        "schemaVersion": 1,
+        "rules": [
+          {
+            "package": "com.qooapp.qoohelper",
+            "activity": "com.qooapp.qoohelper.arch.welcome.WelcomeActivity",
+            "mode": "splash",
+            "viewId": "com.qooapp.qoohelper:id/skipTv"
+          }
+        ]
+      }
+    },
+    {
+      "id": "startup-18368988",
+      "name": "多屏互动 · 开屏跳过",
+      "author": "净屏项目",
+      "version": 1,
+      "description": "适合按钮文字随倒计时变化的开屏。按 10.1.236 版的控件 ID 和页面定位，建议先试运行。",
+      "rule": {
+        "schemaVersion": 1,
+        "rules": [
+          {
+            "package": "com.tnscreen.main",
+            "activity": "com.tcl.tcast.WelcomeActivity",
+            "mode": "splash",
+            "viewId": "com.tnscreen.main:id/welcome_ad_view_skip"
+          }
+        ]
+      }
+    },
+    {
+      "id": "startup-12870733",
+      "name": "飞书 · 开屏跳过",
+      "author": "净屏项目",
+      "version": 1,
+      "description": "适合按钮文字随倒计时变化的开屏。按 6.11.9 版的控件 ID 和页面定位，建议先试运行。",
+      "rule": {
+        "schemaVersion": 1,
+        "rules": [
+          {
+            "package": "com.ss.android.lark",
+            "activity": "com.ss.android.lark.main.app.MainActivity",
+            "mode": "splash",
+            "viewId": "com.ss.android.lark:id/splash_skip_btn_layout"
+          }
+        ]
+      }
+    },
+    {
+      "id": "startup-12830126",
+      "name": "朴朴超市 · 开屏跳过",
+      "author": "净屏项目",
+      "version": 1,
+      "description": "适合按钮文字随倒计时变化的开屏。按 4.4.6 版的控件 ID 和页面定位，建议先试运行。",
+      "rule": {
+        "schemaVersion": 1,
+        "rules": [
+          {
+            "package": "com.pupumall.customer",
+            "activity": "com.pupumall.customer.activity.SplashActivity",
+            "mode": "splash",
+            "viewId": "com.pupumall.customer:id/tv_skip"
+          }
+        ]
+      }
+    },
+    {
+      "id": "startup-13213487",
+      "name": "魅族社区 · 开屏跳过",
+      "author": "净屏项目",
+      "version": 1,
+      "description": "适合按钮文字随倒计时变化的开屏。按 6.5.0 版的控件 ID 和页面定位，建议先试运行。",
+      "rule": {
+        "schemaVersion": 1,
+        "rules": [
+          {
+            "package": "com.meizu.flyme.flymebbs",
+            "activity": "com.meizu.myplus.ui.splash.SplashActivity",
+            "mode": "splash",
+            "viewId": "com.meizu.flyme.flymebbs:id/tv_skip"
+          }
+        ]
+      }
+    }
+  ]
+}

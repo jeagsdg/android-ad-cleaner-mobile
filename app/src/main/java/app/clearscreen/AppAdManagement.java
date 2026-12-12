@@ -70,6 +70,7 @@ final class AppAdManagement {
         search.setSingleLine(true);
         search.setText(query);
         search.setHint("搜索应用名称或包名");
+        screen.styleSearch(search);
         controls.addView(search);
         TextView summary = screen.text("", 14, MainActivity.MUTED);
         screen.space(controls, 8);
@@ -107,7 +108,7 @@ final class AppAdManagement {
             int byName = labels.compare(label(coverage, installed, left), label(coverage, installed, right));
             return byName == 0 ? left.compareTo(right) : byName;
         });
-        long dedicated = packages.stream().filter(coverage::containsKey).count();
+        long dedicated = packages.stream().filter(pkg->coverage.containsKey(pkg)&&!coverage.get(pkg).sdk).count();
         summary.setText(screen.getString(R.string.app_coverage_result_count, packages.size(), dedicated));
         if (packages.isEmpty()) {
             screen.paragraph(screen.card(results), term.isEmpty() ? "暂未找到可启动的应用。" : "没有符合搜索条件的应用。");
@@ -236,10 +237,32 @@ final class AppAdManagement {
 
         showBuiltInRules(entry, false, true);
         if(launchable)new RecognitionPage(screen).appOptions(controls,selected);
+        if(!paused&&launchable)screen.linkAction(controls,"查看推荐设置",()->suggest(entry,selected));
+        screen.linkAction(controls,"此应用的提醒",()->new QuietPrompts(screen).appControls(screen,selected));
+        if(screen.store.keepsSkipDetails()){
+            CleanerService service=CleanerService.get();
+            String usage=service==null?"":service.health.usage(selected);
+            if(!usage.isEmpty())screen.paragraph(controls,"本次连接　"+usage);
+        }
+        if(screen.networkFilterAvailable()){
+            java.util.Set<String> bypass=new FilterStore(screen).bypassedApps();
+            String pkg=selected;
+            screen.historyToggle(controls,"绕过网络过滤",bypass.contains(pkg),on->{
+                java.util.Set<String> next=new FilterStore(screen).bypassedApps();
+                if(on)next.add(pkg);else next.remove(pkg);
+                AdFilterService.saveBypassedApps(screen,next,result->{
+                    if(!screen.isFinishing()&&!screen.isDestroyed()){
+                        screen.toast(result);
+                        if(screen.tab==MainActivity.APP_AD_DETAIL&&selected.equals(pkg))screen.render();
+                    }
+                });
+            });
+        }
         LinearLayout tools = screen.card(screen.body);
         tools.addView(screen.bold("诊断与规则", 18, MainActivity.INK));
         screen.linkAction(tools, "开屏漏跳诊断", () -> screen.launchDiagnostics(selected, appName));
         screen.linkAction(tools, "为此应用添加规则", () -> screen.addRuleForApp(selected));
+        if(launchable)screen.linkAction(tools,"进入应用选按钮",()->RulePicker.begin(screen,selected));
         screen.linkAction(tools, "管理自定义规则", screen::openCustomRules);
         if (launchable) screen.linkAction(tools, "打开应用", () -> screen.openInstalledApp(selected));
     }
@@ -275,6 +298,7 @@ final class AppAdManagement {
         screen.space(builtIn, 8);
         if (protectedApp) screen.paragraph(builtIn, "此应用属于受保护范围。");
         else if (entry == null) screen.paragraph(builtIn, "可尝试通用识别，也可以添加本机规则。");
+        else if(entry.sdk)screen.paragraph(builtIn,"历史版本包含 Google AdMob。只有对应插屏页面提供原生关闭按钮时才处理，当前版本尚未实测。");
         else {
             screen.paragraph(builtIn, "已收录的广告场景");
             if (entry.splash > 0) screen.paragraph(builtIn, "启动时的开屏广告 · " + entry.splash + " 条");
@@ -286,6 +310,22 @@ final class AppAdManagement {
         if (!protectedApp) screen.linkAction(builtIn, "查看此应用的规则目录", () -> screen.openRuleDirectory(selected));
     }
 
+    private void suggest(Coverage coverage,String pkg){
+        android.os.PowerManager power=screen.getSystemService(android.os.PowerManager.class);
+        boolean saver=power!=null&&power.isPowerSaveMode();
+        boolean splash=coverage!=null&&coverage.splash>0;
+        ScanPacing.Speed speed=saver?ScanPacing.Speed.SAVER:
+                splash&&screen.store.splashEnabled()?ScanPacing.Speed.FAST:ScanPacing.Speed.SMART;
+        String heading=saver?"省电":speed==ScanPacing.Speed.FAST?"快速":"智能";
+        String reason=saver?"系统正在省电，延长静止页面的检查间隔。"
+                :splash&&screen.store.splashEnabled()?"已开启开屏跳过，此应用有独立开屏规则，建议优先复查新出现的按钮。"
+                :coverage!=null&&coverage.sdk?"该应用的历史版本有广告 SDK 记录。只在目标广告页面有出口时尝试。"
+                :"优先响应页面变化，没有变化时减少检查。";
+        new android.app.AlertDialog.Builder(screen).setTitle("推荐使用"+heading+"频率")
+                .setMessage(reason+"\n\n只改变此应用的检查频率，其他开关和授权保持原样。")
+                .setPositiveButton("应用建议",(d,w)->{new ScanPacing(screen).configure(pkg,speed);screen.render();})
+                .setNegativeButton("取消",null).show();
+    }
     private void saveExclusion(String mode, boolean excluded) {
         Set<String> packages = mode == null ? screen.store.splashExcluded() : screen.store.skipExcluded(mode);
         if (excluded) packages.add(selected); else packages.remove(selected);
@@ -301,7 +341,7 @@ final class AppAdManagement {
             for (int i = 0; i < catalog.length(); i++) {
                 JSONObject entry = catalog.getJSONObject(i);
                 entries.put(entry.getString("package"), new Coverage(entry.getString("name"),
-                        entry.getInt("splash"), entry.getInt("popup")));
+                        entry.getInt("splash"), entry.getInt("popup"),entry.optInt("sdk")>0));
             }
             cachedCoverage = Collections.unmodifiableMap(entries);
             return cachedCoverage;
@@ -323,6 +363,7 @@ final class AppAdManagement {
     private static String shortCoverage(String pkg, Coverage entry) {
         if (CustomSkipRule.protectedPackage(pkg)) return "受保护应用";
         if (entry == null) return "可尝试通用识别";
+        if(entry.sdk)return "插屏候选 · SDK 记录";
         if (entry.splash > 0 && entry.popup > 0) return "开屏 · 应用内";
         return entry.splash > 0 ? "开屏专属" : "应用内专属";
     }
@@ -330,8 +371,10 @@ final class AppAdManagement {
     private static final class Coverage {
         final String name;
         final int splash, popup;
+        final boolean sdk;
 
-        Coverage(String name, int splash, int popup) {
+        Coverage(String name, int splash, int popup,boolean sdk) {
+            this.sdk=sdk;
             this.name = name;
             this.splash = splash;
             this.popup = popup;

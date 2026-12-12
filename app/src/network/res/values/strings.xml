@@ -1,0 +1,3 @@
+<resources>
+    <string name="ai_draft_request">正在向 %1$s 请求草稿…</string>
+</resources>

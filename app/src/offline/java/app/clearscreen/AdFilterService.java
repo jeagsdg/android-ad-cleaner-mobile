@@ -14,6 +14,8 @@ final class AdFilterService {
         new android.os.Handler(android.os.Looper.getMainLooper()).post(()->result.accept("已保存"));
     }
     static boolean running() { return false; }
+    static String sourceStatus(){return "纯离线版不运行网络过滤";}
+    static String sourceFor(String host){return "";}
     static String health() { return "offline build"; }
     static long blocked(Context context) { return 0; }
     static java.util.Map<String,FilterStore.Match> recentSnapshot() { return null; }

@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "version": 1,
+  "entries": [
+    {
+      "id": "example-splash",
+      "version": 1,
+      "name": "示例阅读器",
+      "description": "开屏页独立的跳过广告控件，仅用于格式测试。",
+      "author": "演示数据",
+      "rule": {
+        "schemaVersion": 1,
+        "rules": [
+          {
+            "package": "example.reader",
+            "activity": "example.reader.StartActivity",
+            "mode": "splash",
+            "viewId": "example.reader:id/skip_ad",
+            "label": "跳过广告"
+          }
+        ]
+      }
+    },
+    {
+      "id": "example-popup",
+      "version": 1,
+      "name": "示例播放器",
+      "description": "匹配单独的广告提示和关闭按钮。",
+      "rule": {
+        "schemaVersion": 1,
+        "rules": [
+          {
+            "package": "example.player",
+            "activity": "example.player.MainActivity",
+            "mode": "popup",
+            "label": "关闭",
+            "context": "广告"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Locale;
 
 /** A wireframe of redacted controls. Geometry helps the user pick, never drives a coordinate tap. */
+@android.annotation.SuppressLint("ViewConstructor") // Created with a live, redacted sample. Never inflated from XML.
 final class RuleCanvas extends View {
     private final MainActivity screen;
     private final RuleSample sample;
@@ -82,7 +83,7 @@ final class RuleCanvas extends View {
                 .setPositiveButton("生成规则",null).setNegativeButton("取消",null).create();
         map.changed=()->{
             RuleSample.Item item=targets.get(map.selection);
-            selected.setText((map.selection+1)+" / "+targets.size()+"　"+item.title());
+            selected.setText(screen.getString(R.string.map_item_title,map.selection+1,targets.size(),item.title()));
             try{
                 RuleSample.Result result=sample.evaluate(item.selector());
                 detail.setText(result.count==1&&sample.complete?"这份样本中只有一个匹配。保存前仍可修改。"

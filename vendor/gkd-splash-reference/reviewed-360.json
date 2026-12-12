@@ -1,0 +1,3667 @@
+[
+ {
+  "package": "com.xunlei.downloadprovider",
+  "name": "迅雷",
+  "kind": "popup",
+  "group": "应用内推广",
+  "activity": "com.xunlei.downloadprovider.frame.MainTabActivity",
+  "selector": "[vid=\"rootView\"][childCount=2] >n [vid=\"all_picture_image\"][clickable=true] + @ImageView[vid=\"close_btn\"][clickable=true]",
+  "required": [],
+  "snapshot": "https://i.gkd.li/i/16388890",
+  "versionName": "8.16.0.9323",
+  "sha256": "23de64bc0d87d648c2fdd6b8c93241307853b06f849b19aa99e30efba628efe3",
+  "target": 5
+ },
+ {
+  "package": "com.zhaopin.social",
+  "name": "智联招聘",
+  "kind": "popup",
+  "group": "应用内推广",
+  "activity": "com.zhaopin.social.homepage.ZSC_MainTabActivity",
+  "selector": "[vid=\"my_ad_card\"] >n [vid=\"rl_all\"] >n @[vid=\"rl_banner_close\"][clickable=true]",
+  "required": [],
+  "snapshot": "https://i.gkd.li/i/12706181",
+  "versionName": "8.10.1",
+  "sha256": "7adad24896e7cb3108aa5342696333c3f6c93112ab930c013547897518f1b6b4",
+  "target": 154
+ },
+ {
+  "package": "com.modian.app",
+  "name": "摩点",
+  "kind": "popup",
+  "group": "应用内推广",
+  "activity": "com.modian.app.ui.activity.MainActivity",
+  "selector": "[vid=\"fl_banner_layout\"] >n [vid=\"banner_view\"] + @ImageView[vid=\"iv_close\"][clickable=true]",
+  "required": [
+   "[vid=\"banner_container\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/13610188",
+  "versionName": "6.23.1125",
+  "sha256": "103cacdf1fe15e6358817f71d07412cbc42d6f0d752076680b4c6534a68a5f84",
+  "target": 133
+ },
+ {
+  "package": "com.wondertek.paper",
+  "name": "澎湃新闻",
+  "kind": "popup",
+  "group": "应用内推广",
+  "activity": "cn.thepaper.paper.ui.main.MainActivity",
+  "selector": "[vid=\"relative_layout\"] + @ImageView[vid=\"close_photo\"][clickable=true]",
+  "required": [
+   "[vid=\"second_num\"][text.length<=2]",
+   "[vid=\"image_view\"][clickable=true]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12899226",
+  "versionName": "9.7.9",
+  "sha256": "d12b05dbf5b02e069b3332be3f84a5248467e049ef97831ff49b0b3f1187bb90",
+  "target": 9
+ },
+ {
+  "package": "youqu.android.todesk",
+  "name": "ToDesk",
+  "kind": "popup",
+  "group": "应用内推广",
+  "activity": "youqu.android.todesk.activity.MainActivity",
+  "selector": "[vid=\"layoutMainBottomBanner\"] >n [vid=\"ivMainBottomBanner\"] + @ImageView[vid=\"ivAdClose\"][clickable=true]",
+  "required": [],
+  "snapshot": "https://i.gkd.li/i/13296380",
+  "versionName": "4.7.1.2",
+  "sha256": "ba3e51cdecfbfb3456eae8b3fcaafd79ce4d61ada10c283d046d8592ab1a7c42",
+  "target": 22
+ },
+ {
+  "package": "com.jdcar.jch",
+  "name": "京东养车",
+  "kind": "popup",
+  "group": "应用内推广",
+  "activity": "com.jingdong.app.mall.MainFrameActivity",
+  "selector": "@[id=\"com.jd.jdjch.lib.aurahome.feature:id/float_img_close\"][clickable=true] + [id=\"com.jd.jdjch.lib.aurahome.feature:id/float_adv_img\"]",
+  "required": [],
+  "snapshot": "https://i.gkd.li/i/18308609",
+  "versionName": "2.6.0",
+  "sha256": "8051b1d57d5d77723e3d147539f8dcc3ff5516768a307a9ac98eaf34b8193f6a",
+  "target": 127
+ },
+ {
+  "package": "com.mt.mtxx.mtxx",
+  "name": "美图秀秀",
+  "kind": "popup",
+  "group": "应用内推广",
+  "activity": "com.mt.mtxx.mtxx.MainActivity",
+  "selector": "[vid=\"tv_title\"][text^=\"VIP权益\"] + @[vid=\"iv_close\"][clickable=true]",
+  "required": [
+   "[vid=\"A_W\"]",
+   "[vid=\"A_Y\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/14368853",
+  "versionName": "10.3.0",
+  "sha256": "3fbcbbdbe92092960f056a3203f2ecb5ae686fca7f119b5bd7ad9b89f9408adf",
+  "target": 7
+ },
+ {
+  "package": "com.larus.nova",
+  "name": "豆包",
+  "kind": "popup",
+  "group": "应用内推广",
+  "activity": "com.larus.home.impl.MainActivity",
+  "selector": "[vid=\"container_content_view\"] >n [vid=\"image_view\"] + @ImageView[vid=\"close_btn\"][clickable=true]",
+  "required": [
+   "[vid=\"title_view\"][text^=\"电脑版上线\"]",
+   "[vid=\"button_view\"][text=\"去体验\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/35264582",
+  "versionName": "15.8.0",
+  "sha256": "f232664a3e3572e3bceca95a4d0051a2ff3e18fa5c8131079013bfee7b610a90",
+  "target": 13
+ },
+ {
+  "package": "com.heytap.music",
+  "name": "音乐",
+  "kind": "popup",
+  "group": "应用内推广",
+  "activity": "com.allsaints.music.MainActivity",
+  "selector": "[vid=\"logo\"] + @ImageView[vid=\"close\"][clickable=true] + [vid=\"bg\"]",
+  "required": [
+   "[vid=\"btnFreeListening\"][text=\"看视频免费听\"]",
+   "[vid=\"btnGoVipCenter\"][text*=\"免广告\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/21175600",
+  "versionName": "40.10.31.44.2_d51a983_250704",
+  "sha256": "1d5ae820fba1e6ff2bb4cd46c441939f1913a125095cc61d8ed644f92148cfa1",
+  "target": 11
+ },
+ {
+  "package": "com.xiaomi.vipaccount",
+  "name": "小米社区",
+  "kind": "popup",
+  "group": "应用内推广",
+  "activity": "com.xiaomi.vipaccount.ui.home.page.HomeFrameActivity",
+  "selector": "[vid=\"root\"] >n [vid=\"single_banner\"] + @ImageView[vid=\"close\"][desc=\"关闭\"][clickable=true]",
+  "required": [],
+  "snapshot": "https://i.gkd.li/i/13400617",
+  "versionName": "4.8.0",
+  "sha256": "1d5f75a3cc82a46d30ecd1168ee3f08d37d428c2977a2664b6b196e3ebf9305a",
+  "target": 6
+ },
+ {
+  "package": "com.tmall.campus.and",
+  "name": "天猫校园",
+  "kind": "popup",
+  "group": "应用内推广",
+  "activity": "com.tmall.campus.and.main.MainActivity",
+  "selector": "[vid=\"activity_iv\"] + [vid=\"click_view\"] + @ImageView[vid=\"close_btn\"][clickable=true]",
+  "required": [],
+  "snapshot": "https://i.gkd.li/i/22399316",
+  "versionName": "4.1.4",
+  "sha256": "f11eae88d0db4123e213a65d3cb4fc59836fd7dbfd9defcb1f3509c03d2e8fa0",
+  "target": 6
+ },
+ {
+  "package": "com.nn.accelerator.box",
+  "name": "雷神加速器",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.nn.accelerator.box.activity.WelcomeActivity",
+  "selector": "@TextView[text^=\"跳过\"][text.length<=8][childCount=0][clickable=true]",
+  "required": [
+   "[vid=\"iv_screen_ad\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/23096608",
+  "versionName": "2.2.8",
+  "sha256": "b401b7989bb8b3ca511a6c478c318bcbd173eb93e45430c71ce2fefe612f14d4",
+  "target": 27
+ },
+ {
+  "package": "com.erksd.qdmk.yxml.sousou",
+  "name": "新大师兄影视",
+  "kind": "popup",
+  "group": "应用内推广",
+  "activity": "com.sigmob.sdk.base.common.PortraitTransparentAdActivity",
+  "selector": "[id=\"ad_area\"] >n [text=\"反馈\"] + @TextView[id=\"close_btn\"][clickable=true]",
+  "required": [
+   "[text=\"广告\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/23435936",
+  "versionName": "3.4.0",
+  "sha256": "1d4360afcf4b5cf155587625fed0d885d50a765c2eb9c6992dbf218bab30b334",
+  "target": 13
+ },
+ {
+  "package": "com.google.android.apps.youtube.music",
+  "name": "YouTube Music",
+  "kind": "popup",
+  "group": "应用内推广",
+  "activity": "com.google.android.apps.youtube.music.activities.MusicActivity",
+  "selector": "@[vid=\"skip_ad_button\"][clickable=true] >n [vid=\"skip_ad_text\"][text=\"跳过广告\"]",
+  "required": [
+   "[vid=\"ad_progress_text\"]",
+   "[vid=\"skip_ad_icon\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/13196056",
+  "versionName": "6.22.51",
+  "sha256": "77afe65185126eda7958bdbc278ce7f557d6abae54ad48c67b8393914ddd1f18",
+  "target": 41
+ },
+ {
+  "package": "org.zwanoo.android.speedtest",
+  "name": "SpeedTest",
+  "kind": "popup",
+  "group": "应用内推广",
+  "activity": "com.ookla.mobile4.screens.main.MainViewActivity",
+  "selector": "@[vid=\"suite_completed_close_ad_button_touchable_area\"][clickable=true] + [vid=\"suite_completed_close_ad_button\"] + [vid=\"suite_completed_ads_container\"]",
+  "required": [],
+  "snapshot": "https://i.gkd.li/i/12893175",
+  "versionName": "5.1.3",
+  "sha256": "2478776ea67b5586556e9bc90ffd6fbbc6a1489c061f139f70dfcf9d598f40a7",
+  "target": 55
+ },
+ {
+  "package": "com.estrongs.android.pop",
+  "name": "ES文件浏览器",
+  "kind": "popup",
+  "group": "应用内推广",
+  "activity": "com.estrongs.android.pop.view.FileExplorerActivity",
+  "selector": "@[vid=\"close\"][clickable=true] + [vid=\"ad_flag_source_600x400\"] >n [vid=\"reaper_ad_source_layout\"]",
+  "required": [
+   "[text=\"广告\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12818281",
+  "versionName": "4.4.1.0",
+  "sha256": "a01ebb4062ae614c19fee87d03159f9821f92992fd83210044c55d383a98b560",
+  "target": 209
+ },
+ {
+  "package": "com.kugou.android",
+  "name": "酷狗音乐",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.kugou.android.app.splash.SplashActivity",
+  "selector": "[desc=\"SplashCard\"] >n @View[desc=\"跳过\"][childCount=0][clickable=true]",
+  "required": [
+   "[desc=\"SplashDrawer\"]",
+   "[desc=\"miniLogoView\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12775410",
+  "versionName": "11.7.0",
+  "sha256": "d418c5024da8eba7a7a33ca8a7cf66c00487e6f6cf4759ef077f10d527aa3483",
+  "target": 6
+ },
+ {
+  "package": "zhongxinjiantou.szkingdom.android.newphone",
+  "name": "蜻蜓点金",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "kds.szkingdom.modeinit.android.init.activity.ZXJTInitActivity",
+  "selector": "@Button[id=\"zhongxinjiantou.szkingdom.android.newphone:id/kds_advertise_btn_timmer\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [
+   "[id=\"zhongxinjiantou.szkingdom.android.newphone:id/kds_advertise_img\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12924454",
+  "versionName": "8.0.0",
+  "sha256": "1b87e99204cde8febfadf7dbca4e1c9e96c7116f330513c75d0b1754aa71c0f2",
+  "target": 8
+ },
+ {
+  "package": "vstc.AKCXKJ.client",
+  "name": "FOWL",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "vstc.AKCXKJ.client.MainActivity",
+  "selector": "[id=\"com.byted.pangle:id/tt_splash_main_scene\"] >n @View[id=\"com.byted.pangle:id/tt_splash_skip_btn\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.byted.pangle:id/tt_splash_express_container\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12661199",
+  "versionName": "3.0.15",
+  "sha256": "6d4ec50122658a42fd9f44130825c4743df3683e86fe9a59b78234172dd475c7",
+  "target": 16
+ },
+ {
+  "package": "npgl.jsitcx.xlpqi",
+  "name": "NP管理器",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "flc.ast.SplashActivity",
+  "selector": "[id=\"com.byted.pangle:id/tt_splash_view\"] >n @View[id=\"com.byted.pangle:id/tt_splash_skip_btn\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.byted.pangle:id/tt_splash_express_container\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12799908",
+  "versionName": "1.1",
+  "sha256": "39cec2463434b9a7922072bafc2780c5753d60a89ad7992455e1e211baca6a76",
+  "target": 12
+ },
+ {
+  "package": "io.dcloud.H55BDF6BE",
+  "name": "甬派",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "io.dcloud.H55BDF6BE.activity.FullADSActivity",
+  "selector": "@TextView[id=\"io.dcloud.H55BDF6BE:id/tv_time\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [
+   "[id=\"io.dcloud.H55BDF6BE:id/iv_ad\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/13031273",
+  "versionName": "10.1.0",
+  "sha256": "283b298d5956b32c69d5f4101abcd8b3cfdd96fbbcdcf7540d1b0b006559cfe9",
+  "target": 8
+ },
+ {
+  "package": "im.xingzhe",
+  "name": "行者骑行",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "im.xingzhe.activity.LaunchActivity",
+  "selector": "@TextView[id=\"im.xingzhe:id/count_text\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [],
+  "snapshot": "https://i.gkd.li/i/13031282",
+  "versionName": "3.20.3",
+  "sha256": "98e086fd9b0a641948ff18276b4bb7e7e13e083377ac1bf42e84b8a1efa666e1",
+  "target": 6
+ },
+ {
+  "package": "csii.com.qny",
+  "name": "黔农云",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "csii.com.qny.ui.activity.AdvertisementActivity",
+  "selector": "@TextView[id=\"csii.com.qny:id/tv_count_down\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [
+   "[id=\"csii.com.qny:id/img_advertisement\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12908332",
+  "versionName": "2.2.6",
+  "sha256": "eafe6998aecd40faf3040dcb9384a468c726958e01cea6105f7aeb1d6ebb6433",
+  "target": 7
+ },
+ {
+  "package": "com.zeekrlife.mobile",
+  "name": "极氪",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.zeekrlife.main.MainActivity",
+  "selector": "[id=\"com.zeekrlife.mobile:id/main_adv\"] >n @TextView[id=\"com.zeekrlife.mobile:id/main_adv_skip\"][clickable=true][childCount=0][text=\"跳过\"]",
+  "required": [
+   "[id=\"com.zeekrlife.mobile:id/main_adv_img\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12846375",
+  "versionName": "3.9.0",
+  "sha256": "12890fcb5882d0277cbc389f7fd464f25fb34c839886427211be0d96c1bf1bad",
+  "target": 543
+ },
+ {
+  "package": "com.yumc.phsuperapp",
+  "name": "必胜客",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.yumc.android.phhome.ui.PhHomeV3Activity",
+  "selector": "@TextView[id=\"com.yumc.phsuperapp:id/splash_tv_3\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [
+   "[id=\"com.yumc.phsuperapp:id/splash_rel_1\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12740217",
+  "versionName": "6.19.0",
+  "sha256": "604f85dfe12b5ffa290a9b3f198cf934144f5cc0ffb8971c87ebe5f5410c9697",
+  "target": 6
+ },
+ {
+  "package": "com.yongyou",
+  "name": "丰云行",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.yongyou.ui.main.WelcomeActivity",
+  "selector": "@TextView[id=\"com.yongyou:id/tv_jump\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [],
+  "snapshot": "https://i.gkd.li/i/12705337",
+  "versionName": "6.2.1",
+  "sha256": "f93a2403a7f7cf6d08129c562e02a98aad130c8f63b466b9dc11bd92f919512c",
+  "target": 5
+ },
+ {
+  "package": "com.yiban.app",
+  "name": "易班",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.yiban.app.activity.WelcomeActivity",
+  "selector": "@Button[id=\"com.yiban.app:id/btn_splash_ad\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [
+   "[id=\"com.yiban.app:id/img_splash_ad\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/13190891",
+  "versionName": "5.1.0",
+  "sha256": "04802591ce9c8afb5544f62cce9858c645b0f03fda026ff64b7758af11679aa7",
+  "target": 8
+ },
+ {
+  "package": "com.yaya.zone",
+  "name": "叮咚买菜",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "cn.me.android.splash.activity.SplashActivity",
+  "selector": "@TextView[id=\"com.yaya.zone:id/tv_skip\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [
+   "[id=\"com.yaya.zone:id/iv_splash_ad\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/13215214",
+  "versionName": "11.4.1",
+  "sha256": "a8c7e4cfc07f1d2edb9060a69134b8db57c1d473c2a7219ebeb0c1020a6cbe4e",
+  "target": 7
+ },
+ {
+  "package": "com.xyhj.hanju",
+  "name": "韩剧TV",
+  "kind": "popup",
+  "group": "局部广告",
+  "activity": "com.xyhj.hanju.ui.activity.ZtvSeriesActivity",
+  "selector": "@ImageView[id=\"com.xyhj.hanju:id/unified_ad_close\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.xyhj.hanju:id/ksad_root_container\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/17265226",
+  "versionName": "1.3.7",
+  "sha256": "5dfd848d12ed4b62fdad7a862a67abba554bfec8275fb5cd0df10e516ff2c080",
+  "target": 152
+ },
+ {
+  "package": "com.xuexiaoyi.xxy",
+  "name": "学小易",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.xuexiaoyi.entrance.splash.SplashActivity",
+  "selector": "[id=\"com.byted.pangle:id/tt_splash_view\"] >n @View[id=\"com.byted.pangle:id/tt_splash_skip_btn\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.byted.pangle:id/tt_splash_express_container\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12895001",
+  "versionName": "2.2.0",
+  "sha256": "bca9b541d50a7171c8379e5196f4665ebf1cd0f3d5dc96babb650628af73ce26",
+  "target": 12
+ },
+ {
+  "package": "com.xstore.sevenfresh",
+  "name": "七鲜",
+  "kind": "popup",
+  "group": "全屏广告",
+  "activity": "com.xstore.sevenfresh.modules.MainActivity",
+  "selector": "@ImageView[id=\"com.xstore.sevenfresh:id/closed_img\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.xstore.sevenfresh:id/iv_ad\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/23021853",
+  "versionName": "5.3.8",
+  "sha256": "e635faca0fad86a8a885653464f161336ea195be83760e5fe33a4306f5207a32",
+  "target": 5
+ },
+ {
+  "package": "com.xingluo.allcolor",
+  "name": "一起来涂色",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.cccgame.android.MainActivity",
+  "selector": "[id=\"com.byted.pangle:id/tt_splash_main_scene\"] >n @View[id=\"com.byted.pangle:id/tt_splash_skip_btn\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.byted.pangle:id/tt_splash_express_container\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12640349",
+  "versionName": "1.5.4",
+  "sha256": "9de642905d2fe9935dc49a46d1dce6a596586782fa6a997dc7eec4e6d9549286",
+  "target": 56
+ },
+ {
+  "package": "com.xiaomi.youpin",
+  "name": "小米有品",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.xiaomi.youpin.activity.YouPinMainTabActivity",
+  "selector": "[id=\"com.xiaomi.youpin:id/yp_splash_ad_group\"] >n @FrameLayout[id=\"com.xiaomi.youpin:id/yp_splash_jump_image\"][clickable=true] >n TextView[id=\"com.xiaomi.youpin:id/jump_text\"][text=\"跳过\"]",
+  "required": [
+   "[id=\"com.xiaomi.youpin:id/yp_splash_ad_image\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12836717",
+  "versionName": "5.17.2",
+  "sha256": "3acf3ed7a53eee83df30f8b9556f0f2dd49a32342d8e0193546dde993348f43b",
+  "target": 9
+ },
+ {
+  "package": "com.xiaomi.shop",
+  "name": "小米商城",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.xiaomi.shop.activity.MainTabActivity",
+  "selector": "@TextView[id=\"com.xiaomi.shop:id/skip\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [
+   "[id=\"com.xiaomi.shop:id/bg_splash_logo\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12472631",
+  "versionName": "5.13.0.20230729.r1",
+  "sha256": "c8249056d4ab2d0ce6a4949aff302403ccedc08bcbb77860071993b7171ed093",
+  "target": 6
+ },
+ {
+  "package": "com.wudaokou.hippo",
+  "name": "盒马",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.wudaokou.hippo.launcher.splash.SplashActivity",
+  "selector": "@TextView[id=\"com.wudaokou.hippo:id/splash_skip\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [
+   "[id=\"com.wudaokou.hippo:id/splash_img\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12891918",
+  "versionName": "5.75.0",
+  "sha256": "9b076dfd3d2e0202e6124a6392fbe49d965f0646d9538f218897909e82a0069e",
+  "target": 244
+ },
+ {
+  "package": "com.voice.broadcastassistant",
+  "name": "通知播报助手",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.voice.broadcastassistant.ui.activity.SplashActivity",
+  "selector": "[id=\"com.byted.pangle:id/tt_splash_view\"] >n @View[id=\"com.byted.pangle:id/tt_splash_skip_btn\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.byted.pangle:id/tt_splash_express_container\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12843573",
+  "versionName": "3.9.21",
+  "sha256": "14c020c1a25b34bc3aee5f76ed9a4e0220a6d7a48417ebd65647a8d6b31226d3",
+  "target": 16
+ },
+ {
+  "package": "com.vivo.space",
+  "name": "vivo 官网",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.vivo.space.ui.VivoSpaceTabActivity",
+  "selector": "[id=\"com.vivo.space:id/popup_container\"] >n @RelativeLayout[id=\"com.vivo.space:id/jump_layout\"][clickable=true] >n TextView[id=\"com.vivo.space:id/jump_over\"][text=\"跳过\"]",
+  "required": [
+   "[id=\"com.vivo.space:id/vivospace_header_simple_banner\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/19499311",
+  "versionName": "11.1.0.5",
+  "sha256": "1165ddde1d484da9261ddcfbdf45c167e3ca716129d737c511aaa3b9ca3ef257",
+  "target": 136
+ },
+ {
+  "package": "com.vivo.space",
+  "name": "vivo 官网",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.vivo.space.ui.VivoSpaceTabActivity",
+  "selector": "[id=\"com.vivo.space:id/logo_adv_layout\"] >n @TextView[id=\"com.vivo.space:id/timer\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [
+   "[id=\"com.vivo.space:id/vivospace_header_simple_banner\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/16775800",
+  "versionName": "9.8.0.1",
+  "sha256": "085e24deee300e684c50dea223cc164b9a7b6b669aa56ac3a6a8cff7031d4880",
+  "target": 935
+ },
+ {
+  "package": "com.vanke.activity",
+  "name": "住这儿",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.vanke.activity.module.common.SplashNewAct",
+  "selector": "@Button[clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [],
+  "snapshot": "https://i.gkd.li/i/12917007",
+  "versionName": "5.5.16",
+  "sha256": "f7c2c00ce9d25b4a930e784a0cd36455c71a2d5b8c753216aea31c2032006648",
+  "target": 19
+ },
+ {
+  "package": "com.unicde.smartcity_lyg",
+  "name": "我的连云港",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.unicde.smartcity.features.welcome.WelcomeActivity",
+  "selector": "@TextView[id=\"com.unicde.smartcity_lyg:id/tv_down\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [],
+  "snapshot": "https://i.gkd.li/i/13059584",
+  "versionName": "3.2.2",
+  "sha256": "88179a8acf7c20e1ae221f70b37407400185a3b5df806072747be61319d6f690",
+  "target": 7
+ },
+ {
+  "package": "com.thestore.main",
+  "name": "1号会员店",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.thestore.main.LoadingActivity",
+  "selector": "@LinearLayout[id=\"com.thestore.main:id/ll_skip\"][clickable=true] >n TextView[id=\"com.thestore.main:id/gallery_forward\"][text=\"跳过\"]",
+  "required": [],
+  "snapshot": "https://i.gkd.li/i/13163668",
+  "versionName": "8.6.2",
+  "sha256": "347811faa0583f04a87902a8e26de6a3c02f98b80346810a87deab020c127430",
+  "target": 8
+ },
+ {
+  "package": "com.tencent.tgclub",
+  "name": "心悦俱乐部",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.tencent.tgclub.business.appframe.WelcomeActivity",
+  "selector": "[id=\"com.tencent.tgclub:id/splash_container\"] >n @TextView[id=\"com.tencent.tgclub:id/jump_time\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [
+   "[id=\"com.tencent.tgclub:id/splashLogo\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/13163289",
+  "versionName": "6.2.6.50",
+  "sha256": "11cfb5e0bb1309d770ecb25f97cb61ef49f8932b786682bb29ceea3317cb3c60",
+  "target": 8
+ },
+ {
+  "package": "com.taou.maimai",
+  "name": "脉脉",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.taou.maimai.MainActivity",
+  "selector": "[id=\"com.taou.maimai:id/splashTips\"] >n @TextView[id=\"com.taou.maimai:id/skipBtnNormal\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [
+   "[id=\"com.taou.maimai:id/view_splash_image_layout\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12840698",
+  "versionName": "6.3.16",
+  "sha256": "765bdd038f9f8f08a03792933b90025f4e8653f31e9372f426364d9619958ea0",
+  "target": 19
+ },
+ {
+  "package": "com.taobao.trip",
+  "name": "飞猪",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.taobao.trip.splash.ui.ImageSplashActivity",
+  "selector": "[id=\"com.taobao.trip:id/splash_view\"] >n @FrameLayout[id=\"com.taobao.trip:id/splash_biz_skip_ad\"][clickable=true]",
+  "required": [
+   "[id=\"com.taobao.trip:id/splash_biz_image\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/13065579",
+  "versionName": "9.9.29.103",
+  "sha256": "db95a864f96246ef77b2c117000fc07d290ae642b58408981327c43c07c00eb2",
+  "target": 5
+ },
+ {
+  "package": "com.taobao.movie.android",
+  "name": "淘票票",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.taobao.movie.android.app.home.activity.MainActivity",
+  "selector": "[id=\"com.taobao.movie.android:id/activity_splash_parent\"] >n @RelativeLayout[id=\"com.taobao.movie.android:id/splash_timer\"][clickable=true] >n TextView[id=\"com.taobao.movie.android:id/timer\"][text*=\"跳过\"][text.length<=14]",
+  "required": [
+   "[id=\"com.taobao.movie.android:id/bannerview\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/16498740",
+  "versionName": "11.9.6",
+  "sha256": "d90415a3a31671be1b5ae847c90359401cd699fb3975cc9f6ffd03d9d8a52cb8",
+  "target": 485
+ },
+ {
+  "package": "com.taobao.etao",
+  "name": "一淘",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.taobao.sns.app.advertise.SplashAdActivity",
+  "selector": "@TextView[id=\"com.taobao.etao:id/ck\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [],
+  "snapshot": "https://i.gkd.li/i/12727451",
+  "versionName": "9.14.9",
+  "sha256": "50fdb18e69bbb263835a42ab87d5f1d02444cf5dca3715812f7273e069f2e2da",
+  "target": 7
+ },
+ {
+  "package": "com.svm.hbyy",
+  "name": "比翼多开",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.svm.core.lib.view.activity.BackgroundActivity",
+  "selector": "[id=\"com.byted.pangle:id/tt_splash_view\"] >n @View[id=\"com.byted.pangle:id/tt_splash_skip_btn\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.byted.pangle:id/tt_splash_express_container\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/13185376",
+  "versionName": "6.1.31",
+  "sha256": "aa8e7d9c42c08f5803bf2a5911a1ea8356c1c2cad46b40b7c90fe20aa55ad8ec",
+  "target": 16
+ },
+ {
+  "package": "com.ss.android.lark",
+  "name": "飞书",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.ss.android.lark.main.app.MainActivity",
+  "selector": "[id=\"com.ss.android.lark:id/splash_content\"] >n @FrameLayout[id=\"com.ss.android.lark:id/splash_skip_btn_layout\"][clickable=true][desc*=\"跳过\"][desc.length<=14]",
+  "required": [],
+  "snapshot": "https://i.gkd.li/i/12870733",
+  "versionName": "6.11.9",
+  "sha256": "9be4fc627859e4e453715bf736ef012f17fde985a4fa6680c5f2f62a83f420da",
+  "target": 278
+ },
+ {
+  "package": "com.spdbccc.app",
+  "name": "浦大喜奔",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.spdbccc.app.sp.splash.activity.SplashActivity",
+  "selector": "@LinearLayout[id=\"com.spdbccc.app:id/ll_skip\"][clickable=true] >n TextView[id=\"com.spdbccc.app:id/tv_skip\"][text*=\"跳过\"][text.length<=14]",
+  "required": [
+   "[id=\"com.spdbccc.app:id/img_advertisement\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12740270",
+  "versionName": "7.3.9",
+  "sha256": "c2371ffece9fb721bdb2a557f7134148f7b23f0691e979db166882b7ee3bb3d3",
+  "target": 10
+ },
+ {
+  "package": "com.soft.blued",
+  "name": "Blued",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.blued.android.core.ui.TerminalActivity",
+  "selector": "[id=\"com.soft.blued:id/fl_ad_content\"] >n @TextView[clickable=true][childCount=0][text=\"跳过\"]",
+  "required": [
+   "[id=\"com.soft.blued:id/ad_anim_slide_fullscreen\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12777070",
+  "versionName": "7.21.8",
+  "sha256": "18e284d27468f714cd515489e6f31bad1cc4c20dce07f02045883cf94071528d",
+  "target": 21
+ },
+ {
+  "package": "com.snda.wifilocating",
+  "name": "WiFi万能钥匙",
+  "kind": "popup",
+  "group": "全屏广告",
+  "activity": "com.zm.wfsdk.core.activity.WfInterstitialActivity",
+  "selector": "[id=\"com.snda.wifilocating:id/wf_interstitial_root_ll\"] >n @ImageView[id=\"com.snda.wifilocating:id/wf_interstitial_close_iv\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.snda.wifilocating:id/wf_interstitial_ad_root_ll\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/15320417",
+  "versionName": "5.0.11",
+  "sha256": "91039c0e0b9a736d6d3ba875698cf3645bdfa7f1d83814fab1ed8d0d862891ff",
+  "target": 13
+ },
+ {
+  "package": "com.snda.wifilocating",
+  "name": "WiFi万能钥匙",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.lantern.launcher.ui.MainActivity",
+  "selector": "[id=\"com.snda.wifilocating:id/splashAdView\"] >n @RelativeLayout[clickable=true] >n TextView[text*=\"跳过\"][text.length<=14]",
+  "required": [
+   "[id=\"com.snda.wifilocating:id/splash_dsp_name\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12472605",
+  "versionName": "4.9.55",
+  "sha256": "917d3277ea4f38ac2f4a5207fc3809e256a027d0e649c79dedcdc313e7826c25",
+  "target": 11
+ },
+ {
+  "package": "com.smk",
+  "name": "杭州市民卡",
+  "kind": "popup",
+  "group": "全屏广告",
+  "activity": "com.tianmu.biz.activity.InterstitialActivity",
+  "selector": "[id=\"com.smk:id/tianmu_interstitial_full_screen_container\"] >n @ImageView[id=\"com.smk:id/tianmu_widget_iv_close\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.smk:id/tianmu_interstitial_fl_click\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/23567834",
+  "versionName": "6.7.20",
+  "sha256": "c5f8175eae6f9bac59b21481fd4e81d8a15016dcad411ea680b7adc52226057c",
+  "target": 21
+ },
+ {
+  "package": "com.shunwang.weihuyun",
+  "name": "维护云",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.shunwang.maintaincloud.welcome.SplashActivity",
+  "selector": "@TextView[id=\"com.shunwang.weihuyun:id/tv_jump\"][clickable=true][childCount=0][text=\"跳过\"]",
+  "required": [
+   "[id=\"com.shunwang.weihuyun:id/iv_ad\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12903874",
+  "versionName": "3.1.6",
+  "sha256": "a6d609b4e2301c929f07c2ced2bfd7013b967c61a993dd6e536ebb9d41f5f755",
+  "target": 9
+ },
+ {
+  "package": "com.shougang.shiftassistant",
+  "name": "倒班助手",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.shougang.shiftassistant.ui.activity.SplashActivity",
+  "selector": "[id=\"com.shougang.shiftassistant:id/rl_ad_kaijia\"] >n @TextView[clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [
+   "[id=\"com.shougang.shiftassistant:id/ll_splash\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12683289",
+  "versionName": "4.4.4",
+  "sha256": "3940fb082c8bcd325bf981dbe7499ade154ecc8f294bb080ee43b04fde8fc1af",
+  "target": 12
+ },
+ {
+  "package": "com.shizhuang.duapp",
+  "name": "得物",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.shizhuang.duapp.modules.home.ui.SplashActivity",
+  "selector": "[id=\"com.shizhuang.duapp:id/splash_adv_layout\"] >n @TextView[id=\"com.shizhuang.duapp:id/tv_countdown_bottom\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [
+   "[id=\"com.shizhuang.duapp:id/splash_fl_container\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12841026",
+  "versionName": "5.27.1",
+  "sha256": "46cb7d8d90e13c0ed3bea022bd9593d14b9772518875ecad877e7c8a7bfad5ca",
+  "target": 11
+ },
+ {
+  "package": "com.sgcc.evs.echarge",
+  "name": "e充电",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.evs.echarge.dev.ui.advertisement.SplashActivity",
+  "selector": "@TextView[id=\"com.sgcc.evs.echarge:id/tv_countdown\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [
+   "[id=\"com.sgcc.evs.echarge:id/iv_advertisement\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/13213926",
+  "versionName": "3.6.810",
+  "sha256": "5e83ff3a061db78e226304ddbfba6c0abe9ef6ebc3280ddedb5c83e8fa5c1b92",
+  "target": 9
+ },
+ {
+  "package": "com.sdu.didi.gsui",
+  "name": "滴滴车主",
+  "kind": "popup",
+  "group": "全屏广告",
+  "activity": "com.sdu.didi.gsui.main.MainActivity",
+  "selector": "@LinearLayout[id=\"com.sdu.didi.gsui:id/main_dialog_banner_close\"][clickable=true]",
+  "required": [
+   "[id=\"com.sdu.didi.gsui:id/main_dialog_banner_viewpager\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/13958887",
+  "versionName": "8.3.8",
+  "sha256": "46a9c08b18128fad8f10724de25cbb49b513ef13547f7ede03b509c0f3fde95b",
+  "target": 17
+ },
+ {
+  "package": "com.sankuai.movie",
+  "name": "猫眼",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.sankuai.movie.welcome.Welcome",
+  "selector": "@Button[id=\"com.sankuai.movie:id/jf\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [],
+  "snapshot": "https://i.gkd.li/i/12649967",
+  "versionName": "9.45.0",
+  "sha256": "856a7afe32701aaabbd593cf609bbe49a382198e53eae7f5a367243862164b7d",
+  "target": 10
+ },
+ {
+  "package": "com.romielf.mrsc",
+  "name": "每日赛车",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.hihonor.android.launcher.unihome.UniHomeLauncher",
+  "selector": "[id=\"com.byted.pangle:id/tt_splash_view\"] >n @View[id=\"com.byted.pangle:id/tt_splash_skip_btn\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.byted.pangle:id/tt_splash_express_container\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12667534",
+  "versionName": "1.2.2",
+  "sha256": "595192e43daadd34d1aba07e37a18494066674811b8ad9cf943ef6353b667e94",
+  "target": 17
+ },
+ {
+  "package": "com.quqi.quqioffice",
+  "name": "曲奇云盘",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.quqi.quqioffice.pages.splashAd.SplashAdPage",
+  "selector": "[id=\"com.byted.pangle:id/tt_splash_view\"] >n @View[id=\"com.byted.pangle:id/tt_splash_skip_btn\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.byted.pangle:id/tt_splash_express_container\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12854691",
+  "versionName": "3.8.4",
+  "sha256": "177dc44ae736383dec2b34d2b47abfd6724629d4ce84375656ab25e87ee22d0f",
+  "target": 12
+ },
+ {
+  "package": "com.qq.reader",
+  "name": "QQ阅读",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.qq.reader.activity.ReaderPageActivity",
+  "selector": "[id=\"com.qq.reader:id/splash_root\"] >n @TextView[clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [
+   "[id=\"com.qq.reader:id/splash_container\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/16642890",
+  "versionName": "8.1.7.888",
+  "sha256": "eef0c049f0d075debf297109bd3f99430f55b482f68c4fa77792cddfbaffaf40",
+  "target": 18
+ },
+ {
+  "package": "com.qooapp.qoohelper",
+  "name": "QooApp",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.qooapp.qoohelper.arch.welcome.WelcomeActivity",
+  "selector": "@TextView[id=\"com.qooapp.qoohelper:id/skipTv\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [],
+  "snapshot": "https://i.gkd.li/i/12843901",
+  "versionName": "8.3.32",
+  "sha256": "db455e7bb287654e3c0e4d2b047dfa850f0db883292f4a18624ed099ef229bd5",
+  "target": 7
+ },
+ {
+  "package": "com.qihoo.srouter.n300",
+  "name": "360家庭防火墙",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.ifenglian.superapp.ui.splash.SASplashAdActivity",
+  "selector": "@TextView[id=\"com.qihoo.srouter.n300:id/tv_countdown\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [
+   "[id=\"com.qihoo.srouter.n300:id/iv_ad\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/13216607",
+  "versionName": "6.3.0",
+  "sha256": "0957785abad3d50c83c6cc8ef0c337ce2a15d8bd1244806b43ef927b9647d16a",
+  "target": 10
+ },
+ {
+  "package": "com.qihoo.dr",
+  "name": "360行车助手",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.qihoo.dr.ActivityWelcome",
+  "selector": "[id=\"com.qihoo.dr:id/fl_ad\"] >n @TextView[clickable=true][childCount=0][text=\"跳过\"]",
+  "required": [
+   "[id=\"com.qihoo.dr:id/splash_container\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12740163",
+  "versionName": "5.1.2.0",
+  "sha256": "f0d7974fd36f3216e9f4f3ab6aa21e6b3201261b3ddb472c73ce8703180e40ab",
+  "target": 21
+ },
+ {
+  "package": "com.qh.tesla",
+  "name": "巧虎官方",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.qh.tesla.splash.SplashActivity",
+  "selector": "@Button[id=\"com.qh.tesla:id/ad_timer\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [
+   "[id=\"com.qh.tesla:id/ad_image\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12740377",
+  "versionName": "4.6.0",
+  "sha256": "d27717042ab4a24981d0cd0d92cf5928f885e8bd282625be1f34bda0704e3f95",
+  "target": 13
+ },
+ {
+  "package": "com.pupumall.customer",
+  "name": "朴朴超市",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.pupumall.customer.activity.SplashActivity",
+  "selector": "@TextView[id=\"com.pupumall.customer:id/tv_skip\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [
+   "[id=\"com.pupumall.customer:id/iv_ad\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12830126",
+  "versionName": "4.4.6",
+  "sha256": "e3bd9af7f5a9090260a7c26ce31d116edcec0e57f60a35809e9133bdf271abe2",
+  "target": 9
+ },
+ {
+  "package": "com.pingan.smt",
+  "name": "i深圳",
+  "kind": "popup",
+  "group": "全屏广告",
+  "activity": "com.pingan.smt.MainActivity",
+  "selector": "@ImageView[id=\"com.pingan.smt:id/close_view\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.pingan.smt:id/ad_view\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/17011387",
+  "versionName": "4.8.5",
+  "sha256": "a55aa721a3d02956ad00d151180623d77f9b086d63a540a9101ba5726e178338",
+  "target": 5
+ },
+ {
+  "package": "com.pingan.lifecircle",
+  "name": "平安好生活",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.pingan.lifecircle.home.SplashActivity",
+  "selector": "@TextView[id=\"com.pingan.lifecircle:id/splash_time_tv\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [
+   "[id=\"com.pingan.lifecircle:id/splash_img\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12567724",
+  "versionName": "2.38.1",
+  "sha256": "c1b2d07b08f080b01971e9fa6bd82d6fee8a81efcccaae251284e1778efe9def",
+  "target": 5
+ },
+ {
+  "package": "com.pingan.carowner",
+  "name": "平安好车主",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.pingan.carowner.activity.SplashActivity",
+  "selector": "@TextView[id=\"com.pingan.carowner:id/splash_time_tv\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [
+   "[id=\"com.pingan.carowner:id/splash_img\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12727845",
+  "versionName": "5.25.1",
+  "sha256": "8a6025a925823bbcab6810fce5d2996f4daaf0a9d2f4ce4fb8316084d2c2535c",
+  "target": 5
+ },
+ {
+  "package": "com.oppo.market",
+  "name": "一加软件商店",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.heytap.cdo.client.ui.activity.MainTabPageActivity",
+  "selector": "@LinearLayout[clickable=true] >n TextView[text=\"跳过\"]",
+  "required": [
+   "[id=\"com.oppo.market:id/view_splash_video\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/13211017",
+  "versionName": "8.6.4beta1",
+  "sha256": "fc10e9b4fbd756be3844f5cc9fa9d89cb6268c5ba210f2b02cc5d980de556b7c",
+  "target": 8
+ },
+ {
+  "package": "com.nursinghome.monitor",
+  "name": "看护家",
+  "kind": "popup",
+  "group": "全屏广告",
+  "activity": "com.ja.adx.qiming.ad.activity.InterstitialActivity",
+  "selector": "[id=\"com.nursinghome.monitor:id/qiming_interstitial_full_screen_container\"] >n @ImageView[id=\"com.nursinghome.monitor:id/qiming_widget_iv_close\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.nursinghome.monitor:id/qiming_interstitial_fl_click\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/24979391",
+  "versionName": "5.5.2",
+  "sha256": "8e59d1bfd7d85d951e5f5e93fd5610757ca42f38930a8189bb257173f1096964",
+  "target": 17
+ },
+ {
+  "package": "com.njh.biubiu",
+  "name": "biubiu加速器",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.njh.ping.business.base.activity.BusinessActivity",
+  "selector": "[id=\"com.njh.biubiu:id/ll_ad_container\"] >n @TextView[clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [],
+  "snapshot": "https://i.gkd.li/i/16486468",
+  "versionName": "4.48.0",
+  "sha256": "7a0ae8662bef267a53788749313ede34b6bfa77df8c97d137c95ba16acfaaf5c",
+  "target": 24
+ },
+ {
+  "package": "com.netease.yanxuan",
+  "name": "网易严选",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.netease.yanxuan.module.splash.SplashActivity",
+  "selector": "[id=\"com.netease.yanxuan:id/splash_main_container\"] >n @LinearLayout[id=\"com.netease.yanxuan:id/splash_pic_jump_container\"][clickable=true] >n TextView[text=\"跳过\"]",
+  "required": [
+   "[id=\"com.netease.yanxuan:id/splash_main_image\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12840637",
+  "versionName": "8.4.0",
+  "sha256": "73a42d61b665cfcae95c2afc239a6e792c12e543539512501d082e545eafdf7b",
+  "target": 12
+ },
+ {
+  "package": "com.mymoney",
+  "name": "随手记",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.mymoney.biz.splash.SplashScreenActivity",
+  "selector": "[id=\"com.mymoney:id/external_ad_content\"] >n @FrameLayout[id=\"com.mymoney:id/anythink_myoffer_splash_skip_area\"][clickable=true] >n TextView[id=\"com.mymoney:id/anythink_myoffer_splash_skip\"][text*=\"跳过\"][text.length<=14]",
+  "required": [
+   "[id=\"com.mymoney:id/anythink_myoffer_splash_bg\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/13939163",
+  "versionName": "13.1.70.0",
+  "sha256": "8c50102c8e32775f7dac3f398b667ca7a8415100586c53150d12bf19e36865d9",
+  "target": 15
+ },
+ {
+  "package": "com.mymoney",
+  "name": "随手记",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.mymoney.biz.splash.SplashScreenActivity",
+  "selector": "[id=\"com.mymoney:id/external_ad_content\"] >n @TextView[clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [
+   "[id=\"com.mymoney:id/splash_content_rl_ad\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/13939216",
+  "versionName": "13.1.70.0",
+  "sha256": "6a329f7e41add8119bd46478f305562dddbed0d36a8b18ed723438463e216972",
+  "target": 23
+ },
+ {
+  "package": "com.mxbc.mxsa",
+  "name": "蜜雪冰城",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.mxbc.mxsa.modules.splash.SplashActivity",
+  "selector": "@TextView[id=\"com.mxbc.mxsa:id/count_down\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [
+   "[id=\"com.mxbc.mxsa:id/image_ad\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12840093",
+  "versionName": "3.1.8",
+  "sha256": "05481aae84e0f7e69f19368cdc07c867d4d35a29d7a0edca55369f34b0c3db77",
+  "target": 7
+ },
+ {
+  "package": "com.msnothing.airpodsking",
+  "name": "Pods King",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.msnothing.ad.splash.HomeSplashActivity",
+  "selector": "[id=\"com.byted.pangle:id/tt_splash_view\"] >n @View[id=\"com.byted.pangle:id/tt_splash_skip_btn\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.byted.pangle:id/tt_splash_express_container\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12908449",
+  "versionName": "v3.0.9",
+  "sha256": "e510ad45453970a1301b3c5282fd0009300cc6183278b19415f87c7659dbb3a2",
+  "target": 12
+ },
+ {
+  "package": "com.molink.john.hummingbird",
+  "name": "bebird",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.molink.john.hummingbird.activity.WellComeActivity",
+  "selector": "@RelativeLayout[id=\"com.molink.john.hummingbird:id/rl_timer\"][clickable=true] >n TextView[id=\"com.molink.john.hummingbird:id/tv_time\"][text*=\"跳过\"][text.length<=14]",
+  "required": [
+   "[id=\"com.molink.john.hummingbird:id/splashLayout\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12867595",
+  "versionName": "6.1.45",
+  "sha256": "f2b029f988d7403229b3bf644d5e39134f5cb0a2eb1ca9379da628e72d0e1781",
+  "target": 15
+ },
+ {
+  "package": "com.miui.virtualsim",
+  "name": "全球上网",
+  "kind": "popup",
+  "group": "全屏广告",
+  "activity": "com.mobile.businesshall.ui.common.RecommendPopupActivity",
+  "selector": "@ImageView[id=\"com.miui.virtualsim:id/img_close_btn\"][clickable=true][childCount=0][desc=\"关闭\"]",
+  "required": [
+   "[id=\"com.miui.virtualsim:id/layout_img_activity_pic\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/15981731",
+  "versionName": "6.4.1",
+  "sha256": "f0f1cd944f5bb3333458231c192a7800702fbdc8b70fb35dd7862eef2543c159",
+  "target": 9
+ },
+ {
+  "package": "com.mfw.roadbook",
+  "name": "马蜂窝",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.mfw.roadbook.business.launch.SplashAdActivity",
+  "selector": "@LinearLayout[id=\"com.mfw.roadbook:id/skipLayout\"][clickable=true] >n TextView[id=\"com.mfw.roadbook:id/skip_text\"][text=\"跳过\"]",
+  "required": [
+   "[id=\"com.mfw.roadbook:id/picAdView\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/13049046",
+  "versionName": "11.0.0",
+  "sha256": "f58bd56ea4494eec2b8e4f2ca31482fa378ecb132985e272ac55fc68a4490b1e",
+  "target": 9
+ },
+ {
+  "package": "com.meizu.flyme.flymebbs",
+  "name": "魅族社区",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.meizu.myplus.ui.splash.SplashActivity",
+  "selector": "@TextView[id=\"com.meizu.flyme.flymebbs:id/tv_skip\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [
+   "[id=\"com.meizu.flyme.flymebbs:id/iv_ad_img\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/13213487",
+  "versionName": "6.5.0",
+  "sha256": "53146933c1f1aedce0e8c415201983154da36e534ac11d82d6ef0659ebee7980",
+  "target": 8
+ },
+ {
+  "package": "com.maque.app",
+  "name": "麻雀省钱",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.uzmap.pkg.EntranceActivity",
+  "selector": "[id=\"com.maque.app:id/ksad_preload_container\"] >n @FrameLayout[id=\"com.maque.app:id/ksad_splash_circle_skip_view\"][clickable=true] >n TextView[text=\"跳过\"]",
+  "required": [
+   "[id=\"com.maque.app:id/ksad_splash_root_container\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12641032",
+  "versionName": "5.0.3",
+  "sha256": "63eef5236a2425e7eb8108f1c4c96c30519317561834d07634e244f7d5c30e16",
+  "target": 609
+ },
+ {
+  "package": "com.mangshe.tvdown",
+  "name": "蟒蛇下载",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.mangshe.tvdown.ad.chuanshanjia.SplashActivity_csj",
+  "selector": "@TextView[id=\"com.mangshe.tvdown:id/skip_view2\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.mangshe.tvdown:id/splash_container\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12854596",
+  "versionName": "2.8",
+  "sha256": "99f9fd3fa4120cd122e1fa943aaad914831e7998fb49971b070d19d69c56679c",
+  "target": 6
+ },
+ {
+  "package": "com.m.mfood",
+  "name": "mFood",
+  "kind": "popup",
+  "group": "局部广告",
+  "activity": "com.zdyl.mfood.ui.home.MainActivity",
+  "selector": "[id=\"com.m.mfood:id/floatAdContainer\"] >n @ImageView[id=\"com.m.mfood:id/imgCloseAd\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.m.mfood:id/floatAdView\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/13350787",
+  "versionName": "4.3.7",
+  "sha256": "5ed4430150f25e326b546d83bc48223e5bd03be4416ba24b64b30967c68f1aa5",
+  "target": 45
+ },
+ {
+  "package": "com.lucky.luckyclient",
+  "name": "瑞幸咖啡",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.luckin.client.main.FirstActivity",
+  "selector": "[id=\"com.lucky.luckyclient:id/splash_content\"] >n @LinearLayout[id=\"com.lucky.luckyclient:id/tv_skip\"][clickable=true] >n TextView[text=\"跳过\"]",
+  "required": [
+   "[id=\"com.lucky.luckyclient:id/custom_home_top_banner\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12508764",
+  "versionName": "5.1.46",
+  "sha256": "01bc61c9fd85062c53ef6eb69d2a7d6770e489ce888002e748beeb8b6652c7ec",
+  "target": 12
+ },
+ {
+  "package": "com.lphtsccft.zlqqt2",
+  "name": "涨乐全球通",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.lphtsccft.zhangle.startup.SplashScreenActivity",
+  "selector": "[id=\"com.lphtsccft.zlqqt2:id/splash_view\"] >n @LinearLayout[id=\"com.lphtsccft.zlqqt2:id/countdown\"][clickable=true] >n TextView[id=\"com.lphtsccft.zlqqt2:id/countdown_skip\"][text=\"跳过\"]",
+  "required": [],
+  "snapshot": "https://i.gkd.li/i/12774860",
+  "versionName": "4.25.0",
+  "sha256": "add99e15a58fa1791d05c6d978bcdcc51be6613d8648587ff4b1c08917d41735",
+  "target": 15
+ },
+ {
+  "package": "com.lovebizhi.wallpaper",
+  "name": "爱壁纸",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.adesk.picasso.view.MainActivity",
+  "selector": "[id=\"com.byted.pangle:id/tt_splash_view\"] >n @View[id=\"com.byted.pangle:id/tt_splash_skip_btn\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.byted.pangle:id/tt_splash_express_container\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12859492",
+  "versionName": "4.9.8",
+  "sha256": "ccafbe60bec7593d29754e4cdbe38fcad65c6cc3f6e62e0c3dce463dc611cbda",
+  "target": 9
+ },
+ {
+  "package": "com.lolaage.tbulu.tools",
+  "name": "两步路户外助手",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.lolaage.tbulu.tools.ui.activity.WelcomeActivity",
+  "selector": "[id=\"com.lolaage.tbulu.tools:id/flAdContainer\"] >n @FrameLayout[id=\"com.lolaage.tbulu.tools:id/skipPart\"][clickable=true] >n TextView[id=\"com.lolaage.tbulu.tools:id/tvSkipping\"][text*=\"跳过\"][text.length<=14]",
+  "required": [],
+  "snapshot": "https://i.gkd.li/i/12882538",
+  "versionName": "6.6.6",
+  "sha256": "7efaa39cf56fcd734bab3f1cbd39b3a387ce7a2aaabfb542664eff08b273d91b",
+  "target": 12
+ },
+ {
+  "package": "com.lingan.seeyou",
+  "name": "美柚",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.meetyou.crsdk.CROpenScreenNewActivity",
+  "selector": "@LinearLayout[id=\"com.lingan.seeyou:id/rl_count_container\"][clickable=true] >n TextView[id=\"com.lingan.seeyou:id/tv_skip\"][text=\"跳过\"]",
+  "required": [],
+  "snapshot": "https://i.gkd.li/i/13065769",
+  "versionName": "8.57.0.0",
+  "sha256": "4e50036e1ad7dae7d67e624dba84065be100920422a9a98b47e5706a64bfb2ec",
+  "target": 7
+ },
+ {
+  "package": "com.lenovo.club.app",
+  "name": "联想",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.lenovo.club.app.AdActivity",
+  "selector": "@TextView[id=\"com.lenovo.club.app:id/tv_jump\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [
+   "[id=\"com.lenovo.club.app:id/iv_ad_content\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12829678",
+  "versionName": "V6.0.7",
+  "sha256": "5d46c07eff1bcbb5628202b8f7ff2f526d7f61978a7f3af3ada001ad872a6f39",
+  "target": 8
+ },
+ {
+  "package": "com.lemon.faceu",
+  "name": "Faceu激萌",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.android.maya.activity.SplashActivity",
+  "selector": "[id=\"com.lemon.faceu:id/ad_root_view\"] >n @View[id=\"com.byted.pangle:id/tt_splash_skip_btn\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.byted.pangle:id/tt_splash_express_container\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12855897",
+  "versionName": "6.7.4",
+  "sha256": "4f03bb52ff93279f2a0541088b7e17f3cdae75d8922f3d1a3fa820c9a5c2a951",
+  "target": 26
+ },
+ {
+  "package": "com.kwai.videoeditor",
+  "name": "快影",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.kwai.videoeditor.activity.splash.InnerVideoSplashActivity",
+  "selector": "@Button[id=\"com.kwai.videoeditor:id/b58\"][clickable=true][childCount=0][text=\"跳过\"]",
+  "required": [],
+  "snapshot": "https://i.gkd.li/i/12472610",
+  "versionName": "6.6.0.606002",
+  "sha256": "584770fd29f9ca26ede78b94c556a107a8fc9a9f15151160d3141a199d010c1e",
+  "target": 12
+ },
+ {
+  "package": "com.koudai.weidian.buyer",
+  "name": "微店",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.koudai.weidian.buyer.activity.SplashActivity",
+  "selector": "[id=\"com.koudai.weidian.buyer:id/splash_layout\"] >n @LinearLayout[id=\"com.koudai.weidian.buyer:id/skip_view\"][clickable=true] >n TextView[text=\"跳过\"]",
+  "required": [
+   "[id=\"com.koudai.weidian.buyer:id/splash_button\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12506297",
+  "versionName": "7.2.3",
+  "sha256": "ab6043dcdf143806a8a4d02628af70dd7894f6268f012382f37b963a3ce1dae1",
+  "target": 11
+ },
+ {
+  "package": "com.jx.cmcc.ict.ibelieve",
+  "name": "中国移动江西",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.mc10086.cmcc.view.tabs.AppTabFragment",
+  "selector": "[id=\"com.jx.cmcc.ict.ibelieve:id/start_page_view\"] >n @TextView[id=\"com.jx.cmcc.ict.ibelieve:id/video_time_skip\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [],
+  "snapshot": "https://i.gkd.li/i/12852491",
+  "versionName": "8.4.0",
+  "sha256": "2a90988a6ecfabf3f9b37ca560b77cac1305011efeb1212a740271b02f2661ae",
+  "target": 107
+ },
+ {
+  "package": "com.jujie.xbreader",
+  "name": "小白PDF阅读器",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.jujie.xbreader.ad.SplashActivity",
+  "selector": "[id=\"com.byted.pangle:id/tt_splash_view\"] >n @View[id=\"com.byted.pangle:id/tt_splash_skip_btn\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.byted.pangle:id/tt_splash_express_container\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12840884",
+  "versionName": "1.29",
+  "sha256": "9c753847387a5023a4ce427fee96c48f540967db4ec5ec2e350825cfd8b05f99",
+  "target": 10
+ },
+ {
+  "package": "com.jovetech.CloudSee.temp",
+  "name": "云视通",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.jovision.saas.ui.activity.splash.SplashActivity",
+  "selector": "[id=\"com.byted.pangle.m:id/tt_splash_view\"] >n @View[id=\"com.byted.pangle.m:id/tt_splash_skip_btn\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.byted.pangle.m:id/tt_splash_express_container\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12901732",
+  "versionName": "10.5.22",
+  "sha256": "26d253b2ae1b33845c7a4238b69321d26f96aee1a8176d56007052c4398767a8",
+  "target": 15
+ },
+ {
+  "package": "com.jooan.qiaoanzhilian",
+  "name": "乔安智联",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.jooan.biz_am.launcher.SplashActivity",
+  "selector": "[id=\"com.jooan.qiaoanzhilian:id/fl_ad\"] >n @TextView[clickable=true][childCount=0][text=\"跳过\"]",
+  "required": [
+   "[id=\"com.jooan.qiaoanzhilian:id/ad_explain\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/13197473",
+  "versionName": "5.3.14.8",
+  "sha256": "4b8c4302c2e644cd5fefe78b05fd0fe47b69889c9722c7669573410020db487e",
+  "target": 16
+ },
+ {
+  "package": "com.jingcai.apps.qualitydev",
+  "name": "到梦空间",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.jingcai.apps.qualitydev.qualitync.SplashActivity",
+  "selector": "@TextView[id=\"com.jingcai.apps.qualitydev:id/tv_toapp\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [],
+  "snapshot": "https://i.gkd.li/i/12838092",
+  "versionName": "4.5.6",
+  "sha256": "8ebc54b9fb98e7dddb1fddf9289f7d50694d70e8247d3ef43077837437b639dc",
+  "target": 9
+ },
+ {
+  "package": "com.jdd.motorfans",
+  "name": "摩托范",
+  "kind": "popup",
+  "group": "全屏广告",
+  "activity": "com.jdd.motorfans.modules.detail.DetailActivity2",
+  "selector": "[id=\"com.jdd.motorfans:id/ad_close_area\"] >n @ImageView[id=\"com.jdd.motorfans:id/ad_close\"][clickable=true][childCount=0][desc=\"关闭\"]",
+  "required": [
+   "[id=\"com.jdd.motorfans:id/ad_container\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/20918047",
+  "versionName": "3.64.81",
+  "sha256": "f72abaf50833f98d9f1f3bc458d81228a637bac7d4883b7c4ece39f9a3476015",
+  "target": 21
+ },
+ {
+  "package": "com.jd.iots",
+  "name": "京东小家",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.jd.smart.activity.LoadingActivity",
+  "selector": "@TextView[id=\"com.jd.iots:id/skip\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [
+   "[id=\"com.jd.iots:id/iv_ad_go\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12901733",
+  "versionName": "1.14.2",
+  "sha256": "9ab6ebceefdefa211d462ad44095dee80b06c4fd1eeb7f10b164bc0a7971ca3d",
+  "target": 10
+ },
+ {
+  "package": "com.ikang.official",
+  "name": "爱康约体检查报告",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.ikang.official.ui.AdvertActivity",
+  "selector": "@LinearLayout[id=\"com.ikang.official:id/llAdvertCountdown\"][clickable=true] >n TextView[text=\"跳过\"]",
+  "required": [
+   "[id=\"com.ikang.official:id/ivAdvert\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/13197061",
+  "versionName": "6.4.1",
+  "sha256": "19e16140646bdcac949a9169e8444fa61d4b5f58fa3ce0027bb3fbf5fc353bc4",
+  "target": 5
+ },
+ {
+  "package": "com.igpsport.igpsportandroid",
+  "name": "iGPSPORT",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.igpsport.globalapp.activity.SplashAdActivity",
+  "selector": "@TextView[id=\"com.igpsport.igpsportandroid:id/tvSkip\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [],
+  "snapshot": "https://i.gkd.li/i/12818230",
+  "versionName": "7.56.00",
+  "sha256": "7339a5bcc1c9887d0c41f0cca0f9c83419f443fba0cda53eb6e0c8dabda3da70",
+  "target": 8
+ },
+ {
+  "package": "com.iflytek.inputmethod",
+  "name": "讯飞输入法",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.iflytek.inputmethod.LauncherActivity",
+  "selector": "[id=\"com.iflytek.inputmethod.minigame:id/tt_splash_view\"] >n @View[id=\"com.iflytek.inputmethod.minigame:id/tt_splash_skip_btn\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.iflytek.inputmethod.minigame:id/tt_splash_express_container\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/13054922",
+  "versionName": "12.1.13",
+  "sha256": "94c4dc4a36594303c90fa6795c6b3d4daec73e8e0c667e5bdaeecc727a2530d8",
+  "target": 13
+ },
+ {
+  "package": "com.iflytek.inputmethod",
+  "name": "讯飞输入法",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.iflytek.inputmethod.settingsnew.splash.activity.NewSplashActivity",
+  "selector": "[id=\"com.iflytek.inputmethod.settingsnew:id/new_splash_ad_container\"] >n @LinearLayout[id=\"com.iflytek.inputmethod.settingsnew:id/ll_skip\"][clickable=true]",
+  "required": [
+   "[id=\"com.iflytek.inputmethod.settingsnew:id/fl_splash_container\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12906597",
+  "versionName": "12.1.12",
+  "sha256": "455a385b94316c4efa662f2831648d7ae0c2966f3ff04871bdc1c720fb6c38c8",
+  "target": 12
+ },
+ {
+  "package": "com.ifeng.news2",
+  "name": "凤凰新闻",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.ifeng.news2.activity.IfengTabMainActivity",
+  "selector": "[id=\"com.ifeng.news2:id/normal_ad_container\"] >n @LinearLayout[id=\"com.ifeng.news2:id/skip_layout\"][clickable=true] >n TextView[text=\"跳过\"]",
+  "required": [
+   "[id=\"com.ifeng.news2:id/rl_ad_content\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12705529",
+  "versionName": "7.66.0",
+  "sha256": "2f3afa343606e73ed1b087eb16ec978260d061593e7ef013736480047ffe121d",
+  "target": 413
+ },
+ {
+  "package": "com.hupu.games",
+  "name": "虎扑",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.hupu.android.bbs.detail.PostDetailActivity",
+  "selector": "[id=\"com.byted.pangle:id/tt_splash_view\"] >n @View[id=\"com.byted.pangle:id/tt_splash_skip_btn\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.byted.pangle:id/tt_splash_express_container\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12510962",
+  "versionName": "8.0.47.07183",
+  "sha256": "0dfa0de9132adf42e02dfb6e113faa4e97cb951385cc5a387cf911e626dd64cc",
+  "target": 11
+ },
+ {
+  "package": "com.huachenjie.shandong_school",
+  "name": "闪动校园",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.huachenjie.shandong_school.splash.SplashActivity",
+  "selector": "[id=\"com.byted.pangle:id/tt_splash_view\"] >n @View[id=\"com.byted.pangle:id/tt_splash_skip_btn\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.byted.pangle:id/tt_splash_express_container\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/13031192",
+  "versionName": "5.2.1",
+  "sha256": "d656e73b2db03c5e7c8e27438540d36f771525faf9b184d27a18170ae0580eab",
+  "target": 14
+ },
+ {
+  "package": "com.hihonor.android.totemweather",
+  "name": "荣耀天气",
+  "kind": "popup",
+  "group": "局部广告",
+  "activity": "com.hihonor.android.totemweather.WeatherHome",
+  "selector": "[id=\"com.hihonor.android.totemweather:id/ad_root\"] >n @ImageView[id=\"com.hihonor.android.totemweather:id/btn_close\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.hihonor.android.totemweather:id/tv_ad_description\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/19659583",
+  "versionName": "16.0.0.132",
+  "sha256": "f1a70edd92c5f8d4d70cfd0a2322aca094e5d8518588a081f4deb4aa0a3b35d7",
+  "target": 233
+ },
+ {
+  "package": "com.hanweb.android.zhejiang.activity",
+  "name": "浙里办",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.alibaba.gov.android.welcome.activity.DefaultWelcomeActivity",
+  "selector": "@TextView[id=\"com.hanweb.android.zhejiang.activity:id/gov_splash_tv_count_down\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [
+   "[id=\"com.hanweb.android.zhejiang.activity:id/gov_splash_iv_picture\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12913138",
+  "versionName": "7.7.0",
+  "sha256": "12e2127721d6c5d194a1fcf9917a392b3a346d72156868f54b63095edcbb3e3d",
+  "target": 7
+ },
+ {
+  "package": "com.gtgj.view",
+  "name": "高铁管家",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.gtgj.view.LaunchActivity",
+  "selector": "@FrameLayout[clickable=true] >n TextView[text=\"跳过\"]",
+  "required": [
+   "[id=\"com.gtgj.view:id/loadAdImageView\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12684583",
+  "versionName": "8.6",
+  "sha256": "d5fdcdc8f0884be033474172776116ea8b835fa8d3ce28776dbb6f63204ce0a2",
+  "target": 11
+ },
+ {
+  "package": "com.gstarmc.android",
+  "name": "CAD看图王",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.stone.app.ui.activity.AppSplashActivity",
+  "selector": "[id=\"com.byted.pangle:id/tt_splash_view\"] >n @View[id=\"com.byted.pangle:id/tt_splash_skip_btn\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.byted.pangle:id/tt_splash_express_container\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12855855",
+  "versionName": "5.6.2",
+  "sha256": "50db3f39b985aa565f807c22f32aa8230c1ee2c91f9361044c06e86ed7537358",
+  "target": 24
+ },
+ {
+  "package": "com.fiveplay",
+  "name": "5EPlay",
+  "kind": "popup",
+  "group": "局部广告",
+  "activity": "com.fiveplay.sihp_homepage.module.main.Main2Activity",
+  "selector": "[id=\"com.fiveplay:id/ll_ad_float\"] >n @ImageView[id=\"com.fiveplay:id/iv_ad_float_close\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.fiveplay:id/iv_ad_float\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/16825082",
+  "versionName": "6.1.7",
+  "sha256": "acf79b211ace6646db55b2286c221abca08b33ad777dd74075fd65eaa6dae9c2",
+  "target": 206
+ },
+ {
+  "package": "com.fiio.music",
+  "name": "飞傲音乐",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.fiio.music.activity.SplashActivity",
+  "selector": "@Button[id=\"com.fiio.music:id/btn_ad\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [
+   "[id=\"com.fiio.music:id/iv_ad\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12748933",
+  "versionName": "3.1.8",
+  "sha256": "56c70527e9ad8711ec21298e693c10821b5eef864e46031792a0ece5ddc944e1",
+  "target": 5
+ },
+ {
+  "package": "com.fengeek.f002",
+  "name": "fiil+",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.fengeek.f002.WelcomeActivity",
+  "selector": "@Button[id=\"com.fengeek.f002:id/we_img_skip\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [],
+  "snapshot": "https://i.gkd.li/i/13068924",
+  "versionName": "3.4.17",
+  "sha256": "4d92b9ecadb8983da1268568d1c7e892733cf89ad7d2bf8cf1e01fd902d0f60e",
+  "target": 8
+ },
+ {
+  "package": "com.fenbi.android.servant",
+  "name": "粉笔",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.fenbi.android.module.welcome.WelcomeActivity",
+  "selector": "@TextView[id=\"com.fenbi.android.servant:id/count_down_view\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [
+   "[id=\"com.fenbi.android.servant:id/ad_view\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12999805",
+  "versionName": "6.16.86",
+  "sha256": "f06ba8d702288b4d270b91865baa9b48b63b63e4936314451b80d7164742b5aa",
+  "target": 12
+ },
+ {
+  "package": "com.fcbox.hiveconsumer",
+  "name": "丰巢",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "kt.com.fcbox.hiveconsumer.app.business.advert.XWSplashActivity",
+  "selector": "[id=\"com.fcbox.hiveconsumer:id/ksad_preload_container\"] >n @FrameLayout[id=\"com.fcbox.hiveconsumer:id/ksad_splash_circle_skip_view\"][clickable=true] >n TextView[text=\"跳过\"]",
+  "required": [
+   "[id=\"com.fcbox.hiveconsumer:id/ksad_splash_root_container\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/13226664",
+  "versionName": "4.39.1",
+  "sha256": "8b7313cf4bc938bbc3ebd0a7e54a0603a2830f973f49a537f583eab34ecb7212",
+  "target": 30
+ },
+ {
+  "package": "com.facetech.konking",
+  "name": "人民日报",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.facetech.konking.MainActivity",
+  "selector": "[id=\"com.facetech.konking:id/ksad_preload_container\"] >n @FrameLayout[id=\"com.facetech.konking:id/ksad_splash_circle_skip_view\"][clickable=true] >n TextView[text=\"跳过\"]",
+  "required": [
+   "[id=\"com.facetech.konking:id/splash_container\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12841078",
+  "versionName": "1.6.4.0",
+  "sha256": "59cbd36914c8f05f54480a4f5e0fc7d21e0aa913b0b89e9db249658a63e23aee",
+  "target": 28
+ },
+ {
+  "package": "com.facetech.konking",
+  "name": "人民日报",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.facetech.konking.MainActivity",
+  "selector": "[id=\"com.byted.pangle:id/tt_splash_view\"] >n @View[id=\"com.byted.pangle:id/tt_splash_skip_btn\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.byted.pangle:id/tt_splash_express_container\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12841079",
+  "versionName": "1.6.4.0",
+  "sha256": "aae0fdf0137bd5d9f3cbe175d1e25c60a08260f657fa099214e6a42de651d77f",
+  "target": 15
+ },
+ {
+  "package": "com.excean.splay",
+  "name": "OurPlay加速器",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.excelliance.kxqp.gs.main.MainActivity",
+  "selector": "[id=\"com.excean.splay:id/adsRl\"] >n @TextView[clickable=true][childCount=0][text=\"跳过\"]",
+  "required": [
+   "[id=\"com.excean.splay:id/splash_container\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12684565",
+  "versionName": "6.6.3",
+  "sha256": "b9f17d4db2e9abe5a06b5656fc12d53cdcdee761719073bcf494adf6264f7cd6",
+  "target": 16
+ },
+ {
+  "package": "com.duokan.phone.remotecontroller",
+  "name": "万能遥控",
+  "kind": "popup",
+  "group": "局部广告",
+  "activity": "com.xiaomi.mitv.phone.remotecontroller.HoriWidgetMainActivityV2",
+  "selector": "[id=\"com.duokan.phone.remotecontroller:id/banner_view_include\"] >n @ImageView[id=\"com.duokan.phone.remotecontroller:id/image_close_banner\"][clickable=true][childCount=0][desc=\"关闭\"]",
+  "required": [
+   "[id=\"com.duokan.phone.remotecontroller:id/banner_image\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/22451785",
+  "versionName": "7.1.9M",
+  "sha256": "baae1e72dfaa500a235799169fabf2e8866220a0e0ca37644ce8a287f9242e5a",
+  "target": 50
+ },
+ {
+  "package": "com.duoduo.child.story",
+  "name": "儿歌多多",
+  "kind": "popup",
+  "group": "局部广告",
+  "activity": "com.duoduo.child.story.ui.activity.PlayActivity",
+  "selector": "[id=\"com.duoduo.child.story:id/v_ad_container\"] >n @ImageView[id=\"com.duoduo.child.story:id/iv_close_banner\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.duoduo.child.story:id/banner_container\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/15531352",
+  "versionName": "6.3.6.0",
+  "sha256": "60bf666eae2148aa68c562daa5d574597948845811fc19ad7f78a53b7c84a812",
+  "target": 12
+ },
+ {
+  "package": "com.duitang.main",
+  "name": "堆糖",
+  "kind": "popup",
+  "group": "全屏广告",
+  "activity": "com.duitang.main.business.main.NAMainActivity",
+  "selector": "@ImageView[id=\"com.duitang.main:id/popUpbtnClose\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.duitang.main:id/home_popup_ad_container\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/14332109",
+  "versionName": "8.31.0",
+  "sha256": "697cf6403d9dc0dadbbde7ba2bc04ae00230b612c2625241cebe0c2d21534e06",
+  "target": 34
+ },
+ {
+  "package": "com.duitang.main",
+  "name": "堆糖",
+  "kind": "popup",
+  "group": "全屏广告",
+  "activity": "com.duitang.main.business.display.ImageActivity",
+  "selector": "@ImageView[id=\"com.duitang.main:id/popUpbtnClose\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.duitang.main:id/home_popup_ad_container\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/13997011",
+  "versionName": "8.27.2",
+  "sha256": "5140236f6da5a930fc7612b05359356652e46b81b2d070033293532e5acfed77",
+  "target": 21
+ },
+ {
+  "package": "com.duitang.main",
+  "name": "堆糖",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.duitang.main.activity.SplashActivity",
+  "selector": "[id=\"com.byted.pangle:id/tt_splash_view\"] >n @View[id=\"com.byted.pangle:id/tt_splash_skip_btn\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.byted.pangle:id/tt_splash_express_container\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/13202185",
+  "versionName": "8.24.0",
+  "sha256": "67ffebeebdf8bcbf19820019ef3368d09a076eb0cb6923de4671111fb6d00df5",
+  "target": 14
+ },
+ {
+  "package": "com.douguo.recipe",
+  "name": "豆果美食",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.douguo.recipe.MainActivity",
+  "selector": "[id=\"com.douguo.recipe:id/splash_widget\"] >n @LinearLayout[id=\"com.douguo.recipe:id/ad_jump\"][clickable=true] >n TextView[text=\"跳过\"]",
+  "required": [
+   "[id=\"com.douguo.recipe:id/ad_view\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/13215621",
+  "versionName": "7.3.2.2",
+  "sha256": "890e7b4dcb6a3e870f4ce194a17cda96d56d2cd32323ae1bb0e303cf2422dd1b",
+  "target": 9
+ },
+ {
+  "package": "com.didikee.gifparser",
+  "name": "GIF助手",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.gif.SplashAdActivity",
+  "selector": "@TextView[id=\"com.didikee.gifparser:id/skip_view\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [
+   "[id=\"com.didikee.gifparser:id/splash_container\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12674390",
+  "versionName": "3.6.4",
+  "sha256": "fe0d92860b0e1331aed8a3a94c4a9690c5b79107351eb8892d8327a574277686",
+  "target": 7
+ },
+ {
+  "package": "com.ctm",
+  "name": "CTM Buddy",
+  "kind": "popup",
+  "group": "局部广告",
+  "activity": "com.ctm.home.page.MainActivity",
+  "selector": "[id=\"com.ctm:id/fl_bottom_adv\"] >n @ImageButton[id=\"com.ctm:id/btn_close\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.ctm:id/banner_adv\"][desc=\"廣告\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/13350612",
+  "versionName": "6.3.10",
+  "sha256": "57f6a6587d5dd369cb6f122b6b1fcaa5dbffb63724c919d3640870f239294a3d",
+  "target": 59
+ },
+ {
+  "package": "com.cqcsy.ifvod",
+  "name": "爱壹帆",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.cqcsy.lgsp.main.SplashActivity",
+  "selector": "[id=\"com.cqcsy.ifvod:id/splashContent\"] >n @TextView[id=\"com.cqcsy.ifvod:id/skipTips\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [
+   "[id=\"com.cqcsy.ifvod:id/splashImage\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12793228",
+  "versionName": "1.6.1",
+  "sha256": "36add6a7b2d588bf376517d3b3c019e91fdc20a7f1b9aba4de59d55da5eb5854",
+  "target": 10
+ },
+ {
+  "package": "com.cnki.view",
+  "name": "知网文化",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.cnki.view.core.tramp.main.SplashActivity",
+  "selector": "@TextView[id=\"com.cnki.view:id/tv_advert_skip\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [
+   "[id=\"com.cnki.view:id/iv_advert\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12755696",
+  "versionName": "1.2.5",
+  "sha256": "6f6e0e2257307af314da52102ea7b3cd062d2692b6f664c8a261c9e94e99c8b5",
+  "target": 9
+ },
+ {
+  "package": "com.cnki.client",
+  "name": "手机知网",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.cnki.client.core.tramp.SplashActivity",
+  "selector": "@TextView[id=\"com.cnki.client:id/tv_advert_skip\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [
+   "[id=\"com.cnki.client:id/iv_advert\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12854474",
+  "versionName": "8.6.3",
+  "sha256": "b51000dc96d8f30be4002d8ed3493b3a2e80bb9774ffb3978614e00597080c5c",
+  "target": 9
+ },
+ {
+  "package": "com.chipsea.btcontrol",
+  "name": "OKOK",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.chipsea.btcontrol.InitActivity",
+  "selector": "[id=\"com.byted.pangle.m:id/tt_splash_view\"] >n @View[id=\"com.byted.pangle.m:id/tt_splash_skip_btn\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.byted.pangle.m:id/tt_splash_express_container\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/13115472",
+  "versionName": "3.6.1.5",
+  "sha256": "def483d9b54b9d4dee8765fbb9807580a2796fdb0f3a46bca9a5b36afd4ca31b",
+  "target": 14
+ },
+ {
+  "package": "com.bytxmt.banyuetan",
+  "name": "半月谈",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.bytxmt.banyuetan.activity.LauncherActivity",
+  "selector": "@Button[id=\"com.bytxmt.banyuetan:id/activity_launcher_ad_time_bt\"][clickable=true][childCount=0][text=\"跳过\"]",
+  "required": [
+   "[id=\"com.bytxmt.banyuetan:id/ll_banner\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/13166668",
+  "versionName": "5.0.1",
+  "sha256": "21c1951dcb86f3babb1389fb395b7e6691915d12c124b17abbe89b5ddab3db38",
+  "target": 10
+ },
+ {
+  "package": "com.bxkj.student",
+  "name": "体适能",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.bxkj.student.splash.SplashActivity",
+  "selector": "[id=\"com.bxkj.student:id/adsFl\"] >n @TextView[id=\"com.bxkj.student:id/tv_time\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [],
+  "snapshot": "https://i.gkd.li/i/12882766",
+  "versionName": "1.9.4",
+  "sha256": "dbad0669c00781d3c2ad4a1f51fb6904442861588f4ad97700dca7012925f558",
+  "target": 7
+ },
+ {
+  "package": "com.bwton.szfreego",
+  "name": "苏e行",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.bwton.szfreego.business.LaunchActivity",
+  "selector": "[id=\"com.bwton.szfreego:id/splash_view\"] >n @TextView[id=\"com.bwton.szfreego:id/tvSkip\"][clickable=true][childCount=0]",
+  "required": [],
+  "snapshot": "https://i.gkd.li/i/12749225",
+  "versionName": "3.22.0",
+  "sha256": "21787071475af6993d2ac0c6a1201ab9ec4fb7fc6345b4f714f822df52b3eae8",
+  "target": 9
+ },
+ {
+  "package": "com.bw30.zsch",
+  "name": "四川航空",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.bw.zsch.FirstDataLoadActivity",
+  "selector": "@TextView[id=\"com.bw30.zsch:id/timer_text\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [],
+  "snapshot": "https://i.gkd.li/i/12882991",
+  "versionName": "6.9.1",
+  "sha256": "ce882b384f2e9e8373f406ad9880a27449292ec45bd3fb80b5cbbc96b73a509b",
+  "target": 5
+ },
+ {
+  "package": "com.benew.ntt",
+  "name": "牛听听",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.benew.ntt.AdActivity",
+  "selector": "[id=\"com.benew.ntt:id/ad_content_layout\"] >n @TextView[id=\"com.benew.ntt:id/ad_skip\"][clickable=true][childCount=0][text=\"跳过\"]",
+  "required": [
+   "[id=\"com.benew.ntt:id/ad_cover_view\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12740387",
+  "versionName": "2.8.6",
+  "sha256": "10b076ee83fb5d168a2c240d1c2f1c4f1240ab4584fadd33fa55181e0ffb491a",
+  "target": 7
+ },
+ {
+  "package": "com.bbk.appstore",
+  "name": "vivo应用商店",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.bbk.appstore.ui.AppStore",
+  "selector": "@TextView[clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [
+   "[id=\"com.bbk.appstore:id/splash_custom_view\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12847395",
+  "versionName": "9.4.2.0",
+  "sha256": "9781420eb7b1f4340c0fb58a65fafa31113c5f850526764630b9b7c6670eb09d",
+  "target": 12
+ },
+ {
+  "package": "com.banjixiaoguanjia.app",
+  "name": "班级小管家",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.zero.flutter_gromore_ads.page.AdSplashActivity",
+  "selector": "[id=\"com.byted.pangle:id/tt_splash_view\"] >n @View[id=\"com.byted.pangle:id/tt_splash_skip_btn\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.byted.pangle:id/tt_splash_express_container\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12904614",
+  "versionName": "2.8.7",
+  "sha256": "dc729431bc8ddc5ec1ee1a32b2889f8ac87d469686967008f0d3032529c4155a",
+  "target": 12
+ },
+ {
+  "package": "com.baidu.xin.aiqicha",
+  "name": "爱企查",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.baidu.newbridge.fast.MainFastActivity",
+  "selector": "[id=\"com.baidu.xin.aiqicha:id/splash_view\"] >n @TextView[id=\"com.baidu.xin.aiqicha:id/time\"][clickable=true][childCount=0][text=\"跳过\"]",
+  "required": [],
+  "snapshot": "https://i.gkd.li/i/12755760",
+  "versionName": "2.31.0",
+  "sha256": "e67de7ea362a4a8befd84ed01612778d43c1f670056877b63943c46cd4f18694",
+  "target": 8
+ },
+ {
+  "package": "com.baidu.wenku",
+  "name": "百度文库",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.baidu.wenku.splash.view.activity.WelcomeActivity",
+  "selector": "@RelativeLayout[id=\"com.baidu.wenku:id/skip_ad_layout\"][clickable=true] >n TextView[id=\"com.baidu.wenku:id/jump_second\"][text*=\"跳过\"][text.length<=14]",
+  "required": [],
+  "snapshot": "https://i.gkd.li/i/12520204",
+  "versionName": "8.2.51",
+  "sha256": "eaa6890cf7b55bfb6eb9b30c68079e51c707a10d968259c1e8b3654aab6b9744",
+  "target": 7
+ },
+ {
+  "package": "com.baidu.input_huawei",
+  "name": "百度输入法华为定制版",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.baidu.input.shop.ui.home.ImeShopMainActivity",
+  "selector": "[id=\"com.baidu.input_huawei:id/mob_sdk_splash_ad\"] >n @TextView[clickable=true][childCount=0][text=\"跳过\"]",
+  "required": [
+   "[id=\"com.baidu.input_huawei:id/splash_view\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/16493628",
+  "versionName": "8.2.403.106",
+  "sha256": "ddb632f7e5aed2624f385eca9d1083021cd240d36d96a82aa46c9a6228504e62",
+  "target": 29
+ },
+ {
+  "package": "com.baidu.input",
+  "name": "百度输入法",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.baidu.input.ImeAppMainActivity",
+  "selector": "[id=\"com.baidu.input:id/sdk_splash_ad\"] >n @TextView[clickable=true][childCount=0][text=\"跳过\"]",
+  "required": [
+   "[id=\"com.baidu.input:id/splash\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/15376423",
+  "versionName": "12.4.6.2",
+  "sha256": "bfa69400b8067ccac746bea3209aca92a9838a4e2f2d3953c1fcb34a493ee86f",
+  "target": 230
+ },
+ {
+  "package": "com.baidu.input",
+  "name": "百度输入法",
+  "kind": "popup",
+  "group": "局部广告",
+  "activity": "com.baidu.input.ImeAppMainActivity",
+  "selector": "[id=\"com.baidu.input:id/bottom_banner_view_container\"] >n @ImageView[id=\"com.baidu.input:id/close_btn\"][clickable=true][childCount=0]",
+  "required": [],
+  "snapshot": "https://i.gkd.li/i/15320990",
+  "versionName": "12.4.5.31",
+  "sha256": "a229120f0b22cdb67ae0726ccf71b094974a9568abd338bd76664f31d24341ae",
+  "target": 141
+ },
+ {
+  "package": "com.baidu.baike",
+  "name": "百度百科",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.baidu.baike.activity.SplashActivity",
+  "selector": "@TextView[id=\"com.baidu.baike:id/btn_skip\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [
+   "[id=\"com.baidu.baike:id/iv_splash\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12755714",
+  "versionName": "5.3.8.0",
+  "sha256": "4b8244839d0bf185ebbf37c51ba24aafee44306419c8f167d0c53d2aca2f027f",
+  "target": 11
+ },
+ {
+  "package": "com.aster.zhbj",
+  "name": "喵上漫画",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.huawei.android.launcher.unihome.UniHomeLauncher",
+  "selector": "[id=\"com.byted.pangle.m:id/tt_splash_view\"] >n @View[id=\"com.byted.pangle.m:id/tt_splash_skip_btn\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.byted.pangle.m:id/tt_splash_express_container\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/13043344",
+  "versionName": "v1.10.6",
+  "sha256": "2925598c0e22062a3032c0e41884fc9e9bc8c51a9f71044da690d8a85a333baa",
+  "target": 17
+ },
+ {
+  "package": "com.aster.zhbj",
+  "name": "喵上漫画",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.aster.comic.app.view.reader.ReaderActivity",
+  "selector": "[id=\"com.byted.pangle.m:id/tt_splash_view\"] >n @View[id=\"com.byted.pangle.m:id/tt_splash_skip_btn\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.byted.pangle.m:id/tt_splash_express_container\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/13043320",
+  "versionName": "v1.10.6",
+  "sha256": "c5cff1b5e5e013047d1acc0920ae8d0c284ffd96a308c59b5f53b7fdd747dc27",
+  "target": 17
+ },
+ {
+  "package": "com.appbyme.app283982",
+  "name": "SDGun社区",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "net.duohuo.magappx.main.WelcomeActivity",
+  "selector": "@TextView[id=\"com.appbyme.app283982:id/close\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [],
+  "snapshot": "https://i.gkd.li/i/13206391",
+  "versionName": "2.80",
+  "sha256": "7f0d90b62c997361a4226e71eafdc96f7df36205ac234926f9822a8110efad31",
+  "target": 8
+ },
+ {
+  "package": "com.android36kr.app",
+  "name": "36氪",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.android36kr.app.ui.LogoActivity",
+  "selector": "@TextView[id=\"com.android36kr.app:id/tv_skip\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [
+   "[id=\"com.android36kr.app:id/tv_ad\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12774811",
+  "versionName": "9.76.0",
+  "sha256": "df5860ab53d95e9389dff61b3d9bfdd69c8d3107a6f9fef08f4f6c29349d789c",
+  "target": 11
+ },
+ {
+  "package": "com.alibaba.ailabs.tg",
+  "name": "天猫精灵",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.alibaba.ailabs.tg.splash.WelcomeActivity",
+  "selector": "@TextView[id=\"com.alibaba.ailabs.tg:id/operation_ad_skip_text\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [
+   "[id=\"com.alibaba.ailabs.tg:id/operation_ad_ico_small\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12819744",
+  "versionName": "7.15.2",
+  "sha256": "2c043d3d60e57c391264ccedb3eee184b8bbca16ec0aab9d855fc050759ca9f0",
+  "target": 9
+ },
+ {
+  "package": "com.alibaba.ailabs.tg",
+  "name": "天猫精灵",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.alibaba.ailabs.tg.splash.WelcomeActivity",
+  "selector": "[id=\"com.alibaba.ailabs.tg:id/fl_ad\"] >n @TextView[clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [
+   "[id=\"com.alibaba.ailabs.tg:id/operation_container\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12814080",
+  "versionName": "7.15.4",
+  "sha256": "50952e39ede7190b1d0da829fdb20786529aff71f7fc4b248f861a1c4f0b5a64",
+  "target": 13
+ },
+ {
+  "package": "com.aihuishou.opt",
+  "name": "拍机堂",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.aihuishou.opt.ui.splash.SplashActivity",
+  "selector": "@TextView[id=\"com.aihuishou.opt:id/count_down_tv\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [],
+  "snapshot": "https://i.gkd.li/i/13197573",
+  "versionName": "2.82.0",
+  "sha256": "a49ade1964530decdf79cf3e97bb366b311f1ac4632e5538420e490d4471c8cf",
+  "target": 9
+ },
+ {
+  "package": "com.able.wisdomtree",
+  "name": "知到",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.example.advertisement_business.advertisement.AdvertisementActivity",
+  "selector": "@TextView[id=\"com.able.wisdomtree:id/tv_skip\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [
+   "[id=\"com.able.wisdomtree:id/iv_ad\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12838048",
+  "versionName": "4.9.0",
+  "sha256": "83109fa9ac223408f5b4fe8f280d8662ca973ac9c0d43aa5dae946b441dc2546",
+  "target": 15
+ },
+ {
+  "package": "com.Kingdee.Express",
+  "name": "快递100",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.Kingdee.Express.module.splash.SplashActivity",
+  "selector": "[id=\"com.Kingdee.Express:id/rl_splash_container\"] >n @TextView[clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [],
+  "snapshot": "https://i.gkd.li/i/12775998",
+  "versionName": "8.8.1",
+  "sha256": "c6886c2df640481cd9b0eed7a1ef593174f63978f40a255f8c419c1aa960b57b",
+  "target": 10
+ },
+ {
+  "package": "cn.missevan",
+  "name": "猫耳FM",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "cn.missevan.activity.MainActivity",
+  "selector": "[id=\"cn.missevan:id/view_splash\"] >n @RelativeLayout[id=\"cn.missevan:id/skip_layout\"][clickable=true] >n TextView[id=\"cn.missevan:id/skip_title\"][text=\"跳过\"]",
+  "required": [
+   "[id=\"cn.missevan:id/iv_splash_cover\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12908434",
+  "versionName": "6.0.3",
+  "sha256": "6103ab64ac24b6eb98093a858d4cd37e3e344042bdd2a64525b435f8f2ae9197",
+  "target": 18
+ },
+ {
+  "package": "cn.lezhi.speedtest",
+  "name": "网速管家",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "cn.lezhi.speedtest.welcome.WelcomeActivity",
+  "selector": "[id=\"com.byted.pangle:id/tt_splash_view\"] >n @View[id=\"com.byted.pangle:id/tt_splash_skip_btn\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.byted.pangle:id/tt_splash_express_container\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/13544242",
+  "versionName": "7.3.7",
+  "sha256": "76d7e4907971c1535d89cae734e1ca4fd7f6c243d79800cf579b915c79158131",
+  "target": 11
+ },
+ {
+  "package": "cn.gyyx.phonekey",
+  "name": "光宇游戏",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "cn.gyyx.phonekey.ui.dialog.AdDialog",
+  "selector": "[id=\"cn.gyyx.phonekey:id/rl_ad\"] >n @RelativeLayout[id=\"cn.gyyx.phonekey:id/rl_ad_pass\"][clickable=true] >n TextView[id=\"cn.gyyx.phonekey:id/tv_ad_pass\"][text*=\"跳过\"][text.length<=14]",
+  "required": [
+   "[id=\"cn.gyyx.phonekey:id/iv_ad\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12712285",
+  "versionName": "5.0.8",
+  "sha256": "911a80180c40c15c636d800751329d8957a713e109bcbf9d20dd29e08b344245",
+  "target": 6
+ },
+ {
+  "package": "cn.guancha.app",
+  "name": "观察者",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "cn.guancha.app.ui.activity.WelcomeActivity",
+  "selector": "@TextView[id=\"cn.guancha.app:id/tv_jump_btn\"][clickable=true][childCount=0][text=\"跳过\"]",
+  "required": [],
+  "snapshot": "https://i.gkd.li/i/12907063",
+  "versionName": "8.3.55",
+  "sha256": "cf24cfbd6450517a893b2893a40039dd5e22e146df3d97c027f27c68268f686c",
+  "target": 8
+ },
+ {
+  "package": "cn.edu.hit.welink",
+  "name": "哈工大APP",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "huawei.w3.ui.welcome.W3SplashScreenActivity",
+  "selector": "@Button[id=\"cn.edu.hit.welink:id/skip_button\"][clickable=true][childCount=0][text=\"跳过\"]",
+  "required": [
+   "[id=\"cn.edu.hit.welink:id/advertisement_image_view\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12710980",
+  "versionName": "7.22.9",
+  "sha256": "43ff2a66c48ecd19dfd3a905ab5f375aaf38d8829938b62d18baef0032eb2caa",
+  "target": 5
+ },
+ {
+  "package": "cn.com.yunma.school.app",
+  "name": "易校园",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.yunma.app.ui.start.SplashActivity",
+  "selector": "[id=\"com.byted.pangle.m:id/tt_splash_view\"] >n @View[id=\"com.byted.pangle.m:id/tt_splash_skip_btn\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.byted.pangle.m:id/tt_splash_express_container\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/13179898",
+  "versionName": "5.4.7",
+  "sha256": "26b600e92fd757ec77d3b8058aee7afe7eccb02d63db1e2ff86b658b3ba9846a",
+  "target": 10
+ },
+ {
+  "package": "cn.com.open.mooc",
+  "name": "慕课网",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.imooc.component.imoocmain.splash.MCSplashActivity",
+  "selector": "@LinearLayout[id=\"cn.com.open.mooc:id/stepOver\"][clickable=true] >n TextView[text=\"跳过\"]",
+  "required": [],
+  "snapshot": "https://i.gkd.li/i/13185441",
+  "versionName": "8.4.5",
+  "sha256": "1c6b7e815d903d76bcd8375ac7aa9c70e145a0e6c87bada3c42984cda7386969",
+  "target": 10
+ },
+ {
+  "package": "cn.ccspeed",
+  "name": "CC加速器",
+  "kind": "popup",
+  "group": "局部广告",
+  "activity": "cn.ccspeed.app.MainActivity",
+  "selector": "[id=\"cn.ccspeed:id/layout_popup_activity\"] >n @ImageView[id=\"cn.ccspeed:id/popup_activity_close\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"cn.ccspeed:id/fl_banner\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/13539299",
+  "versionName": "2.7",
+  "sha256": "62bad34e27aa20ca1f8087f1c10dad51e815d745ee6c8cc2c4a2abafb1b26c9c",
+  "target": 98
+ },
+ {
+  "package": "cmccwm.mobilemusic",
+  "name": "咪咕音乐",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "cmccwm.mobilemusic.ui.SplashActivity",
+  "selector": "[id=\"cmccwm.mobilemusic.base_runtime:id/splash_root_layout\"] >n @LinearLayout[id=\"cmccwm.mobilemusic.base_runtime:id/bt_skip_ad\"][clickable=true] >n TextView[text=\"跳过\"]",
+  "required": [
+   "[id=\"cmccwm.mobilemusic.base_runtime:id/splash_ad_layout\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12852498",
+  "versionName": "7.35.0",
+  "sha256": "3167b14c5496ee2602fd68ddfd5305442034dddd19b3abf5bba7210f8287911e",
+  "target": 8
+ },
+ {
+  "package": "chuxin.shimo.shimowendang",
+  "name": "石墨文档",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "chuxin.shimo.shimowendang.MainActivity",
+  "selector": "[id=\"com.byted.pangle:id/tt_splash_view\"] >n @View[id=\"com.byted.pangle:id/tt_splash_skip_btn\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.byted.pangle:id/tt_splash_express_container\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12894163",
+  "versionName": "3.17.20",
+  "sha256": "566f9183dedfa3c2ceafe4d58b5599e7de48db337c5f20c9ac8d2b3850a820e6",
+  "target": 15
+ },
+ {
+  "package": "chuxin.shimo.shimowendang",
+  "name": "石墨文档",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "chuxin.shimo.shimowendang.launchad.mediatom.MediatomActivity",
+  "selector": "[id=\"com.byted.pangle:id/tt_splash_view\"] >n @View[id=\"com.byted.pangle:id/tt_splash_skip_btn\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.byted.pangle:id/tt_splash_express_container\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12894158",
+  "versionName": "3.17.20",
+  "sha256": "c87b5b2593e04751ddb056a1de7e7d4083d8f621bb51ef9cb4d23bbe7ae2bddb",
+  "target": 15
+ },
+ {
+  "package": "bluechips.app.greenlife",
+  "name": "绿地智生活",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "cn.net.bluechips.bcapp.ui.activities.SplashActivity",
+  "selector": "@Button[id=\"bluechips.app.greenlife:id/skip\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [],
+  "snapshot": "https://i.gkd.li/i/13206426",
+  "versionName": "2.3.4",
+  "sha256": "e445e4a2535f32fd39d5c3d3c67b8423ab62f1058dd8420d95151aa6fca7409d",
+  "target": 7
+ },
+ {
+  "package": "app.podcast.cosmos",
+  "name": "小宇宙",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "io.iftech.android.podcast.app.home.main.view.MainActivity",
+  "selector": "@TextView[id=\"app.podcast.cosmos:id/tvSkip\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [
+   "[id=\"app.podcast.cosmos:id/tvAdIndicator\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12883661",
+  "versionName": "2.57.1",
+  "sha256": "c28220b180fe42e1eb45869b5305b292eb9d125a7d13b4685720d87e3ad8bd93",
+  "target": 9
+ },
+ {
+  "package": "app.esou",
+  "name": "闪电侠",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "one.easybox.app.ui.activity.SplashActivity",
+  "selector": "[id=\"com.byted.pangle:id/tt_splash_view\"] >n @View[id=\"com.byted.pangle:id/tt_splash_skip_btn\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.byted.pangle:id/tt_splash_express_container\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/13187789",
+  "versionName": "1.2.3",
+  "sha256": "4027fc66edaa6e26f2292bee3fece6ab9e9f8d66376db4dc9138738bd1b9377f",
+  "target": 14
+ },
+ {
+  "package": "me.chunyu.ChunyuDoctor",
+  "name": "春雨医生",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "me.chunyu.ChunyuDoctor.Activities.WelcomeActivity",
+  "selector": "@TextView[id=\"me.chunyu.ChunyuDoctor:id/welcome_tv_timer\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [
+   "[id=\"me.chunyu.ChunyuDoctor:id/welcome_iv_ad\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12661722",
+  "versionName": "10.4.2",
+  "sha256": "a95aa951caaefc2994fa782df5ec5e9f1574016acc501fb53013bcecd5f7efe8",
+  "target": 9
+ },
+ {
+  "package": "io.dcloud.H576E6CC7",
+  "name": "鱼泡网",
+  "kind": "popup",
+  "group": "局部广告",
+  "activity": "com.yupao.entry.MainActivity",
+  "selector": "[id=\"io.dcloud.H576E6CC7:id/adView\"] >n @ImageView[id=\"io.dcloud.H576E6CC7:id/ad_close\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"io.dcloud.H576E6CC7:id/ad_action\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/14731762",
+  "versionName": "6.0.1",
+  "sha256": "516f204bd4da5db7b1f2142e2f38bd89af5759a62fb8474c9da938f4f071b00f",
+  "target": 116
+ },
+ {
+  "package": "com.wifi.masterkey.lite",
+  "name": "万能钥匙",
+  "kind": "popup",
+  "group": "分段广告",
+  "activity": "com.wifitutu.ui.main.HomeMainActivity",
+  "selector": "[id=\"com.zm.wfsdk:id/wf_sdk_native_express_ad_container\"] >n @RelativeLayout[id=\"com.zm.wfsdk:id/wf_sdk_native_express_close_rl\"][clickable=true]",
+  "required": [
+   "[id=\"com.zm.wfsdk:id/wf_sdk_native_express_ad_icon_iv\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/22801665",
+  "versionName": "1.1.50",
+  "sha256": "f832045bcd98085ae5d5046bdabb753725109be3af526a38ee8274b9f2fea8b6",
+  "target": 140
+ },
+ {
+  "package": "com.vyou.vcameraclient",
+  "name": "盯盯拍",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.vyou.app.ui.activity.SplashActivity",
+  "selector": "[id=\"com.byted.pangle.m:id/tt_splash_view\"] >n @View[id=\"com.byted.pangle.m:id/tt_splash_skip_btn\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.byted.pangle.m:id/tt_splash_express_container\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/13042916",
+  "versionName": "v7.2.13.0926",
+  "sha256": "c6c5c95072a3e6ca564ebd65f7aa0dc48ca7f90ab2817fa45e304fabb5033df8",
+  "target": 14
+ },
+ {
+  "package": "com.vivo.space",
+  "name": "vivo 官网",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.vivo.space.ui.LogoActivity",
+  "selector": "[id=\"com.vivo.space:id/logo_adv_layout\"] >n @TextView[id=\"com.vivo.space:id/timer\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [
+   "[id=\"com.vivo.space:id/adv_layout\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/13197585",
+  "versionName": "7.7.0.1",
+  "sha256": "a3d0a2e4752229fe1150e39637e904a079a42d12ea098fe98498479dbb53ca1e",
+  "target": 42
+ },
+ {
+  "package": "com.videogo",
+  "name": "萤石云视频",
+  "kind": "popup",
+  "group": "分段广告",
+  "activity": "com.videogo.main.MainTabActivity",
+  "selector": "[id=\"com.videogo:id/ad_view_group\"] >n @ImageView[id=\"com.videogo:id/ad_close\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.videogo:id/ad_label\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/13255684",
+  "versionName": "6.12.2.231030",
+  "sha256": "d38ec985820d599c27d95cd979b4f950e5937dcb2ed1d555d423ccbff34dccfe",
+  "target": 55
+ },
+ {
+  "package": "com.twitter.android",
+  "name": "X(Twitter)",
+  "kind": "popup",
+  "group": "分段广告",
+  "activity": "com.twitter.app.main.MainActivity",
+  "selector": "@LinearLayout[id=\"com.twitter.android:id/av_skip_badge_container\"][clickable=true]",
+  "required": [
+   "[id=\"com.twitter.android:id/advertiser_attribution\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/14782884",
+  "versionName": "10.32.0-release.1",
+  "sha256": "80fb2c314772107ca83dc6c3e9ce0429c06692c520a4fd3a8a643e2d05580090",
+  "target": 134
+ },
+ {
+  "package": "com.tongtongsuo.app",
+  "name": "通通锁",
+  "kind": "popup",
+  "group": "全屏广告",
+  "activity": "com.beizi.ad.internal.activity.BeiZiInterstitialActivity",
+  "selector": "[id=\"com.tongtongsuo.app:id/beizi_interstitial_ad_container_ll\"] >n @RelativeLayout[id=\"com.tongtongsuo.app:id/beizi_interstitial_ad_close_container_rl\"][clickable=true]",
+  "required": [
+   "[id=\"com.tongtongsuo.app:id/beizi_interstitial_ad_content_rl\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/18309693",
+  "versionName": "7.8.0",
+  "sha256": "3f9b749ec18d22226e81f789015b369543883afc0c13338861b8a768b8582e8c",
+  "target": 10
+ },
+ {
+  "package": "com.tmall.campus.and",
+  "name": "天猫校园",
+  "kind": "popup",
+  "group": "局部广告",
+  "activity": "com.tmall.campus.bizwebview.ui.CampusWebActivity",
+  "selector": "[id=\"com.tmall.campus.and:id/banner\"] >n @ImageView[id=\"com.tmall.campus.and:id/iv_close_ad\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.tmall.campus.and:id/fl_ad\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/22871032",
+  "versionName": "4.2.4",
+  "sha256": "2f4de1647f521fa3e821854b19d1e88aa46fec5401073ab9301756fcb11cdfec",
+  "target": 60
+ },
+ {
+  "package": "com.tmall.campus.and",
+  "name": "天猫校园",
+  "kind": "popup",
+  "group": "局部广告",
+  "activity": "com.tmall.campus.scancode.activity.ToolsCaptureActivity",
+  "selector": "[id=\"com.tmall.campus.and:id/banner\"] >n @ImageView[id=\"com.tmall.campus.and:id/iv_close_ad\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.tmall.campus.and:id/fl_ad\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/22558370",
+  "versionName": "4.2.0",
+  "sha256": "fa2ee4bafe60a1d91561fdcf79004a2f9d60b0054055b2c1b6ac2d821c9d7d5e",
+  "target": 37
+ },
+ {
+  "package": "com.tima.carnet.m.main",
+  "name": "钛马星",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.tima.carnet.m.main.LaunchActivity",
+  "selector": "[id=\"com.tima.carnet.m.main:id/splash_container\"] >n @View[id=\"com.byted.pangle:id/tt_splash_skip_btn\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.byted.pangle:id/tt_splash_express_container\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12594574",
+  "versionName": "5.3.221223.1",
+  "sha256": "eaa963db76c816bdf1876c34e91ffcfe9ebd8297e80099ae09275da82695f0dc",
+  "target": 30
+ },
+ {
+  "package": "com.tencent.qt.qtl",
+  "name": "掌上英雄联盟",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.tencent.zone.main.MainZoneHomeActivity",
+  "selector": "@TextView[clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [
+   "[id=\"com.tencent.qt.qtl:id/splash_holder\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12793273",
+  "versionName": "10.3.0",
+  "sha256": "445524e4c9079fd9e97e54d053208db2ccbd2da11a772e9bbeccb8e531d685b0",
+  "target": 13
+ },
+ {
+  "package": "com.soft.blued",
+  "name": "Blued",
+  "kind": "popup",
+  "group": "全屏广告",
+  "activity": "com.blued.android.core.ui.TransparentActivity",
+  "selector": "@ImageButton[id=\"com.soft.blued:id/img_close\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.soft.blued:id/blued_ad_layout\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/14310618",
+  "versionName": "7.25.0",
+  "sha256": "7865c3f1bf1e195cb7fd1e451d7f55e1dcf350ea996d347972ea24d7d018bccc",
+  "target": 9
+ },
+ {
+  "package": "com.soft.blued",
+  "name": "Blued",
+  "kind": "popup",
+  "group": "全屏广告",
+  "activity": "com.blued.android.core.ui.TerminalActivity",
+  "selector": "[id=\"com.soft.blued:id/cl_promotion_dialog\"] >n @ImageView[id=\"com.soft.blued:id/iv_close\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.soft.blued:id/iv_promotion_bg\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/14157519",
+  "versionName": "7.25.0",
+  "sha256": "628a645402c445e046a8d6576aa59c1045453e344468cf1d07e3aca740893f5d",
+  "target": 19
+ },
+ {
+  "package": "com.soft.blued",
+  "name": "Blued",
+  "kind": "popup",
+  "group": "局部广告",
+  "activity": "com.soft.blued.ui.home.HomeActivity",
+  "selector": "[id=\"com.soft.blued:id/ad_container\"] >n @ImageView[id=\"com.soft.blued:id/img_close\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.soft.blued:id/layout_native_ad\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/13699455",
+  "versionName": "7.23.6",
+  "sha256": "da9ed501806581a46e2a0853de78837c373ae48b0d66aa2b41fbffca4a57af28",
+  "target": 144
+ },
+ {
+  "package": "com.soft.blued",
+  "name": "Blued",
+  "kind": "popup",
+  "group": "局部广告",
+  "activity": "com.blued.android.core.ui.TerminalActivity",
+  "selector": "[id=\"com.soft.blued:id/native_adx_item_content\"] >n @ImageView[id=\"com.soft.blued:id/img_close\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.soft.blued:id/layout_native_ad\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/13694950",
+  "versionName": "7.23.6",
+  "sha256": "a8e9cd2adfbc4c3de5667ad60a40f9cd5963734eae54ac8a8b927989e819ccc0",
+  "target": 146
+ },
+ {
+  "package": "com.soft.blued",
+  "name": "Blued",
+  "kind": "popup",
+  "group": "局部广告",
+  "activity": "com.blued.android.core.ui.TerminalActivity",
+  "selector": "[id=\"com.soft.blued:id/ad_container\"] >n @ImageView[id=\"com.soft.blued:id/img_close\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.soft.blued:id/layout_native_ad\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12777097",
+  "versionName": "7.21.8",
+  "sha256": "7700b11468bb490ef3cebeb8c528f684a08b7999a5bb3fcdf7237686c2d52aee",
+  "target": 195
+ },
+ {
+  "package": "com.snda.wifilocating",
+  "name": "WiFi万能钥匙",
+  "kind": "popup",
+  "group": "局部广告",
+  "activity": "com.wifitutu.ui.main.MainActivity",
+  "selector": "[id=\"com.snda.wifilocating:id/native_express_ad_container\"] >n @FrameLayout[id=\"com.snda.wifilocating:id/native_express_ad_close\"][clickable=true]",
+  "required": [
+   "[id=\"com.snda.wifilocating:id/ad_part\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/15284730",
+  "versionName": "5.0.0",
+  "sha256": "9837324ab1cd779aa8b8b1c0cef69e53dcd252ba847f631676fc1bf80312de31",
+  "target": 302
+ },
+ {
+  "package": "com.snda.wifilocating",
+  "name": "WiFi万能钥匙",
+  "kind": "popup",
+  "group": "全屏广告",
+  "activity": "com.wifitutu.ui.tools.SpeedUpBActivity",
+  "selector": "[id=\"com.snda.wifilocating:id/native_express_ad_container\"] >n @TextView[id=\"com.snda.wifilocating:id/native_express_close_proxy\"][clickable=true][childCount=0][text=\"关闭\"]",
+  "required": [
+   "[id=\"com.snda.wifilocating:id/ad_layout\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/14622506",
+  "versionName": "5.0.0",
+  "sha256": "227b379462ca268c7525b5994aa78b5740820b4049a8e7cdb678d3600ad36b8b",
+  "target": 11
+ },
+ {
+  "package": "com.snda.wifilocating",
+  "name": "WiFi万能钥匙",
+  "kind": "popup",
+  "group": "全屏广告",
+  "activity": "com.lantern.start.main.activity.HomeMainActivity",
+  "selector": "[id=\"com.snda.wifilocating:id/interstitial_close_fl\"] >n @ImageView[id=\"com.snda.wifilocating:id/interstitial_close_iv\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.snda.wifilocating:id/interstitial_root_ll\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/14032794",
+  "versionName": "4.9.93",
+  "sha256": "08b4f07de0406d1c0a9eff0b7925be90be96a4e0bdd2f042e81a292396639ebc",
+  "target": 8
+ },
+ {
+  "package": "com.smk",
+  "name": "杭州市民卡",
+  "kind": "popup",
+  "group": "广告弹窗",
+  "activity": "com.smk.activity.LaunchActivity",
+  "selector": "@ImageView[id=\"com.smk:id/iv_close_ad\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.smk:id/iv_ad\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/13425013",
+  "versionName": "6.6.9",
+  "sha256": "e409a656346ef5a2dc6186e446541408477aaed62fdc9756c8cca9ee7cfdee32",
+  "target": 5
+ },
+ {
+  "package": "com.smk",
+  "name": "杭州市民卡",
+  "kind": "popup",
+  "group": "广告弹窗",
+  "activity": "com.smk.activity.MainActivity",
+  "selector": "@ImageView[id=\"com.smk:id/iv_close_ad\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.smk:id/iv_ad\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/13402584",
+  "versionName": "6.6.9",
+  "sha256": "afd6d5d57b2af1a8ab451de042105deb71e562e707e5cc1d1721de66c778e6e5",
+  "target": 5
+ },
+ {
+  "package": "com.sina.oasis",
+  "name": "绿洲",
+  "kind": "popup",
+  "group": "分段广告",
+  "activity": "com.sina.oasis.main.SplashActivity",
+  "selector": "[id=\"com.sina.oasis:id/banner_ad\"] >n @ImageView[id=\"com.sina.oasis:id/gdt_v2_banner_ad_close_btn\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.sina.oasis:id/gdt_v2_native_ad_container\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/13434468",
+  "versionName": "5.5.1",
+  "sha256": "532696b4c249a2b446959e2f75b5f03708ba1e3e04f301d54b38a35e9205f6fc",
+  "target": 167
+ },
+ {
+  "package": "com.shizi.tool.p3",
+  "name": "动漫共和国",
+  "kind": "popup",
+  "group": "全屏广告",
+  "activity": "com.beizi.ad.internal.activity.BeiZiInterstitialActivity",
+  "selector": "[id=\"com.shizi.tool.p3:id/beizi_interstitial_ad_container_ll\"] >n @RelativeLayout[id=\"com.shizi.tool.p3:id/beizi_interstitial_ad_close_container_rl\"][clickable=true]",
+  "required": [
+   "[id=\"com.shizi.tool.p3:id/beizi_interstitial_ad_content_rl\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/24541547",
+  "versionName": "1.0.0.7",
+  "sha256": "6196bf85a6eccce01358b0331a9c9b16a8b5ff38dbb05e8f26ec1ddf165983f8",
+  "target": 10
+ },
+ {
+  "package": "com.seebaby",
+  "name": "掌通家园",
+  "kind": "popup",
+  "group": "全屏广告",
+  "activity": "com.tianmu.biz.activity.InterstitialActivity",
+  "selector": "[id=\"com.seebaby:id/tianmu_interstitial_full_screen_container\"] >n @ImageView[id=\"com.seebaby:id/tianmu_widget_iv_close\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.seebaby:id/tianmu_interstitial_fl_click\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/24360340",
+  "versionName": "7.10.2",
+  "sha256": "15a12a971afbecd6d55f990eab3690a0d3100e63984edd1592d14f8626681678",
+  "target": 27
+ },
+ {
+  "package": "com.seebaby",
+  "name": "掌通家园",
+  "kind": "popup",
+  "group": "全屏广告",
+  "activity": "com.ranfeng.adranfengsdk.biz.activity.InterstitialActivity",
+  "selector": "[id=\"com.seebaby:id/ranfeng_interstitial_full_screen_container\"] >n @ImageView[id=\"com.seebaby:id/ranfeng_widget_iv_close\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.seebaby:id/ranfeng_interstitial_fl_click\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/23981370",
+  "versionName": "7.8.2",
+  "sha256": "9a5fc2ac36bc065e35f88a553294fc74983a1c0e6aba21bd30f869690b8b3430",
+  "target": 21
+ },
+ {
+  "package": "com.seebaby",
+  "name": "掌通家园",
+  "kind": "popup",
+  "group": "分段广告",
+  "activity": "com.seebaby.parent.article.ui.activity.NativeArticleDetailActivity",
+  "selector": "[id=\"com.seebaby:id/wanhui_ad_bottom\"] >n @ImageView[id=\"com.seebaby:id/ad_iv_close\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.seebaby:id/ad_tv_tag\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12705372",
+  "versionName": "6.86.2",
+  "sha256": "66ae92bedf1688d8974ead79c6298716bb32bd40dce5b03e246b8487a5678fc1",
+  "target": 81
+ },
+ {
+  "package": "com.qq.reader",
+  "name": "QQ阅读",
+  "kind": "popup",
+  "group": "分段广告",
+  "activity": "com.qq.reader.activity.ReaderPageActivity",
+  "selector": "[id=\"com.qq.reader:id/ad_constraintLayout\"] >n @ImageView[id=\"com.qq.reader:id/adv_close\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.qq.reader:id/ad_poster\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/14767126",
+  "versionName": "8.1.0.888",
+  "sha256": "b135c07590e50bec18acd53ac4068b94e9ff93200938903adc3bf8af48556974",
+  "target": 58
+ },
+ {
+  "package": "com.qq.reader",
+  "name": "QQ阅读",
+  "kind": "popup",
+  "group": "局部广告",
+  "activity": "com.qq.reader.activity.MainActivity",
+  "selector": "[id=\"com.qq.reader:id/fv_adv\"] >n @FrameLayout[id=\"com.qq.reader:id/operating_activity_close_view\"][clickable=true]",
+  "required": [],
+  "snapshot": "https://i.gkd.li/i/14140100",
+  "versionName": "8.0.7.890",
+  "sha256": "ef619f1998774f597085cc832224a67ace99c3ed10fb2072d2de05fb2f73078b",
+  "target": 60
+ },
+ {
+  "package": "com.qq.reader",
+  "name": "QQ阅读",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.qq.reader.activity.SplashActivity",
+  "selector": "[id=\"com.qq.reader:id/splash_root\"] >n @TextView[clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [
+   "[id=\"com.qq.reader:id/splash_container\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12811930",
+  "versionName": "8.0.2.900",
+  "sha256": "4b4075efe44b6d6e017321c761952c9c6c3c7fefb1a61f1f20becc5222472c91",
+  "target": 9
+ },
+ {
+  "package": "com.onecard.hainan",
+  "name": "海南一卡通",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.hainan.renshe.app.ui.SplashActivity",
+  "selector": "@TextView[id=\"com.onecard.hainan:id/tv_jump\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [],
+  "snapshot": "https://i.gkd.li/i/12662092",
+  "versionName": "5.5",
+  "sha256": "92f99eb4ba539879853b47bd536227f54b1146f7c07d11cd6a118fbc290cda4b",
+  "target": 8
+ },
+ {
+  "package": "com.njh.biubiu",
+  "name": "biubiu加速器",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.njh.ping.business.base.activity.BusinessActivity",
+  "selector": "[id=\"com.njh.biubiu:id/ll_ad_container\"] >n @TextView[clickable=true][childCount=0][text=\"跳过\"]",
+  "required": [],
+  "snapshot": "https://i.gkd.li/i/12512845",
+  "versionName": "4.23.2",
+  "sha256": "71a457ce4f9fa57700b3d5828ce106f3f3070b07ea97634f11e454c452552237",
+  "target": 15
+ },
+ {
+  "package": "com.mymoney",
+  "name": "随手记",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.mymoney.biz.splash.SplashScreenActivity",
+  "selector": "[id=\"com.mymoney:id/external_ad_content\"] >n @TextView[clickable=true][childCount=0][text=\"跳过\"]",
+  "required": [
+   "[id=\"com.mymoney:id/splash_content_rl_ad\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12709192",
+  "versionName": "13.1.43.0",
+  "sha256": "7b82f78586801584b4f2b5923fb3cf3cbf891fa92acafb130113da3dc0e3ed1d",
+  "target": 23
+ },
+ {
+  "package": "com.mosoink.teach",
+  "name": "云班课",
+  "kind": "popup",
+  "group": "全屏广告",
+  "activity": "com.mosoink.teach.MainMenuActivity",
+  "selector": "[id=\"com.mosoink.teach:id/interact_ad_root\"] >n @ImageView[id=\"com.mosoink.teach:id/iv_close\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.mosoink.teach:id/clean_adv_image\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/13778123",
+  "versionName": "5.4.33",
+  "sha256": "8b9fe49e664bc60bfd95728570c089ac7e9dde8eb41e915b03fe564e23b73cb4",
+  "target": 11
+ },
+ {
+  "package": "com.mihoyo.hyperion",
+  "name": "米游社",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.mihoyo.hyperion.splash.SplashActivity",
+  "selector": "@Button[id=\"com.mihoyo.hyperion:id/mSplashBtJump\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [],
+  "snapshot": "https://i.gkd.li/i/12482738",
+  "versionName": "2.56.1",
+  "sha256": "6fb4374b1fddfeaa4317777184f522313f6eaa6edd957cd052e249ac9c3625a6",
+  "target": 7
+ },
+ {
+  "package": "com.magicalstory.AppStore",
+  "name": "奇妙应用",
+  "kind": "popup",
+  "group": "局部广告",
+  "activity": "com.magicalstory.AppStore.main.MainActivity",
+  "selector": "[id=\"com.magicalstory.AppStore:id/cardview_banner\"] >n @ImageView[id=\"com.magicalstory.AppStore:id/button_close_ad\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.magicalstory.AppStore:id/banner_ad2\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/17618820",
+  "versionName": "1.2.6",
+  "sha256": "be6e1b6ea500e66bf6160fe89c6ba3b04cb9fe0c8459be62d92af2d7cbce119e",
+  "target": 124
+ },
+ {
+  "package": "com.kuaitong.driver",
+  "name": "快通驾考",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "io.dcloud.PandoraEntry",
+  "selector": "[id=\"com.kuaitong.driver:id/ad_dcloud_splash_container\"] >n @TextView[clickable=true][childCount=0][text=\"跳过\"]",
+  "required": [
+   "[id=\"com.kuaitong.driver:id/ad_dcloud_root\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/13059954",
+  "versionName": "3.3.8",
+  "sha256": "3d462f39f1bdb1ad141e35a2614bc50784da6272f8266e25c1b592d665c20bfb",
+  "target": 20
+ },
+ {
+  "package": "com.jovetech.CloudSee.temp",
+  "name": "云视通",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.jovision.saas.ui.activity.splash.SplashActivity",
+  "selector": "[id=\"com.jovetech.CloudSee.temp:id/splash_container\"] >n @TextView[clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [
+   "[id=\"com.jovetech.CloudSee.temp:id/splash_bg\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12829886",
+  "versionName": "10.5.22",
+  "sha256": "037d7a0dd1b5dab973af7dcfe7f0b1b56ca0d2632e163cde74a68e853691e925",
+  "target": 13
+ },
+ {
+  "package": "com.jin10",
+  "name": "金十数据",
+  "kind": "popup",
+  "group": "局部广告",
+  "activity": "com.jin10.lgd.biz.MainActivity",
+  "selector": "[id=\"com.jin10:id/ly_ad\"] >n @ImageView[id=\"com.jin10:id/img_ad_close\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.jin10:id/img_ad\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12706051",
+  "versionName": "5.12.0",
+  "sha256": "3be0b40e134c0f15f8c77a188fa8532c2e1bfe6817e303988bc2f768313ca60b",
+  "target": 827
+ },
+ {
+  "package": "com.jdd.motorfans",
+  "name": "摩托范",
+  "kind": "popup",
+  "group": "局部广告",
+  "activity": "com.jdd.motorfans.modules.carbarn.brand.detail.MBrandDetailActivity",
+  "selector": "@ImageView[id=\"com.jdd.motorfans:id/close_b_t_a_i_b_no_compliance\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.jdd.motorfans:id/banner_position_media_view\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/17533553",
+  "versionName": "3.60.00",
+  "sha256": "1f8e4f838020116a41d43a3bcc64c3a377df4d23f95070c4195f173805782138",
+  "target": 233
+ },
+ {
+  "package": "com.jdd.motorfans",
+  "name": "摩托范",
+  "kind": "popup",
+  "group": "局部广告",
+  "activity": "com.jdd.motorfans.cars.MotorDetailActivity2",
+  "selector": "@ImageView[id=\"com.jdd.motorfans:id/close_b_t_a_i_b_no_compliance\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.jdd.motorfans:id/banner_position_media_view\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/17162753",
+  "versionName": "3.60.00",
+  "sha256": "f31918031e411c09c772984a5d5247c6c08a41163d2af87c4dcd9dfe3e0f29d1",
+  "target": 182
+ },
+ {
+  "package": "com.jdd.motorfans",
+  "name": "摩托范",
+  "kind": "popup",
+  "group": "全屏广告",
+  "activity": "com.jdd.motorfans.MTMainActivity",
+  "selector": "[id=\"com.jdd.motorfans:id/ad_close_area\"] >n @ImageView[id=\"com.jdd.motorfans:id/ad_close\"][clickable=true][childCount=0][desc=\"关闭\"]",
+  "required": [
+   "[id=\"com.jdd.motorfans:id/ad_container\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/17078108",
+  "versionName": "3.61.80",
+  "sha256": "ff47b6bcb3487923617022f1adb9d78a4ccca5e9700ba8ccad6b1c48c45954f3",
+  "target": 18
+ },
+ {
+  "package": "com.jdd.motorfans",
+  "name": "摩托范",
+  "kind": "popup",
+  "group": "局部广告",
+  "activity": "com.jdd.motorfans.modules.detail.DetailActivity2",
+  "selector": "@ImageView[id=\"com.jdd.motorfans:id/close_b_t_a_i_b_no_compliance\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.jdd.motorfans:id/banner_position_media_view\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/16859608",
+  "versionName": "3.60.00",
+  "sha256": "4268bb2fb84ce1f3d25b31f7bbac97143ce0d13119c609c45e544bca2f4aab2f",
+  "target": 91
+ },
+ {
+  "package": "com.jdd.motorfans",
+  "name": "摩托范",
+  "kind": "popup",
+  "group": "局部广告",
+  "activity": "com.jdd.motorfans.MTMainActivity",
+  "selector": "@ImageView[id=\"com.jdd.motorfans:id/close_b_t_a_i_b_no_compliance\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.jdd.motorfans:id/banner_position_media_view\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/16685033",
+  "versionName": "3.60.00",
+  "sha256": "fb626bf6a01cc1998330aa51a84eb3bb490545bd533879c1c66ed99e0e2c6040",
+  "target": 251
+ },
+ {
+  "package": "com.jdd.motorfans",
+  "name": "摩托范",
+  "kind": "popup",
+  "group": "全屏广告",
+  "activity": "com.jdd.motorfans.MTMainActivity",
+  "selector": "[id=\"com.jdd.motorfans:id/interact_ad_root\"] >n @ImageView[id=\"com.jdd.motorfans:id/iv_close\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.jdd.motorfans:id/clean_adv_image\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/14546613",
+  "versionName": "3.58.80",
+  "sha256": "ff60b83af9285dfcbd5bd4104ca043b1601cdf38c74a2e785b9767dfc9cbb244",
+  "target": 18
+ },
+ {
+  "package": "com.jdd.motorfans",
+  "name": "摩托范",
+  "kind": "popup",
+  "group": "全屏广告",
+  "activity": "com.tencent.mm.ui.LauncherUI",
+  "selector": "[id=\"com.jdd.motorfans:id/interact_ad_root\"] >n @ImageView[id=\"com.jdd.motorfans:id/iv_close\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.jdd.motorfans:id/ad_flag_source_layout\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/13188928",
+  "versionName": "3.57.00",
+  "sha256": "2bc442e4adbcca9e517f83438e6c4e9885144af7fcdc460e1e5263ae2fee6a24",
+  "target": 13
+ },
+ {
+  "package": "com.jdd.motorfans",
+  "name": "摩托范",
+  "kind": "popup",
+  "group": "全屏广告",
+  "activity": "com.jdd.motorfans.message.ChatDetailActivity",
+  "selector": "[id=\"com.jdd.motorfans:id/interact_ad_root\"] >n @ImageView[id=\"com.jdd.motorfans:id/iv_close\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.jdd.motorfans:id/ad_flag_source_layout\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/13188861",
+  "versionName": "3.57.00",
+  "sha256": "f6b13322f219f5ada3c07b956799498ee3698dd9ca4c3d2b1c457abbc5e552b7",
+  "target": 11
+ },
+ {
+  "package": "com.jdd.motorfans",
+  "name": "摩托范",
+  "kind": "popup",
+  "group": "全屏广告",
+  "activity": "com.jdd.motorfans.modules.base.FragmentContainerActivity",
+  "selector": "[id=\"com.jdd.motorfans:id/interact_ad_root\"] >n @ImageView[id=\"com.jdd.motorfans:id/iv_close\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.jdd.motorfans:id/ad_flag_source_layout\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12913956",
+  "versionName": "3.57.00",
+  "sha256": "6bd6fd6134cfb1c755ca2cf1dcd5f43105f8762746f0da482aeea9c4781f7d0d",
+  "target": 10
+ },
+ {
+  "package": "com.jdd.motorfans",
+  "name": "摩托范",
+  "kind": "popup",
+  "group": "全屏广告",
+  "activity": "com.jdd.motorfans.modules.zone.search.ZoneInsideSearchActivity",
+  "selector": "[id=\"com.jdd.motorfans:id/interact_ad_root\"] >n @ImageView[id=\"com.jdd.motorfans:id/iv_close\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.jdd.motorfans:id/ad_flag_source_layout\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12888087",
+  "versionName": "3.56.80",
+  "sha256": "7f83fe37e6e995f44ecb8909b02e65b69bd51a7c353ae67e6b5422f5f9bea152",
+  "target": 10
+ },
+ {
+  "package": "com.jdd.motorfans",
+  "name": "摩托范",
+  "kind": "popup",
+  "group": "全屏广告",
+  "activity": "com.jdd.motorfans.search.SearchMainActivity",
+  "selector": "[id=\"com.jdd.motorfans:id/interact_ad_root\"] >n @ImageView[id=\"com.jdd.motorfans:id/iv_close\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.jdd.motorfans:id/ad_flag_source_layout\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12878843",
+  "versionName": "3.56.80",
+  "sha256": "22f24ca06b5b4326586417d60b8c65a8957e24624e4c63d61f305122996e83b5",
+  "target": 10
+ },
+ {
+  "package": "com.jdd.motorfans",
+  "name": "摩托范",
+  "kind": "popup",
+  "group": "全屏广告",
+  "activity": "com.jdd.motorfans.modules.detail.DetailActivity2",
+  "selector": "[id=\"com.jdd.motorfans:id/interact_ad_root\"] >n @ImageView[id=\"com.jdd.motorfans:id/iv_close\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.jdd.motorfans:id/ad_flag_source_layout\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12798654",
+  "versionName": "3.56.80",
+  "sha256": "b368ae53e024c176168c138ed92a8252a3bd844511e91eec2ef42300037ae450",
+  "target": 10
+ },
+ {
+  "package": "com.hupu.games",
+  "name": "虎扑",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.hupu.games.main.MainActivity",
+  "selector": "[id=\"com.byted.pangle:id/tt_splash_view\"] >n @View[id=\"com.byted.pangle:id/tt_splash_skip_btn\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.byted.pangle:id/tt_splash_express_container\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12509060",
+  "versionName": "8.0.47.07183",
+  "sha256": "4e44ba12078bfa48c1e3ee1b2859c47b9df528b91a57f55c1923dbdebe038357",
+  "target": 11
+ },
+ {
+  "package": "com.huachenjie.shandong_school",
+  "name": "闪动校园",
+  "kind": "popup",
+  "group": "全屏广告",
+  "activity": "com.huachenjie.shandong_school.home.HomeActivity",
+  "selector": "[id=\"com.zj.zk.wm.allmodules:id/rl_popup_content\"] >n @ImageView[id=\"com.zj.zk.wm.allmodules:id/wm_pop_pic_close\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.zj.zk.wm.allmodules:id/iv_mm_ad_logo_pic\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/24258935",
+  "versionName": "8.2.5",
+  "sha256": "b82071aaaad6e4a2af7a75ff10ecee9d104c32a8e7395fe69fb4a4a63c036e41",
+  "target": 8
+ },
+ {
+  "package": "com.hihonor.android.totemweather",
+  "name": "荣耀天气",
+  "kind": "popup",
+  "group": "分段广告",
+  "activity": "com.hihonor.android.totemweather.secondpage.activity.SecondPageActivity",
+  "selector": "[id=\"com.hihonor.android.totemweather:id/cv_ads_group\"] >n @LinearLayout[id=\"com.hihonor.android.totemweather:id/ad_flag_close_view\"][clickable=true]",
+  "required": [
+   "[id=\"com.hihonor.android.totemweather:id/ad_root\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/23259843",
+  "versionName": "17.1.4.326",
+  "sha256": "dd17470be2772a1bef9e70eb5a45b191be2c8c1a9572299469e4a14128071d93",
+  "target": 164
+ },
+ {
+  "package": "com.fan.app",
+  "name": "十六番旅行",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.mvc.activity.SplashActivity",
+  "selector": "[id=\"com.byted.pangle.m:id/tt_splash_view\"] >n @View[id=\"com.byted.pangle.m:id/tt_splash_skip_btn\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.byted.pangle.m:id/tt_splash_express_container\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/13258011",
+  "versionName": "8.8.0",
+  "sha256": "a49c7d4a4eef5d969402133456d710b90c274caff323d785b613b2a1ab1b87a8",
+  "target": 12
+ },
+ {
+  "package": "com.excean.gspace",
+  "name": "OurPlay",
+  "kind": "popup",
+  "group": "全屏广告",
+  "activity": "com.excelliance.kxqp.gs.main.MainActivity",
+  "selector": "@ImageView[id=\"com.excean.gspace:id/close_render_ad\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.excean.gspace:id/ad_logo\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/15284762",
+  "versionName": "6.9.5",
+  "sha256": "cc39d10c9804183978b055370a3f7ab5279e3623ce2a3b5b15016dcb789a527f",
+  "target": 7
+ },
+ {
+  "package": "com.duitang.main",
+  "name": "堆糖",
+  "kind": "popup",
+  "group": "局部广告",
+  "activity": "com.duitang.main.business.display.ImageActivity",
+  "selector": "[id=\"com.duitang.main:id/enlargeMediaAdWrapper\"] >n @ImageView[id=\"com.duitang.main:id/adClose\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.duitang.main:id/nativeAdOutWrapper\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/14232218",
+  "versionName": "8.31.0",
+  "sha256": "8c3dbd31c19ccd26f765b997f4cfd5e12ed53bd342aa20465bef31f8dc039a0f",
+  "target": 47
+ },
+ {
+  "package": "com.danlan.xiaolan",
+  "name": "Blued极速版",
+  "kind": "popup",
+  "group": "分段广告",
+  "activity": "com.blued.android.core.ui.TerminalActivity",
+  "selector": "[id=\"com.danlan.xiaolan:id/ad_container\"] >n @ImageView[id=\"com.danlan.xiaolan:id/img_close\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.danlan.xiaolan:id/layout_native_ad\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/13421923",
+  "versionName": "7.12.6",
+  "sha256": "56d11b0141a0515fb21a4a449ca1fcd8a95bcdc29d2a8073c69c42800cb80bad",
+  "target": 88
+ },
+ {
+  "package": "com.danlan.xiaolan",
+  "name": "Blued极速版",
+  "kind": "popup",
+  "group": "分段广告",
+  "activity": "com.soft.blued.ui.home.HomeActivity",
+  "selector": "[id=\"com.danlan.xiaolan:id/ad_container\"] >n @ImageView[id=\"com.danlan.xiaolan:id/img_close\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.danlan.xiaolan:id/layout_native_ad\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/13421613",
+  "versionName": "7.12.6",
+  "sha256": "98ad69e7fc38f04cd9036064c1221826d010fcaa413d94c0e0eac24a52edd08b",
+  "target": 221
+ },
+ {
+  "package": "com.coloros.weather2",
+  "name": "天气",
+  "kind": "popup",
+  "group": "分段广告",
+  "activity": "com.oplus.weather.main.view.WeatherMainActivity",
+  "selector": "[id=\"com.coloros.weather2:id/id_ad_view\"] >n @ImageView[id=\"com.coloros.weather2:id/feed_close\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.coloros.weather2:id/fl_ad_container\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/14258190",
+  "versionName": "14.6.0",
+  "sha256": "9abb0985ae0f8cd04eb413363d703f3b75b6561c90baaa6a66e7208d53e4ded6",
+  "target": 40
+ },
+ {
+  "package": "com.cmri.universalapp",
+  "name": "移动爱家",
+  "kind": "popup",
+  "group": "局部广告",
+  "activity": "com.cmri.universalapp.SmartMainProxyActivity",
+  "selector": "[id=\"com.cmri.universalapp:id/banner_layout\"] >n @ImageView[id=\"com.cmri.universalapp:id/close_banner\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.cmri.universalapp:id/banner\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/17872961",
+  "versionName": "8.7.7",
+  "sha256": "0daa1629affc74dbb634c15e2516159fdc332ac4eefb73d7f20312a04d658541",
+  "target": 32
+ },
+ {
+  "package": "com.bokecc.dance",
+  "name": "糖豆",
+  "kind": "popup",
+  "group": "局部广告",
+  "activity": "com.bokecc.dance.activity.MainActivity",
+  "selector": "[id=\"com.bokecc.dance:id/rl_ad_home_bottom\"] >n @ImageView[id=\"com.bokecc.dance:id/iv_close\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.bokecc.dance:id/ad_view\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/18627427",
+  "versionName": "8.4.5",
+  "sha256": "91c334a11adf43bf4becd779e291f2b971d38ade56bb75f0bbe1075733be3306",
+  "target": 75
+ },
+ {
+  "package": "com.baidu.duer.superapp",
+  "name": "小度",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.baidu.duer.superapp.splash.SplashActivity",
+  "selector": "[id=\"com.byted.pangle:id/tt_splash_view\"] >n @View[id=\"com.byted.pangle:id/tt_splash_skip_btn\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.byted.pangle:id/tt_splash_express_container\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12506571",
+  "versionName": "4.23.0.0",
+  "sha256": "9245f9f8fa9b1f4c926b2586e1f794a4a0d389e07cca652ee8d4fdd2d564952a",
+  "target": 8
+ },
+ {
+  "package": "com.aster.zhbj",
+  "name": "喵上漫画",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.aster.comic.app.ad.view.mediation.MediationAppResumeSplashAdActivity",
+  "selector": "[id=\"com.byted.pangle.m:id/tt_splash_view\"] >n @View[id=\"com.byted.pangle.m:id/tt_splash_skip_btn\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.byted.pangle.m:id/tt_splash_express_container\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/13029855",
+  "versionName": "v1.10.6",
+  "sha256": "86b7557d99892665477190a62914d09bd340624a44de978576351a3c550c7a51",
+  "target": 17
+ },
+ {
+  "package": "com.aster.zhbj",
+  "name": "喵上漫画",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.aster.comic.app.ad.view.mediation.MediationSplashAdActivity",
+  "selector": "[id=\"com.byted.pangle.m:id/tt_splash_view\"] >n @View[id=\"com.byted.pangle.m:id/tt_splash_skip_btn\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.byted.pangle.m:id/tt_splash_express_container\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12981243",
+  "versionName": "v1.10.6",
+  "sha256": "48fc26e15088e34129e5f8939af7ff7102455364e1c7894a53d9f168719bff80",
+  "target": 17
+ },
+ {
+  "package": "com.apkpure.aegon",
+  "name": "APKPure",
+  "kind": "popup",
+  "group": "局部广告",
+  "activity": "com.apkpure.aegon.main.activity.AppManagerActivity",
+  "selector": "[id=\"com.apkpure.aegon:id/anythink_myoffer_banner_root\"] >n @ImageView[id=\"com.apkpure.aegon:id/anythink_myoffer_banner_close\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"com.apkpure.aegon:id/anythink_myoffer_banner_self_ad_logo\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/18587745",
+  "versionName": "3.20.34",
+  "sha256": "5a5039931199475fc3a6bb20957f869a9b6d5c6cbd5bffef4c3e1ecaf019d8e8",
+  "target": 295
+ },
+ {
+  "package": "cn.dxy.idxyer",
+  "name": "丁香园",
+  "kind": "popup",
+  "group": "局部广告",
+  "activity": "cn.dxy.idxyer.biz.job.JobHomeActivity",
+  "selector": "[id=\"cn.dxy.idxyer:id/include_ad\"] >n @TextView[id=\"cn.dxy.idxyer:id/iv_close\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"cn.dxy.idxyer:id/iv_ad\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/24858514",
+  "versionName": "10.12.1",
+  "sha256": "4c8b3421f3491dee38293c928f0385cef657b93eb358bd4a8fa5897d7b0a5180",
+  "target": 62
+ },
+ {
+  "package": "cn.dxy.idxyer",
+  "name": "丁香园",
+  "kind": "popup",
+  "group": "局部广告",
+  "activity": "cn.dxy.idxyer.biz.main.MainActivity",
+  "selector": "[id=\"cn.dxy.idxyer:id/cvp_banner\"] >n @ImageView[id=\"cn.dxy.idxyer:id/iv_image_close\"][clickable=true][childCount=0]",
+  "required": [
+   "[id=\"cn.dxy.idxyer:id/academic_circle_advertising_iv\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/24851243",
+  "versionName": "10.12.1",
+  "sha256": "e5442cce61cc281465406cf7a95943f3f83550a98b8f5a4380cc9584cf104ccc",
+  "target": 60
+ },
+ {
+  "package": "cn.com.yunma.school.app",
+  "name": "易校园",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.yunma.app.ui.start.SplashActivity",
+  "selector": "@TextView[clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [],
+  "snapshot": "https://i.gkd.li/i/13177064",
+  "versionName": "5.4.7",
+  "sha256": "e1218c682297a5a56eb46bb9f58426dc5243289c209ddde5853ca6793e4faf39",
+  "target": 8
+ },
+ {
+  "package": "cn.com.yunma.school.app",
+  "name": "易校园",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.yunma.app.ui.start.SplashActivity",
+  "selector": "@LinearLayout[id=\"cn.com.yunma.school.app:id/skip\"][clickable=true] >n TextView[text=\"跳过\"]",
+  "required": [
+   "[id=\"cn.com.yunma.school.app:id/iv_advert\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/13175275",
+  "versionName": "5.4.7",
+  "sha256": "60114c75fb625063fdc9800f779a610c9e2a784894d50340166d39696b1c8c70",
+  "target": 5
+ },
+ {
+  "package": "com.tutu.zhianxing",
+  "name": "智安星",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.xlxapp.MainActivity",
+  "selector": "@Button[id=\"com.tutu.zhianxing:id/skip_title\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [],
+  "snapshot": "https://i.gkd.li/i/12847474",
+  "versionName": "1.9.9",
+  "sha256": "6de8371dbb80196a4151958b075e176dd71338a857310689bbd52f4264236c03",
+  "target": 5
+ },
+ {
+  "package": "com.tencent.cmocmna",
+  "name": "腾讯手游加速器",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.tencent.mocmna.activity.MainActivity",
+  "selector": "@TextView[id=\"com.tencent.cmocmna:id/ay8\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [],
+  "snapshot": "https://i.gkd.li/i/12847303",
+  "versionName": "6.6.2",
+  "sha256": "7b6759f0fe3fcba8b0427167a87b37444e8216dff6b107807c71b79076c429d4",
+  "target": 9
+ },
+ {
+  "package": "com.qunhe.designer",
+  "name": "酷家乐设计师",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.qunhe.designer.ui.main.MainActivity",
+  "selector": "@TextView[id=\"com.qunhe.designer:id/skip\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [],
+  "snapshot": "https://i.gkd.li/i/13226570",
+  "versionName": "5.60.2",
+  "sha256": "5d43e12e27eac560d11f993a108e490dd79f93b14cebf562cf5997234287c2cc",
+  "target": 12
+ },
+ {
+  "package": "com.netease.newsreader.activity",
+  "name": "网易新闻",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.netease.nr.biz.ad.newAd.AdActivity",
+  "selector": "[vid=\"cr4\"] >n @TextView[vid=\"mn\"][text=\"跳过\"][clickable=true]",
+  "required": [
+   "[vid=\"f3\"]"
+  ],
+  "snapshot": "https://i.gkd.li/i/12639864",
+  "versionName": "102.2",
+  "sha256": "af68692715a8bceea62777a6f4992ec951bbecb6a83eac2ec885a9e90bd06a1c",
+  "target": 18
+ },
+ {
+  "package": "com.mihoyo.hyperion",
+  "name": "米游社",
+  "kind": "popup",
+  "group": "全屏广告",
+  "activity": "com.mihoyo.hyperion.main.popup.HomePopupDialogActivity",
+  "selector": "[vid=\"popupLayout\"] >n [vid=\"popupIvParent\"] + @ImageView[vid=\"closeIv\"][clickable=true][childCount=0]",
+  "required": [
+   "[vid=\"popupIv\"][clickable=true]"
+  ],
+  "snapshot": "https://i.gkd.li/i/16818949",
+  "versionName": "2.74.2",
+  "sha256": "d0e56b4553cfbe4c83e110d58f0bdbf26ad763fd801c8527cfa622297c693c6b",
+  "target": 8
+ },
+ {
+  "package": "com.jd.pingou",
+  "name": "京喜",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.jd.jdlite.MainActivity",
+  "selector": "@TextView[id=\"com.jd.pingou:id/p2\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [],
+  "snapshot": "https://i.gkd.li/i/13062974",
+  "versionName": "6.1.0",
+  "sha256": "6f5da100dd98e5b86f2a7080d6975a9ccd357a3c2417b3b0a61084e8aade9894",
+  "target": 7
+ },
+ {
+  "package": "com.jd.pingou",
+  "name": "京喜",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.jd.jdlite.ad.ADActivity",
+  "selector": "@TextView[id=\"com.jd.pingou:id/p2\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [],
+  "snapshot": "https://i.gkd.li/i/12727342",
+  "versionName": "6.1.0",
+  "sha256": "d1fe5f9b61bc08dfad4eabff60baca5c61ff470c3da5ca173f3bfad67fee4b2c",
+  "target": 6
+ },
+ {
+  "package": "com.jd.jdlite",
+  "name": "京喜特价",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.jd.jdlite.MainActivity",
+  "selector": "@TextView[id=\"com.jd.jdlite:id/p2\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [],
+  "snapshot": "https://i.gkd.li/i/13062972",
+  "versionName": "6.3.0",
+  "sha256": "d9657c0185cb3d5079779f367f7f28a163425ab77ae174f5f4a208421e93eaa0",
+  "target": 7
+ },
+ {
+  "package": "com.jd.jdlite",
+  "name": "京喜特价",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.jd.jdlite.ad.ADActivity",
+  "selector": "@TextView[id=\"com.jd.jdlite:id/p2\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [],
+  "snapshot": "https://i.gkd.li/i/12727385",
+  "versionName": "6.1.0",
+  "sha256": "34268ad9d2d9dc36126be9929570b593f0bdee4e310a133a058cb9a503ad5deb",
+  "target": 6
+ },
+ {
+  "package": "com.heytap.browser",
+  "name": "OPPO浏览器",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.android.browser.BrowserActivity",
+  "selector": "@TextView[id=\"com.heytap.browser:id/a96\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [],
+  "snapshot": "https://i.gkd.li/i/13199536",
+  "versionName": "40.8.20.1",
+  "sha256": "f05d92f0df20fe982d0bf3d69c28b5708976f7fc235d0e81891e623b61fac1a5",
+  "target": 12
+ },
+ {
+  "package": "com.black.unique",
+  "name": "全球购骑士特权",
+  "kind": "popup",
+  "group": "弹窗广告",
+  "activity": "com.black.unique.feature.home.HomeActivity",
+  "selector": "[vid=\"ll_popup\"][childCount=2] >n [vid=\"iv_popup\"][clickable=true] + @ImageView[vid=\"iv_close\"][clickable=true][childCount=0]",
+  "required": [],
+  "snapshot": "https://i.gkd.li/i/13499502",
+  "versionName": "2.28.0",
+  "sha256": "9232dde8d67938ea3d9a9cc2340d82c912bb391e1e16a66acb5bf21b212a64ff",
+  "target": 6
+ },
+ {
+  "package": "cn.ledongli.ldl",
+  "name": "乐动力",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "cn.ledongli.ldl.adsdk.activity.AdsOriginalActivity",
+  "selector": "[id=\"cn.ledongli.ldl:id/ads_paren_brand\"] >n @TextView[clickable=true][childCount=0][text=\"跳过\"]",
+  "required": [],
+  "snapshot": "https://i.gkd.li/i/12668468",
+  "versionName": "10.1.15",
+  "sha256": "ae1da828576fb5d6f2276d942f50b15ed2c2df94138812cf12d0f638bf8f1759",
+  "target": 15
+ },
+ {
+  "package": "air.tv.douyu.android",
+  "name": "斗鱼",
+  "kind": "splash",
+  "group": "开屏广告",
+  "activity": "com.douyu.module.home.pages.main.MainActivity",
+  "selector": "@TextView[id=\"air.tv.douyu.android:id/jzl\"][clickable=true][childCount=0][text*=\"跳过\"][text.length<=14]",
+  "required": [],
+  "snapshot": "https://i.gkd.li/i/12893916",
+  "versionName": "7.5.6",
+  "sha256": "9c4f9f8a18ae6cd416ad02275261db0c71073df1e300745d88d30c8baa179ec6",
+  "target": 226
+ }
+]

@@ -228,7 +228,10 @@ public final class SkipKeepAliveService extends Service {
 
     private static boolean canKeepAlive(Context context) {
         Store store = new Store(context);
-        return (store.splashEnabled() || store.popupEnabled())
+        // The widget only suspends ad actions. Keep a previously authorised
+        // connection watch alive, without starting one for a new user.
+        return (store.splashEnabled() || store.popupEnabled()
+                ||store.pausedFromWidget()&&AccessibilityRecovery.watching(context))
                 && !Boolean.TRUE.equals(PermissionAccess.backgroundRestricted(context))
                 && notificationsAllowed(context);
     }

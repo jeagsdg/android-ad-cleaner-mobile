@@ -29,8 +29,10 @@ final class RuleSharing {
         TextView content=screen.text(data,13,MainActivity.INK);
         content.setTypeface(Typeface.MONOSPACE);content.setTextIsSelectable(true);
         screen.space(form,10);form.addView(content);
-        if(screen.networkFilterAvailable())screen.linkAction(form,"打开 GitHub 社区",()->
-                screen.openUpdateLink(ReleaseUpdates.repositoryUri().buildUpon().appendPath("issues").build()));
+        if(screen.networkFilterAvailable())screen.linkAction(form,"复制并打开 GitHub 投稿页",()->{
+            screen.copyDiagnosticText(title,data);
+            screen.openUpdateLink(CommunityCatalog.issueDraft(rule?"净屏规则投稿":"净屏适配反馈"));
+        });
         new AlertDialog.Builder(screen).setTitle(title).setView(screen.scrollDialogContent(form))
                 .setPositiveButton("复制内容",(d,w)->screen.copyDiagnosticText(title,data))
                 .setNegativeButton("关闭",null).show();

@@ -132,18 +132,21 @@ final class CommunityExchange {
                     JSONArray conjunction = alternatives.getJSONArray(a);
                     for (int c = 0; c < conjunction.length(); c++) {
                         JSONArray test = conjunction.getJSONArray(c);
-                        if (!(test.opt(2) instanceof String)) continue;
-                        String field = test.getString(0), value = test.getString(2);
-                        boolean exact = "=".equals(test.opt(1));
-                        if ("id".equals(field) || "vid".equals(field)) {
-                            if ("id".equals(field)) checkId(pkg, value, false);
-                            else checkCode(value);
-                            String id = value.substring(value.lastIndexOf('/') + 1);
-                            exit |= exact && EXIT.matcher(id).find();
-                        } else if ("name".equals(field)) checkCode(value);
-                        else {
-                            checkText(value, false);
-                            exit |= exact && closeText(value);
+                        String field = test.getString(0), op = test.getString(1);
+                        Object operand = test.get(2);
+                        if ("oneOf".equals(op)) {
+                            // The compiler represents literal alternatives as a JSON array.
+                            // A private alternative in an ancestor or exclusion still leaves the device.
+                            JSONArray choices = test.getJSONArray(2);
+                            boolean exitsOnly = choices.length() > 0;
+                            for (int i = 0; i < choices.length(); i++)
+                                exitsOnly &= publicOperand(pkg,field,choices.getString(i));
+                            exit |= exitsOnly;
+                        } else if (operand instanceof String) {
+                            boolean close = publicOperand(pkg,field,(String)operand);
+                            exit |= "=".equals(op) && close;
+                        } else if (!(operand instanceof Boolean || operand instanceof Number || operand == JSONObject.NULL)) {
+                            throw unsafe();
                         }
                     }
                     guaranteed &= exit;
@@ -152,6 +155,20 @@ final class CommunityExchange {
             }
         }
         if (target && !explicit) throw unsafe();
+    }
+
+    private static boolean publicOperand(String pkg, String field, String value) {
+        if ("id".equals(field) || "vid".equals(field)) {
+            if ("id".equals(field)) checkId(pkg,value,false);
+            else checkCode(value);
+            return EXIT.matcher(value.substring(value.lastIndexOf('/') + 1)).find();
+        }
+        if ("name".equals(field)) {
+            checkCode(value);
+            return false;
+        }
+        checkText(value,false);
+        return closeText(value);
     }
 
     /** Exact filters. A blank filter selects all rows, including rows without version evidence. */

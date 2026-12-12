@@ -22,7 +22,17 @@ Unlicense，固定提交 `ee3bdbaddf49c756cf3340bb2e6a9dee5282d1c6`。网络过�
 
 3.5.0 新增适配的公开快照索引来自 [Lin-arm 订阅 v659](https://github.com/Lin-arm/GKD_subscription/blob/b5cab57bea2b94467fb416941a347575804d48ac/dist/gkd.json5)。净屏按快照中的可点击控件、页面与上下文独立编写[限定条件](vendor/gkd-splash-reference/reviewed-350.json)，只记录用于复核的版本、链接、节点号和文件摘要，不分发原始快照、原订阅代码或图片。
 
+4.0 使用公开索引定位样本，并依据可读取的原生控件、广告标记与结构独立编写[判定条件](vendor/gkd-splash-reference/reviewed-360.json)。感谢 GKD 公开快照工具和订阅作者的工作。[索引来源与版本](vendor/gkd-splash-reference/公开快照来源.md)包括发行包与随附许可的区别。本仓库不发布这些新增来源的订阅原文、页面正文、图片或设备信息。
+
+## SDK 候选与结构回放
+
+[SDK 候选](vendor/gkd-splash-reference/sdk-coverage.json)引用 Aurora Gori Savellini 的 [Android Tracking SDKs Pipeline 数据集](https://zenodo.org/records/20315589)，MIT，Copyright (c) 2026 Aurora Gori Savellini。[许可原文](vendor/sdk-evidence/LICENSE.txt)。源 CSV 的 MD5 为 `68b799c9de11870a0e690bf8d760ae75`。筛选依据为记录中包含 Advertising，SDK 名称含 Google AdMob 且包路径证据相符。不同字段是独立集合，不按数组下标拼接。控件结构依据[单独的公开插屏按钮样本](https://i.gkd.li/i/17058992)核对。
+
+[MobileViews](https://huggingface.co/datasets/mllmTeam/MobileViews/tree/c734715eb90a8f3ac0c80973f93ee63950e5a8c8) 的脱敏结构仅用于本地回放检验。仓库只提供聚合结果。
+
 ## 可选的视觉辅助
+
+4.0 的[识别模型](0-update/exit-vision-v2.json)只包含固定架构使用的浮点权重与标签表。训练使用本地绘制的界面文字、图标和合成干扰，没有使用用户的页面或截图。字体文件不随包分发。[训练脚本](tools/train_exit_reader.py) · [相似词强化](tools/refine_reader.py)
 
 [识别包](0-update/exit-vision-v1.json)由本机渲染的 Noto Sans SC 常规和粗体生成，保留四个按钮词各两份 20 × 10 的灰度特征。字体由 Noto 项目按 SIL Open Font License 1.1 发布，项目不分发字体文件。[字体项目](https://github.com/notofonts/noto-cjk) · [复现脚本](tools/build_exit_templates.py)
 

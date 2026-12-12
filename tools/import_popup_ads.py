@@ -540,10 +540,12 @@ def main():
     rules.extend(import_reviewed_samples(VENDOR / 'popup-samples.json'))
     from reviewed_220 import extra_rules
     rules.extend(extra_rules("popup",compile_selector))
+    from sdk_profiles import sdk_profiles
+    rules.extend(sdk_profiles(compile_selector))
     manifest = dict(source=SOURCE, sourceCommit=SOURCE_COMMIT, sourceSha256=SOURCE_SHA,
                     version=source['version'], license='MIT', rules=rules)
-    (ASSETS / 'popup-ad-rules.json').write_text(
-        json.dumps(manifest, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8',
+    (ASSETS / 'popup-ad-rules.json').write_bytes(
+        (json.dumps(manifest, ensure_ascii=False, separators=(',', ':')) + '\n').encode('utf-8')
     )
     print(json.dumps(dict(rules=len(rules), apps=len({rule['package'] for rule in rules}))))
 

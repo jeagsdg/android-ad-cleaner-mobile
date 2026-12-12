@@ -64,6 +64,15 @@ final class SplashRules {
         return matches(pkg, activity, node, 0);
     }
 
+    boolean dedicatedPage(String pkg,String activity){
+        if(activity==null||activity.isEmpty()||PopupAdRules.protectedActivity(activity))return false;
+        String cls=activity.substring(activity.lastIndexOf('.')+1).toLowerCase(java.util.Locale.ROOT);
+        if(!cls.contains("splash")&&!cls.contains("advertisement")&&!cls.endsWith("openadactivity"))return false;
+        for(JSONObject rule:byPackage.getOrDefault(pkg,Collections.emptyList()))
+            if(rule.optBoolean("exactActivity")&&activityMatches(activity,rule))return true;
+        return false;
+    }
+
     boolean matches(String pkg, String activity, AccessibilityNodeInfo node, long elapsedMs) {
         return action(pkg, activity, node, elapsedMs) != null;
     }

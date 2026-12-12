@@ -124,7 +124,13 @@ final class PopupMatch {
         AccessibilityNodeInfo exit=PlayerAd.videoExit(root,activity,screen,nodes);
         if(exit!=null)return new PopupMatch(new CustomSkipRule(String.valueOf(root.getPackageName()),"",CustomSkipRule.POPUP,
                 "",label(exit.getText()),"视频广告播放控件"),exit);
-        return findGenericAd(root,screen,nodes,frame);
+        PopupMatch generic=findGenericAd(root,screen,nodes,frame);
+        if(generic!=null)return generic;
+        String host=String.valueOf(root.getPackageName());
+        if(CustomSkipRule.protectedPackage(host)||PopupAdRules.protectedActivity(activity))return null;
+        AccessibilityNodeInfo unit=NativeAdUnit.find(root,nodes,screen);
+        if(unit==null)unit=MediaPromotion.find(root,nodes,screen);
+        return unit==null?null:new PopupMatch(new CustomSkipRule(host,"",CustomSkipRule.POPUP,"","关闭广告","广告组件"),unit);
     }
 
     static PopupMatch findGenericAd(AccessibilityNodeInfo root, Rect screen, List<AccessibilityNodeInfo> nodes) {

@@ -1,0 +1,267 @@
+{
+  "source": "3.5.0",
+  "local-ledger": {
+    "ad-stat:popup:example.reader": [
+      "Long",
+      1
+    ],
+    "ad-stat:popup:example.reader:last": [
+      "Long",
+      1797026721694
+    ],
+    "ad-stat:splash:example.other": [
+      "Long",
+      1
+    ],
+    "ad-stat:splash:example.other:last": [
+      "Long",
+      1797026721686
+    ],
+    "ad-stat:splash:example.reader": [
+      "Long",
+      1
+    ],
+    "ad-stat:splash:example.reader:last": [
+      "Long",
+      1797026721681
+    ],
+    "allow-ad-dislike": [
+      "Boolean",
+      false
+    ],
+    "bilibili-ad-feedback": [
+      "Boolean",
+      false
+    ],
+    "custom-skip-rules": [
+      "String",
+      "{\n  \"schemaVersion\": 1,\n  \"rules\": [\n    {\n      \"package\": \"example.reader\",\n      \"activity\": \"\",\n      \"mode\": \"splash\",\n      \"viewId\": \"\",\n      \"label\": \"跳过广告\",\n      \"context\": \"\"\n    },\n    {\n      \"package\": \"example.stopped\",\n      \"activity\": \"\",\n      \"mode\": \"splash\",\n      \"viewId\": \"\",\n      \"label\": \"广告跳过\",\n      \"context\": \"\",\n      \"paused\": true\n    },\n    {\n      \"package\": \"example.chain\",\n      \"activity\": \"\",\n      \"mode\": \"popup\",\n      \"viewId\": \"\",\n      \"label\": \"=广告\",\n      \"context\": \"=广告\",\n      \"paused\": true,\n      \"legacy\": true,\n      \"replaceDefaults\": false,\n      \"gesture\": false,\n      \"delayMs\": 0,\n      \"searches\": 1,\n      \"times\": 0,\n      \"sequenceIndex\": 0\n    },\n    {\n      \"package\": \"example.chain\",\n      \"activity\": \"\",\n      \"mode\": \"popup\",\n      \"viewId\": \"\",\n      \"label\": \"=关闭\",\n      \"context\": \"=广告\",\n      \"paused\": true,\n      \"legacy\": true,\n      \"replaceDefaults\": false,\n      \"gesture\": false,\n      \"delayMs\": 120,\n      \"searches\": 2,\n      \"sequenceIndex\": 1\n    }\n  ]\n}"
+    ],
+    "hide-task-card": [
+      "Boolean",
+      true
+    ],
+    "journal": [
+      "String",
+      "[{\"id\":\"28895c2c-edfa-4c1b-a925-1d43bafb9388\",\"rule\":{\"id\":\"mi-system\",\"title\":\"系统广告推荐\",\"group\":\"系统推荐\",\"package\":\"com.android.settings\",\"activity\":\"\",\"source\":\"recipes\\\/xiaomi-2304FPN6DC\\\/recipe.py\",\"explanation\":\"仅调整列出的广告或推荐开关，保留其他功能。\",\"manual\":false,\"brands\":[\"xiaomi\",\"redmi\",\"poco\"],\"targets\":[\"个性化广告推荐\"],\"routes\":[{\"package\":\"com.android.settings\",\"activity\":\".ad.AdServiceSettings\",\"uri\":\"\",\"foreground\":\"com.android.settings\",\"source\":\"recipes\\\/xiaomi-24129PN74C\\\/recipe.py\",\"name\":\"设置直达入口\",\"reference\":\"\",\"anchors\":[],\"path\":[]},{\"package\":\"com.android.settings\",\"activity\":\"\",\"uri\":\"\",\"foreground\":\"com.android.settings\",\"source\":\"recipes\\\/xiaomi-2304FPN6DC\\\/recipe.py\",\"name\":\"应用菜单入口\",\"reference\":\"https:\\\/\\\/terms.miui.com\\\/doc\\\/privacy\\\/cn.html\",\"anchors\":[],\"path\":[{\"labels\":[\"密码与安全\"],\"package\":\"com.android.settings\"},{\"labels\":[\"系统安全\",\"隐私\"],\"package\":\"com.android.settings\"},{\"labels\":[\"广告服务\"],\"package\":\"com.android.settings\"}]},{\"package\":\"com.android.settings\",\"activity\":\"\",\"uri\":\"\",\"foreground\":\"com.android.settings\",\"source\":\"recipes\\\/xiaomi-2304FPN6DC\\\/recipe.py\",\"name\":\"应用菜单入口\",\"reference\":\"https:\\\/\\\/privacy.mi.com\\\/support\\\/faq?locale=zh-cn\",\"anchors\":[],\"path\":[{\"labels\":[\"安全\"],\"package\":\"com.android.settings\"},{\"labels\":[\"更多设置\",\"更多安全设置\"],\"package\":\"com.android.settings\"},{\"labels\":[\"广告服务\"],\"package\":\"com.android.settings\"}]},{\"package\":\"com.android.settings\",\"activity\":\"\",\"uri\":\"\",\"foreground\":\"com.android.settings\",\"source\":\"recipes\\\/xiaomi-2304FPN6DC\\\/recipe.py\",\"name\":\"应用菜单入口\",\"reference\":\"\",\"anchors\":[],\"path\":[{\"labels\":[\"隐私与安全\"],\"package\":\"com.android.settings\"},{\"labels\":[\"更多安全设置\",\"更多设置\"],\"package\":\"com.android.settings\"},{\"labels\":[\"广告服务\"],\"package\":\"com.android.settings\"}]},{\"package\":\"com.android.settings\",\"activity\":\"\",\"uri\":\"\",\"foreground\":\"com.android.settings\",\"source\":\"recipes\\\/xiaomi-2304FPN6DC\\\/recipe.py\",\"name\":\"应用菜单入口\",\"reference\":\"\",\"anchors\":[],\"path\":[{\"labels\":[\"隐私与安全\"],\"package\":\"com.android.settings\"},{\"labels\":[\"安全\"],\"package\":\"com.android.settings\"},{\"labels\":[\"更多安全设置\",\"更多设置\"],\"package\":\"com.android.settings\"},{\"labels\":[\"广告服务\"],\"package\":\"com.android.settings\"}]}],\"aliases\":{},\"channelId\":\"\",\"channelName\":\"\",\"channelApp\":\"\"},\"packageVersion\":-1,\"routeVersions\":{},\"label\":\"个性化广告推荐\",\"before\":true,\"after\":false,\"status\":\"changed\",\"time\":1797026721860,\"build\":\"robolectric\",\"message\":\"已回读\",\"updated\":1797026721868}]"
+    ],
+    "keep-skip-details": [
+      "Boolean",
+      true
+    ],
+    "media-assist-enabled": [
+      "StringSet",
+      [
+        "wechat-view"
+      ]
+    ],
+    "observed-session:CLOSED": [
+      "Long",
+      1
+    ],
+    "observed-session:DETECTED": [
+      "Long",
+      2
+    ],
+    "observed-session:LATENCY_TOTAL_MS": [
+      "Long",
+      837
+    ],
+    "observed-session:MISCLICK_REPORTED": [
+      "Long",
+      1
+    ],
+    "observed-session:SAFE_EXIT": [
+      "Long",
+      1
+    ],
+    "observed-session:UNCERTAIN": [
+      "Long",
+      1
+    ],
+    "popup-confirmed": [
+      "Long",
+      1
+    ],
+    "popup-enabled": [
+      "Boolean",
+      true
+    ],
+    "popup-history": [
+      "String",
+      "[{\"package\":\"example.reader\",\"confirmed\":true,\"time\":1797026721694}]"
+    ],
+    "popup-only-excluded": [
+      "StringSet",
+      [
+        "example.no_popup"
+      ]
+    ],
+    "skip-keep-alive": [
+      "Boolean",
+      true
+    ],
+    "skip-toast": [
+      "Boolean",
+      false
+    ],
+    "splash-confirmed": [
+      "Long",
+      2
+    ],
+    "splash-enabled": [
+      "Boolean",
+      true
+    ],
+    "splash-excluded": [
+      "StringSet",
+      [
+        "example.excluded"
+      ]
+    ],
+    "splash-history": [
+      "String",
+      "[{\"package\":\"example.other\",\"confirmed\":true,\"time\":1797026721687},{\"package\":\"example.reader\",\"confirmed\":false,\"time\":1797026721681},{\"package\":\"example.reader\",\"confirmed\":true,\"time\":1797026721645}]"
+    ],
+    "splash-only-excluded": [
+      "StringSet",
+      [
+        "example.no_splash"
+      ]
+    ],
+    "update-checks": [
+      "Boolean",
+      false
+    ]
+  },
+  "community-rules": {
+    "sources": [
+      "String",
+      "{\"https:\\\/\\\/example.invalid\\\/public.json\":{\"id\":701,\"name\":\"兼容样例\",\"version\":2,\"enabled\":true,\"rules\":\"{\\n  \\\"schemaVersion\\\": 1,\\n  \\\"rules\\\": [\\n    {\\n      \\\"package\\\": \\\"example.feed\\\",\\n      \\\"activity\\\": \\\"\\\",\\n      \\\"mode\\\": \\\"splash\\\",\\n      \\\"viewId\\\": \\\"\\\",\\n      \\\"label\\\": \\\"gkd:[vid='skip']\\\",\\n      \\\"context\\\": \\\"\\\",\\n      \\\"scope\\\": {\\n        \\\"root\\\": false,\\n        \\\"pages\\\": [\\n          \\\"example.feed.Launch\\\"\\n        ],\\n        \\\"excludePages\\\": [\\n          \\\"example.feed.Launch.Settings\\\"\\n        ],\\n        \\\"delay\\\": 180,\\n        \\\"duration\\\": 8500,\\n        \\\"nodeOnly\\\": true,\\n        \\\"maximum\\\": 2,\\n        \\\"cooldown\\\": 640,\\n        \\\"reset\\\": \\\"app\\\"\\n      },\\n      \\\"legacy\\\": true,\\n      \\\"replaceDefaults\\\": false,\\n      \\\"gesture\\\": false,\\n      \\\"delayMs\\\": 0,\\n      \\\"searches\\\": 1\\n    },\\n    {\\n      \\\"package\\\": \\\"example.feed\\\",\\n      \\\"activity\\\": \\\"\\\",\\n      \\\"mode\\\": \\\"splash\\\",\\n      \\\"viewId\\\": \\\"\\\",\\n      \\\"label\\\": \\\"gkd:[vid='skip2']\\\",\\n      \\\"context\\\": \\\"\\\",\\n      \\\"scope\\\": {\\n        \\\"root\\\": false,\\n        \\\"pages\\\": [\\n          \\\"example.feed.Launch\\\"\\n        ],\\n        \\\"excludePages\\\": [\\n          \\\"example.feed.Launch.Settings\\\"\\n        ],\\n        \\\"delay\\\": 180,\\n        \\\"duration\\\": 8500,\\n        \\\"maximum\\\": 2,\\n        \\\"cooldown\\\": 640,\\n        \\\"reset\\\": \\\"app\\\"\\n      },\\n      \\\"legacy\\\": true,\\n      \\\"replaceDefaults\\\": false,\\n      \\\"gesture\\\": false,\\n      \\\"delayMs\\\": 0,\\n      \\\"searches\\\": 1\\n    },\\n    {\\n      \\\"package\\\": \\\"example.stopped\\\",\\n      \\\"activity\\\": \\\"\\\",\\n      \\\"mode\\\": \\\"splash\\\",\\n      \\\"viewId\\\": \\\"\\\",\\n      \\\"label\\\": \\\"广告跳过\\\",\\n      \\\"context\\\": \\\"\\\"\\n    }\\n  ]\\n}\",\"checkUpdates\":false,\"checked\":101,\"disabled\":[\"{\\n  \\\"schemaVersion\\\": 1,\\n  \\\"rules\\\": [\\n    {\\n      \\\"package\\\": \\\"example.feed\\\",\\n      \\\"activity\\\": \\\"\\\",\\n      \\\"mode\\\": \\\"splash\\\",\\n      \\\"viewId\\\": \\\"\\\",\\n      \\\"label\\\": \\\"gkd:[vid='skip2']\\\",\\n      \\\"context\\\": \\\"\\\",\\n      \\\"scope\\\": {\\n        \\\"root\\\": false,\\n        \\\"pages\\\": [\\n          \\\"example.feed.Launch\\\"\\n        ],\\n        \\\"excludePages\\\": [\\n          \\\"example.feed.Launch.Settings\\\"\\n        ],\\n        \\\"delay\\\": 180,\\n        \\\"duration\\\": 8500,\\n        \\\"maximum\\\": 2,\\n        \\\"cooldown\\\": 640,\\n        \\\"reset\\\": \\\"app\\\"\\n      },\\n      \\\"legacy\\\": true,\\n      \\\"replaceDefaults\\\": false,\\n      \\\"gesture\\\": false,\\n      \\\"delayMs\\\": 0,\\n      \\\"searches\\\": 1\\n    }\\n  ]\\n}\"],\"previous\":{\"id\":701,\"name\":\"兼容样例\",\"version\":1,\"enabled\":true,\"rules\":\"{\\n  \\\"schemaVersion\\\": 1,\\n  \\\"rules\\\": [\\n    {\\n      \\\"package\\\": \\\"example.feed\\\",\\n      \\\"activity\\\": \\\"\\\",\\n      \\\"mode\\\": \\\"splash\\\",\\n      \\\"viewId\\\": \\\"\\\",\\n      \\\"label\\\": \\\"gkd:[vid='skip']\\\",\\n      \\\"context\\\": \\\"\\\",\\n      \\\"scope\\\": {\\n        \\\"root\\\": false,\\n        \\\"pages\\\": [\\n          \\\"example.feed.Launch\\\"\\n        ],\\n        \\\"excludePages\\\": [\\n          \\\"example.feed.Launch.Settings\\\"\\n        ],\\n        \\\"delay\\\": 180,\\n        \\\"duration\\\": 8500,\\n        \\\"nodeOnly\\\": true,\\n        \\\"maximum\\\": 2,\\n        \\\"cooldown\\\": 640,\\n        \\\"reset\\\": \\\"app\\\"\\n      },\\n      \\\"legacy\\\": true,\\n      \\\"replaceDefaults\\\": false,\\n      \\\"gesture\\\": false,\\n      \\\"delayMs\\\": 0,\\n      \\\"searches\\\": 1\\n    },\\n    {\\n      \\\"package\\\": \\\"example.feed\\\",\\n      \\\"activity\\\": \\\"\\\",\\n      \\\"mode\\\": \\\"splash\\\",\\n      \\\"viewId\\\": \\\"\\\",\\n      \\\"label\\\": \\\"gkd:[vid='skip2']\\\",\\n      \\\"context\\\": \\\"\\\",\\n      \\\"scope\\\": {\\n        \\\"root\\\": false,\\n        \\\"pages\\\": [\\n          \\\"example.feed.Launch\\\"\\n        ],\\n        \\\"excludePages\\\": [\\n          \\\"example.feed.Launch.Settings\\\"\\n        ],\\n        \\\"delay\\\": 180,\\n        \\\"duration\\\": 8500,\\n        \\\"maximum\\\": 2,\\n        \\\"cooldown\\\": 640,\\n        \\\"reset\\\": \\\"app\\\"\\n      },\\n      \\\"legacy\\\": true,\\n      \\\"replaceDefaults\\\": false,\\n      \\\"gesture\\\": false,\\n      \\\"delayMs\\\": 0,\\n      \\\"searches\\\": 1\\n    }\\n  ]\\n}\",\"disabled\":[\"{\\n  \\\"schemaVersion\\\": 1,\\n  \\\"rules\\\": [\\n    {\\n      \\\"package\\\": \\\"example.feed\\\",\\n      \\\"activity\\\": \\\"\\\",\\n      \\\"mode\\\": \\\"splash\\\",\\n      \\\"viewId\\\": \\\"\\\",\\n      \\\"label\\\": \\\"gkd:[vid='skip2']\\\",\\n      \\\"context\\\": \\\"\\\",\\n      \\\"scope\\\": {\\n        \\\"root\\\": false,\\n        \\\"pages\\\": [\\n          \\\"example.feed.Launch\\\"\\n        ],\\n        \\\"excludePages\\\": [\\n          \\\"example.feed.Launch.Settings\\\"\\n        ],\\n        \\\"delay\\\": 180,\\n        \\\"duration\\\": 8500,\\n        \\\"maximum\\\": 2,\\n        \\\"cooldown\\\": 640,\\n        \\\"reset\\\": \\\"app\\\"\\n      },\\n      \\\"legacy\\\": true,\\n      \\\"replaceDefaults\\\": false,\\n      \\\"gesture\\\": false,\\n      \\\"delayMs\\\": 0,\\n      \\\"searches\\\": 1\\n    }\\n  ]\\n}\"],\"checkUpdates\":false,\"checked\":101},\"available\":3},\"本地 · 样例 #701\":{\"id\":701,\"name\":\"兼容样例\",\"version\":2,\"enabled\":false,\"rules\":\"{\\n  \\\"schemaVersion\\\": 1,\\n  \\\"rules\\\": [\\n    {\\n      \\\"package\\\": \\\"example.feed\\\",\\n      \\\"activity\\\": \\\"\\\",\\n      \\\"mode\\\": \\\"splash\\\",\\n      \\\"viewId\\\": \\\"\\\",\\n      \\\"label\\\": \\\"gkd:[vid='skip']\\\",\\n      \\\"context\\\": \\\"\\\",\\n      \\\"scope\\\": {\\n        \\\"root\\\": false,\\n        \\\"pages\\\": [\\n          \\\"example.feed.Launch\\\"\\n        ],\\n        \\\"excludePages\\\": [\\n          \\\"example.feed.Launch.Settings\\\"\\n        ],\\n        \\\"delay\\\": 180,\\n        \\\"duration\\\": 8500,\\n        \\\"nodeOnly\\\": true,\\n        \\\"maximum\\\": 2,\\n        \\\"cooldown\\\": 640,\\n        \\\"reset\\\": \\\"app\\\"\\n      },\\n      \\\"legacy\\\": true,\\n      \\\"replaceDefaults\\\": false,\\n      \\\"gesture\\\": false,\\n      \\\"delayMs\\\": 0,\\n      \\\"searches\\\": 1\\n    },\\n    {\\n      \\\"package\\\": \\\"example.feed\\\",\\n      \\\"activity\\\": \\\"\\\",\\n      \\\"mode\\\": \\\"splash\\\",\\n      \\\"viewId\\\": \\\"\\\",\\n      \\\"label\\\": \\\"gkd:[vid='skip2']\\\",\\n      \\\"context\\\": \\\"\\\",\\n      \\\"scope\\\": {\\n        \\\"root\\\": false,\\n        \\\"pages\\\": [\\n          \\\"example.feed.Launch\\\"\\n        ],\\n        \\\"excludePages\\\": [\\n          \\\"example.feed.Launch.Settings\\\"\\n        ],\\n        \\\"delay\\\": 180,\\n        \\\"duration\\\": 8500,\\n        \\\"maximum\\\": 2,\\n        \\\"cooldown\\\": 640,\\n        \\\"reset\\\": \\\"app\\\"\\n      },\\n      \\\"legacy\\\": true,\\n      \\\"replaceDefaults\\\": false,\\n      \\\"gesture\\\": false,\\n      \\\"delayMs\\\": 0,\\n      \\\"searches\\\": 1\\n    },\\n    {\\n      \\\"package\\\": \\\"example.stopped\\\",\\n      \\\"activity\\\": \\\"\\\",\\n      \\\"mode\\\": \\\"splash\\\",\\n      \\\"viewId\\\": \\\"\\\",\\n      \\\"label\\\": \\\"广告跳过\\\",\\n      \\\"context\\\": \\\"\\\"\\n    }\\n  ]\\n}\"}}"
+    ]
+  },
+  "network-filter": {
+    "allowed": [
+      "StringSet",
+      [
+        "ad.example.com"
+      ]
+    ],
+    "blocked": [
+      "Long",
+      6
+    ],
+    "bypassed-apps": [
+      "StringSet",
+      [
+        "example.privateapp"
+      ]
+    ],
+    "custom-hosts": [
+      "StringSet",
+      [
+        "ad.example.com"
+      ]
+    ],
+    "enabled": [
+      "Boolean",
+      true
+    ],
+    "keep-domain-details": [
+      "Boolean",
+      true
+    ],
+    "message": [
+      "String",
+      "正在过滤已知广告域名"
+    ],
+    "queried": [
+      "Long",
+      80
+    ],
+    "recent": [
+      "String",
+      "ad.example.com"
+    ],
+    "recent-reasons": [
+      "String",
+      "LEGACY"
+    ]
+  },
+  "accessibility-recovery-session": {
+    "boot-count": [
+      "Integer",
+      12
+    ],
+    "enabled-ordinary-keepalive": [
+      "Boolean",
+      true
+    ],
+    "installed-at": [
+      "Long",
+      0
+    ],
+    "owner-pid": [
+      "Integer",
+      0
+    ],
+    "owner-since": [
+      "Long",
+      1797026721958
+    ],
+    "owner-start": [
+      "Long",
+      0
+    ],
+    "state": [
+      "String",
+      "WATCHING"
+    ]
+  },
+  "accessibility-reliability": {
+    "disconnected-time": [
+      "Long",
+      1797026721980
+    ],
+    "disconnects-observed": [
+      "Long",
+      1
+    ],
+    "last-kind": [
+      "String",
+      "DISCONNECTED"
+    ],
+    "last-time": [
+      "Long",
+      1797026721980
+    ]
+  },
+  "recent-activity-v1": {
+    "2026346": [
+      "String",
+      "{\"splash\":2,\"apps:splash\":{\"example.reader\":1,\"example.other\":1},\"popup\":1,\"apps:popup\":{\"example.reader\":1},\"MISCLICK_REPORTED\":1,\"savedMs\":2410,\"UNCERTAIN\":1}"
+    ]
+  },
+  "rule-update-preferences": {
+    "automatic": [
+      "Boolean",
+      false
+    ],
+    "next-check": [
+      "Long",
+      111
+    ]
+  },
+  "MainActivity": {
+    "filter-notification-permission-answered": [
+      "Boolean",
+      true
+    ],
+    "recovery-notifications-requested": [
+      "Boolean",
+      true
+    ]
+  },
+  "reviewedDisabledId": "p:com.byfen.market:afd6c349b50163f1ac932958a89d33f2",
+  "reviewedRulesBin": "Q1JQMQAAAAAAAAAHAAAAAQAzcDpjb20uYnlmZW4ubWFya2V0OmFmZDZjMzQ5YjUwMTYzZjFhYzkzMjk1OGE4OWQzM2YyAAASF3siY2VydGlmaWNhdGUiOiJNSUlEOVRDQ0FsMmdBd0lCQWdJSVBObkxxWjU0eGRRd0RRWUpLb1pJaHZjTkFRRU1CUUF3S0RFUU1BNEdBMVVFQ2hNSGFtVmhaM05rWnpFVU1CSUdBMVVFQXhNTFEyeGxZWEpUWTNKbFpXNHdJQmNOTWpZeE1UQXlNVE15TVRFMVdoZ1BNakExTkRBek1qQXhNekl4TVRWYU1DZ3hFREFPQmdOVkJBb1RCMnBsWVdkelpHY3hGREFTQmdOVkJBTVRDME5zWldGeVUyTnlaV1Z1TUlJQm9qQU5CZ2txaGtpRzl3MEJBUUVGQUFPQ0FZOEFNSUlCaWdLQ0FZRUFydzlWSGV4VDh5eFpVUUlVUWZ1WmplZWxnNFdYTTJ2cEJQZG02dk8zWFJBbDNxT0VIT2o3czZNb01BZHlLa1M3dk4xRnpTMnBrOThmd3VHc1k3RE41ZkI4dTNkemJvN3pndlBQT2NqWGlmMC95ejIzS1JNUlptRjJ4S0UyaGIzenlMeENGV1pPZ1dYelNIOE5idzVPU3lYYW9TMWlweG93d1djZjc3TXRPSEpEazZESGloL1E4b0VId3dNQ1F3b0hTN0RZVEpkNVF4NEw5UjQ2eTBUZDFQM21IbWk2d2ZKcjJzdWx2b3p1eUxra2UyWGlmaHF5OXI4Qy91UVZQRmhYQ1B1QnNtcDBVNjJacDdKb2l4aE9pQUxUNGxEUVFsdnRMOTRHeDNxazJBa09rNVE0Y3Mva2VyaTBTeEtDeVRteEZYLzc1L2NSd0htbDhxV2Qzc0IwalRCTEpDSDVkTWcrSHVlbVZMVXVJRzBTbzNJWk9QWG9qdHlzT2tkZVBxNU1uODN1eWx6T0pWU3U2R3BTbmhKcll6OEZQSUJQRDJHWE44RzRrcWNpeUt5bzBlaWNxNzFUYzhLU2EzY0VudlFGZnFaL1N6NTBKRE5TTWVkaXJHbG1TQTl2VWhlZllvZ1FPSkM2a2VhOE9kdXEzQnRrMG0yVTE0VDQ4V3ZGS2hERkFnTUJBQUdqSVRBZk1CMEdBMVVkRGdRV0JCUW5YQmhiR0h2eG1GNHhCalhqRitpQksxWlBoREFOQmdrcWhraUc5dzBCQVF3RkFBT0NBWUVBU1orWWFMT0FaSFhDZUpOcDBhc2g4SSs2aVRWQ1hWN0N4V2pCNDlPWmU1bSthOXdsaWRqQ0xhL3pZbFRpSEhIeU1pV2lQUlZGVUtDaWt4bUkzMG82UGpxaERJdTdhdGtOWEJKL0lMOWVjcWtNSWtra3VOWVVERnZXWS9pTkZ3Z056R09YQXIxV2tWUlk3Ni9KdnNqdEZDS0tOcXQ5VkZOYjhyMU9WUnNRL2xXSDhJb0xCcEZieFR5bkhhV0pzMlVTemw5NzZRd2ozN2trSzltbUxQbmRpd2lSMmZUYUlFKzdpWWpDUWlXa1RPaE5FV3Z4SlFHUlVxdHQ0M3dZVWZmTkJRa2sxNUZtRWNhSlVDQ0xIbW5qcTJLV1RDcFd0bjdlVS95bWVEeEhST1IrbTJDUWN6ZjU4WnVlN1FuZXBXZlRoZ1dtUFBocTM2OHNyblp0by9RUUFyNlFEMmd1RzdHYUlqWkRPbUxWS29FRElJOCtrV2Y1Si9KSEhPN3daMklWOWtTa0MvTmJ4MXRTbGtmZlJyeXJPOTdGVzMyczdWT05ESlUvQTVhTUU4YmpnSzM4U2taRTB6ai94Uk1VeDRhNW1hYXIzbVpqN2d3a0ltcHVqWXhEekVqNG5sdzJWdkxraWJ2SytGcUlwYmt5aXlIbDBGYnBMQnJzc0hnbG1QQlYiLCJwYXlsb2FkIjoiZXlKd1lXTnJZV2RsSWpvaVlYQndMbU5zWldGeWMyTnlaV1Z1SWl3aWRtVnljMmx2YmlJNk55d2liV2x1Vm1WeWMybHZia052WkdVaU9qTXlMQ0p0WVhoV1pYSnphVzl1UTI5a1pTSTZNeklzSW5OamFHVnRZU0k2TWl3aVltRnpaVWhoYzJnaU9pSTBNamxqWVdJeVpURTJZalV4WmpobE1tUTBPR1UzWXpFM1pqRmpNVEZsTnpBME5HVmhaR014T1dRd00ySmtZV1poT1RneE56VTNZak16T1RWaU1HUXlaalZsTnpRell6azRNbUUzTUdFMll6QTVZMlk0TUdJMU1EazJPRFkwTnpneFpqUTROalZsWlRoak1XRm1ZVFU1TVdWbU0yUTFNR1UwWVRoa1lUVmlNQ0lzSW5Od2JHRnphQ0k2V3pBc01Td3lMRE1zTkN3MUxEWXNOeXc0TERrc01UQXNNVEVzTVRJc01UTXNNVFFzTVRVc01UWXNNVGNzTVRnc01Ua3NNakFzTWpFc01qSXNNak1zTWpRc01qVXNNallzTWpjc01qZ3NNamtzTXpBc016RXNNeklzTXpNc016UXNNelVzTXpZc016Y3NNemdzTXprc05EQXNOREVzTkRJc05ETXNORFFzTkRVc05EWXNORGNzTkRnc05Ea3NOVEFzTlRFc05USXNOVE1zTlRRc05UVXNOVFlzTlRjc05UZ3NOVGtzTmpBc05qRXNOaklzTmpNc05qUXNOalVzTmpZc05qY3NOamdzTmprc056QXNOekVzTnpJc056TXNOelFzTnpVc056WXNOemNzTnpnc056a3NPREFzT0RFc09ESXNPRE1zT0RRc09EVXNPRFlzT0Rjc09EZ3NPRGtzT1RBc09URXNPVElzT1RNc09UUXNPVFVzT1RZc09UY3NPVGdzT1Rrc01UQXdMREV3TVN3eE1ESXNNVEF6TERFd05Dd3hNRFVzTVRBMkxERXdOeXd4TURnc01UQTVMREV4TUN3eE1URXNNVEV5TERFeE15d3hNVFFzTVRFMUxERXhOaXd4TVRjc01URTRMREV4T1N3eE1qQXNNVEl4TERFeU1pd3hNak1zTVRJMExERXlOU3d4TWpZc01USTNMREV5T0N3eE1qa3NNVE13TERFek1Td3hNeklzTVRNekxERXpOQ3d4TXpVc01UTTJMREV6Tnl3eE16Z3NNVE01TERFME1Dd3hOREVzTVRReUxERTBNeXd4TkRRc01UUTFMREUwTml3eE5EY3NNVFE0TERFME9Td3hOVEFzTVRVeExERTFNaXd4TlRNc01UVTBMREUxTlN3eE5UWXNNVFUzTERFMU9Dd3hOVGtzTVRZd0xERTJNU3d4TmpJc01UWXpMREUyTkN3eE5qVXNNVFkyTERFMk55d3hOamdzTVRZNUxERTNNQ3d4TnpFc01UY3lMREUzTXl3eE56UXNNVGMxTERFM05pd3hOemNzTVRjNFhTd2ljRzl3ZFhBaU9sc3hOemtzTVRnd0xERTRNU3d4T0RJc01UZ3pMREU0TkN3eE9EVXNNVGcyTERFNE55d3hPRGdzTVRnNUxERTVNQ3d4T1RFc01Ua3lMREU1TXl3eE9UUXNNVGsxTERFNU5pd3hPVGNzTVRrNExERTVPU3d5TURBc01qQXhMREl3TWl3eU1ETXNNakEwTERJd05Td3lNRFlzTWpBM0xESXdPQ3d5TURrc01qRXdMREl4TVN3eU1USXNNakV6TERJeE5Dd3lNVFVzTWpFMkxESXhOeXd5TVRnc01qRTVMREl5TUN3eU1qRXNNakl5TERJeU15d3lNalFzTWpJMUxESXlOaXd5TWpjc01qSTRMREl5T1N3eU16QXNNak14TERJek1pd3lNek1zTWpNMExESXpOU3d5TXpZc01qTTNMREl6T0N3eU16a3NNalF3TERJME1Td3lORElzTWpRekxESTBOQ3d5TkRVc01qUTJMREkwTnl3eU5EZ3NNalE1TERJMU1Dd3lOVEVzTWpVeUxESTFNeXd5TlRRc01qVTFMREkxTml3eU5UY3NNalU0TERJMU9Td3lOakFzTWpZeExESTJNaXd5TmpNc01qWTBMREkyTlN3eU5qWXNNalkzTERJMk9Dd3lOamtzTWpjd0xESTNNU3d5TnpJc01qY3pMREkzTkN3eU56VXNNamMyTERJM055d3lOemdzTWpjNUxESTRNQ3d5T0RFc01qZ3lMREk0TXl3eU9EUXNNamcxTERJNE5pd3lPRGNzTWpnNExESTRPU3d5T1RBc01qa3hMREk1TWl3eU9UTXNNamswTERJNU5Td3lPVFlzTWprM0xESTVPQ3d5T1Rrc016QXdMRE13TVN3ek1ESXNNekF6TERNd05Dd3pNRFVzTXpBMkxETXdOeXd6TURnc016QTVMRE14TUN3ek1URXNNekV5TERNeE15d3pNVFFzTXpFMUxETXhOaXd6TVRjc016RTRMRE14T1N3ek1qQXNNekl4TERNeU1pd3pNak1zTXpJMExETXlOU3d6TWpZc016STNMRE15T0N3ek1qa3NNek13TERNek1Td3pNeklzTXpNekxETXpOQ3d6TXpVc016TTJMRE16Tnl3ek16Z3NNek01TERNME1Dd3pOREVzTXpReUxETTBNeXd6TkRRc016UTFMRE0wTml3ek5EY3NNelE0TERNME9Td3pOVEFzTXpVeExETTFNaXd6TlRNc016VTBMRE0xTlN3ek5UWXNNelUzTERNMU9Dd3pOVGtzTXpZd0xETTJNU3d6TmpJc016WXpMRE0yTkN3ek5qVXNNelkyTERNMk55d3pOamdzTXpZNUxETTNNQ3d6TnpFc016Y3lMRE0zTXl3ek56UXNNemMxTERNM05pd3pOemNzTXpjNExETTNPU3d6T0RBc016Z3hMRE00TWl3ek9ETXNNemcwTERNNE5Td3pPRFlzTXpnM0xETTRPQ3d6T0Rrc016a3dMRE01TVN3ek9USXNNemt6TERNNU5Dd3pPVFVzTXprMkxETTVOeXd6T1Rnc016azVMRFF3TUN3ME1ERXNOREF5TERRd015dzBNRFFzTkRBMUxEUXdOaXcwTURjc05EQTRMRFF3T1N3ME1UQXNOREV4TERReE1pdzBNVE1zTkRFMExEUXhOU3cwTVRZc05ERTNMRFF4T0N3ME1Ua3NOREl3TERReU1TdzBNaklzTkRJekxEUXlOQ3cwTWpVc05ESTJMRFF5Tnl3ME1qZ3NOREk1TERRek1DdzBNekVzTkRNeUxEUXpNeXcwTXpRc05ETTFMRFF6Tml3ME16Y3NORE00TERRek9TdzBOREFzTkRReExEUTBNaXcwTkRNc05EUTBMRFEwTlN3ME5EWXNORFEzTERRME9DdzBORGtzTkRVd0xEUTFNU3cwTlRJc05EVXpMRFExTkN3ME5UVXNORFUyTERRMU55dzBOVGdzTkRVNUxEUTJNQ3cwTmpFc05EWXlMRFEyTXl3ME5qUXNORFkxTERRMk5pdzBOamNzTkRZNExEUTJPU3cwTnpBc05EY3hMRFEzTWwxOSIsInNpZ25hdHVyZSI6IldpeGVYT0FwTEVoTkRzMFo1OVl3WnoydFY4MSt4Rko4NmhaWjZnVnJ2VEN6R3kyLzIxWGNCNlhud2NxZHdZbjJqUzhnZzBTSDk4RzhidEhVWHk2NWMvVnlTUXFYVXU2eUs2UHUwcDBDRWNQN216cWw5NXc4amRYSHdSMElvZW1PTmg5MGJUZFg2ZHI3ZkFRRjNaWk1yWW9ZNHhpQlkrN21qbUZ5T2ZBSnphUkRJZlJXZUhJcTlYeEQwQyt0dmFyMUhZTzgzdldBekVsb0tvOWx2NXF5NE1lVTA0VXNaZFRXVjJEUWpRa0VDcXdpeW9VNWNvdmVUM3VNY0lWL3BjT0Uyd0UxQXZCMDd6eWRqRnJSYVFHTkZGczNVd2ZFNTZzNUI1T2l0N1lpRUhuTE44OUp0S1EwMnhFdnRwcm1TeVNmY21kMVNCSlNNL1M3UjRXSGFYSHBCeHk1ZkJYWE9zSlF6SkpWeXVsN3pEL1hySEUwbDc5OEszS2htQXM0YkgySEJMcXBXdWNRdWxTZUtqemw2Um1Ed1ZFTUY2b2RhUEh0YTg0dGJvZVcyU0o3WXdUMlJFYVZLd003VlgrbXNNQ0Z1RE5zWDFrNVZHSlZSWkZ0N2UvVzRMZnliMXZIRTU1dXRnUXFhVkVjY1B0cmpVcDJvUFIvMDRiaHJsVWtsY2FCIn0KAAAAAA=="
+}

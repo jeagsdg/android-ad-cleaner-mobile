@@ -12,7 +12,7 @@ import java.util.regex.Pattern;
 /** Small offline word matcher. Input is a bounded luminance crop, never a full screen. */
 final class ExitReader {
     static final String PATH="0-update/exit-vision-v1.json";
-    static final int LIMIT=8192;
+    static final int LIMIT=ExitNetwork.LIMIT;
     private static final String PIN="258ba61b5822b0619f355fef4ec2ad0aecb4637853e9d16f404895793c60d841";
     private static final int WIDTH=20, HEIGHT=10, AREA=WIDTH*HEIGHT;
     static final class Result {
@@ -61,9 +61,21 @@ final class ExitReader {
         }
     }
     private final List<Template> words=new ArrayList<>();
+    final ExitNetwork network;
     ExitReader(byte[] bytes)throws IOException{
         try {
-            if(bytes.length>LIMIT||!pin(bytes).equals(PIN))throw new IOException("识别包不完整或校验不符");
+            if(bytes.length>LIMIT)throw new IOException("识别包超出大小限制");
+            String hash=pin(bytes);
+            if(ExitNetwork.PIN.equals(hash)){
+                String json=new String(bytes,StandardCharsets.UTF_8);
+                String key="\"parameters\":\"";
+                int start=json.indexOf(key)+key.length();
+                network=new ExitNetwork(android.util.Base64.decode(
+                        json.substring(start,json.indexOf('"',start)),android.util.Base64.NO_WRAP));
+                return;
+            }
+            network=null;
+            if(!hash.equals(PIN))throw new IOException("识别包不完整或校验不符");
             Matcher rows=Pattern.compile("\"word\":\"([^\"]{1,8})\",\"gray\":\"([0-9a-f]{400})\"")
                     .matcher(new String(bytes,StandardCharsets.UTF_8));
             while(rows.find())words.add(new Template(rows.group(1),rows.group(2)));
@@ -81,6 +93,11 @@ final class ExitReader {
 
     /** At most 256×144. All scales use the same 200 samples per caption. */
     Result read(int[] pixels,int width,int height,int minHeight,int maxHeight){
+        if(network!=null){
+            ExitNetwork.Detection d=network.detect(pixels,width,height);
+            if(d==null||!d.accepted(false))return new Result("",0,0,0,0);
+            return new Result(d.text,d.score,Math.round(width*d.x),Math.round(height*d.y),Math.round(height*d.height));
+        }
         if(width>256||height>144||width<=0||height<=0||pixels.length!=width*height)
             throw new IllegalArgumentException("局部识别区域无效");
         int stride=width+1;

@@ -17,26 +17,35 @@ import java.util.function.IntConsumer;
 final class DailyOverview {
     private final MainActivity screen;
     private final LocalTrends data;
-    private final TextView today,week,month;
+    private final TextView today,week,month,saved;
     private long shown=-1,nextRefresh;
     DailyOverview(MainActivity screen,LinearLayout host){
         this.screen=screen;data=new LocalTrends(screen);
         LinearLayout card=screen.card(host);
         card.setBackground(screen.touchBackground(screen.surface(),19,0x17177256));
-        card.setPadding(screen.dp(8),screen.dp(16),screen.dp(8),screen.dp(15));
+        card.setPadding(screen.dp(17),screen.dp(15),screen.dp(15),screen.dp(17));
+        LinearLayout title=new LinearLayout(screen);
+        title.setGravity(Gravity.CENTER_VERTICAL);
+        title.addView(screen.bold("处理记录",16,MainActivity.INK),new LinearLayout.LayoutParams(0,-2,1));
+        title.addView(screen.text("查看趋势  ›",13,MainActivity.GREEN));
+        card.addView(title);screen.space(card,13);
         LinearLayout row=new LinearLayout(screen);
-        today=stat(screen,row,"今日已关闭",true);
+        today=stat(screen,row,screen.getResources().getConfiguration().screenWidthDp<355?"今日":"今日已关闭",true);
         week=stat(screen,row,"近 7 天",false);
         month=stat(screen,row,"近 30 天",false);
         card.addView(row);
+        saved=screen.text("",14,MainActivity.GREEN);saved.setPadding(0,screen.dp(11),0,0);card.addView(saved);
         card.setFocusable(true);card.setOnClickListener(v->screen.showPage(MainActivity.TRENDS));
         refresh();
     }
     private static TextView stat(MainActivity screen,LinearLayout row,String name,boolean prominent){
         LinearLayout cell=screen.column();cell.setGravity(Gravity.CENTER_HORIZONTAL);
         TextView number=screen.bold("0",24,prominent?MainActivity.GREEN:MainActivity.INK);
-        number.setSingleLine(true);cell.addView(number);screen.space(cell,4);
-        cell.addView(screen.text(name,12,MainActivity.MUTED));
+        number.setSingleLine(true);number.setGravity(Gravity.CENTER);
+        if(android.os.Build.VERSION.SDK_INT>=26)number.setAutoSizeTextTypeUniformWithConfiguration(13,25,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+        number.setMinHeight(screen.dp(33));
+        cell.addView(number);screen.space(cell,3);
+        TextView tag=screen.text(name,12,MainActivity.MUTED);tag.setGravity(Gravity.CENTER);cell.addView(tag);
         row.addView(cell,new LinearLayout.LayoutParams(0,-2,1));
         return number;
     }
@@ -51,6 +60,9 @@ final class DailyOverview {
         for(int day=23;day<30;day++)recent+=summary.histogram[day];
         screen.updateText(week,Long.toString(recent));
         screen.updateText(month,Long.toString(summary.count()));
+        long time=data.readSpan(now,1).savedMs;
+        saved.setVisibility(time>0?View.VISIBLE:View.GONE);
+        if(time>0)screen.updateText(saved,"今天估计省下 "+LocalTrends.duration(time));
     }
     static void detail(MainActivity screen,int days,IntConsumer change){
         screen.header("本机统计","处理记录","按实际确认关闭的时间统计，从 3.5 起记录。");
@@ -78,6 +90,7 @@ final class DailyOverview {
         screen.space(main,14);
         screen.paragraph(main,totals.savedMs>0?"估计节省 "+LocalTrends.duration(totals.savedMs):"暂无可核实的节省时间");
         screen.paragraph(main,"只计算带有倒计时证据、已确认提前关闭的广告。");
+        screen.linkAction(main,days==1?"分享今日记录":days==7?"生成周报":"生成月报",()->ReportShare.preview(screen,totals));
         if(!totals.apps.isEmpty()&&screen.store.keepsSkipDetails()){
             screen.sectionTitle("关闭次数最多的应用");
             LinearLayout apps=screen.card(screen.body);

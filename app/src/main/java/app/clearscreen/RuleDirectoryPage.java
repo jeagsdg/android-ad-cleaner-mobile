@@ -48,7 +48,7 @@ final class RuleDirectoryPage {
         if (saved != null) {
             query = saved.getString("ruleDirectoryQuery", "");
             packageScope = saved.getString("ruleDirectoryPackage", "");
-            filter = Math.max(0, Math.min(3, saved.getInt("ruleDirectoryFilter")));
+            filter = Math.max(0, Math.min(5, saved.getInt("ruleDirectoryFilter")));
             limit = Math.max(PAGE_SIZE, saved.getInt("ruleDirectoryLimit"));
         }
     }
@@ -82,12 +82,18 @@ final class RuleDirectoryPage {
         RulePacks packs = RulePacks.get(screen);
         RulePacks.State state = packs.state();
         RulePacks.Coverage coverage = state.coverage.get(packageScope);
-        screen.header("", "精选规则", packageScope.isEmpty() ? "按应用查找经过审核的开屏和弹窗规则。"
+        screen.header("", "精选规则", packageScope.isEmpty() ? "按应用、页面或广告样式查找。"
                 : coverage == null ? packageScope : coverage.name);
+        LinearLayout fast=new LinearLayout(screen);
+        screen.shortcut(fast,"新增规则",R.drawable.ic_add_rule,()->screen.addRuleForApp(packageScope));
+        screen.shortcut(fast,"选取按钮",R.drawable.ic_focus,()->RulePicker.begin(screen,packageScope));
+        screen.shortcut(fast,"社区规则",R.drawable.ic_apps,()->screen.showPage(MainActivity.COMMUNITY_HUB));
+        screen.body.addView(fast);screen.space(screen.body,12);
+        LinearLayout manage=screen.card(screen.body);
+        manage.setPadding(screen.dp(18),screen.dp(3),screen.dp(18),screen.dp(3));
+        screen.linkAction(manage,"管理自定义规则",screen::openCustomRules);
+        screen.linkAction(manage,"我的订阅 · 导入与更新",()->screen.showPage(MainActivity.COMMUNITY_RULES));
         showPack(state);
-        screen.linkAction(screen.body,"新增本地规则",()->screen.addRuleForApp(packageScope));
-        screen.linkAction(screen.body,"管理自定义规则",screen::openCustomRules);
-        screen.linkAction(screen.body,"我的订阅 · 导入与更新",()->screen.showPage(MainActivity.COMMUNITY_RULES));
         LinearLayout controls = screen.card(screen.body);
         screen.body.setFocusableInTouchMode(true);
         screen.body.requestFocus();
@@ -95,6 +101,7 @@ final class RuleDirectoryPage {
         search.setSingleLine(true);
         search.setHint("搜索应用、版本或广告样式");
         search.setTextSize(16);
+        screen.styleSearch(search);
         search.setText(query);
         controls.addView(search);
         Spinner scope = new Spinner(screen);
@@ -102,7 +109,7 @@ final class RuleDirectoryPage {
         scope.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         scope.setContentDescription("按规则类型筛选");
         ArrayAdapter<String> choices = new ArrayAdapter<>(screen, android.R.layout.simple_spinner_item,
-                new String[]{"全部规则", "开屏规则", "弹窗规则", "已停用"});
+                new String[]{"全部规则", "开屏规则", "弹窗规则", "已停用","仅控件规则","仅 SDK 候选"});
         choices.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         scope.setAdapter(choices);
         scope.setSelection(filter);
@@ -133,6 +140,12 @@ final class RuleDirectoryPage {
     private void showPack(RulePacks.State state) {
         LinearLayout card = screen.card(screen.body);
         card.addView(screen.bold(packName(state.version), 18, MainActivity.INK));
+        java.util.Set<String> controlApps=new java.util.HashSet<>(),sdkApps=new java.util.HashSet<>();
+        for(RulePacks.CatalogRule entry:state.rules){
+            (entry.sdkProfile?sdkApps:controlApps).add(entry.packageName);
+        }
+        screen.space(card,5);
+        screen.paragraph(card,controlApps.size()+" 个应用有控件规则，另有 "+sdkApps.size()+" 个 SDK 候选。");
         if (!screen.networkFilterAvailable()) {
             screen.paragraph(card, "纯离线版随安装包更新规则，可以在本机启停单条规则。");
             return;
@@ -165,6 +178,7 @@ final class RuleDirectoryPage {
         List<RulePacks.CatalogRule> matches = new ArrayList<>();
         for (RulePacks.CatalogRule rule : all) {
             if (!packageScope.isEmpty() && !packageScope.equals(rule.packageName)) continue;
+            if(filter==4&&rule.sdkProfile||filter==5&&!rule.sdkProfile)continue;
             if ((filter == 1 && !rule.splash) || (filter == 2 && rule.splash) || (filter == 3 && rule.enabled)) continue;
             if (rule.name.toLowerCase(Locale.ROOT).contains(term)
                     || rule.packageName.toLowerCase(Locale.ROOT).contains(term)
@@ -173,10 +187,11 @@ final class RuleDirectoryPage {
         }
         Collator labels = Collator.getInstance(Locale.SIMPLIFIED_CHINESE);
         matches.sort((left, right) -> {
+            if(left.sdkProfile!=right.sdkProfile)return left.sdkProfile?1:-1;
             int byApp = labels.compare(left.name, right.name);
             return byApp == 0 ? labels.compare(left.title, right.title) : byApp;
         });
-        summary.setText("找到 " + matches.size() + " 条规则");
+        summary.setText(screen.getString(R.string.directory_match_count,matches.size()));
         if (matches.isEmpty()) {
             screen.paragraph(screen.card(results), filter == 3 && term.isEmpty()
                     ? "当前没有停用的规则。" : "没有符合条件的规则，试试应用包名或其他关键词。");
@@ -187,8 +202,8 @@ final class RuleDirectoryPage {
         for (RulePacks.CatalogRule rule : matches.subList(0, Math.min(matches.size(), limit))) {
             TextView status = screen.featureRow(rows, rule.splash ? R.drawable.ic_apps : R.drawable.ic_popup,
                     rule.name, () -> detail(rule));
-            status.setText(rule.title + (rule.testedAppVersion.isEmpty() ? "" : " · " + rule.testedAppVersion)
-                    + " · " + (rule.enabled ? "已启用" : "已停用"));
+            String caption=rule.title+(rule.testedAppVersion.isEmpty()?"":" · "+rule.testedAppVersion);
+            status.setText(screen.getString(R.string.directory_row_title,caption,rule.enabled?"已启用":"已停用"));
         }
         if (matches.size() > limit) screen.action(results, "显示更多规则", false, () -> {
             limit += PAGE_SIZE;
@@ -200,7 +215,9 @@ final class RuleDirectoryPage {
         LinearLayout content = screen.skipDialogContent();
         screen.paragraph(content, rule.packageName);
         screen.paragraph(content, rule.title);
-        screen.paragraph(content, rule.testedAppVersion.isEmpty()
+        screen.paragraph(content, rule.sdkProfile
+                ? "公开版本记录显示该应用集成了广告 SDK。仅在对应广告页出现明确可点击的关闭控件时处理，当前版本的实际投放尚未验证。"
+                : rule.testedAppVersion.isEmpty()
                 ? "目标应用版本暂无记录" : "适配证据版本 " + rule.testedAppVersion);
         screen.paragraph(content, CommunityExchange.updateStatus(RulePacks.get(screen),rule));
         if (!rule.sourceUrl.isEmpty()) {

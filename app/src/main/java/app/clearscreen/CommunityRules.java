@@ -7,11 +7,26 @@ import org.json.*;
 /** Each source owns its snapshot. Updating it never replaces a user's local edits. */
 final class CommunityRules {
     private static android.content.SharedPreferences prefs(Context c){return c.getSharedPreferences("community-rules",0);}
-    static JSONObject all(Context c){
-        try{return new JSONObject(prefs(c).getString("sources","{}"));}catch(JSONException e){throw new IllegalStateException("订阅记录不可读",e);}
+    /** Older screens keep a mutable snapshot between all() and save(). Never let a delayed
+     * write restore a removed source or overwrite a newer confirmation on another thread. */
+    private static final class Sources extends JSONObject {
+        String original;
+        Sources(String raw) throws JSONException { super(raw); original=raw; }
     }
-    static void save(Context c,JSONObject sources){
-        if(!prefs(c).edit().putString("sources",sources.toString()).commit())throw new IllegalStateException("订阅保存失败");
+    static synchronized JSONObject all(Context c){
+        try{return new Sources(prefs(c).getString("sources","{}"));}catch(JSONException e){throw new IllegalStateException("订阅记录不可读",e);}
+    }
+    static synchronized void save(Context c,JSONObject sources){
+        SharedPreferences data=prefs(c);
+        String old=data.getString("sources","{}");
+        Sources snapshot=sources instanceof Sources?(Sources)sources:null;
+        if(snapshot!=null&&!old.equals(snapshot.original))throw new IllegalStateException("订阅已变更，请重新查看");
+        String raw=sources.toString();
+        if(!data.edit().putString("sources",raw).commit()){
+            data.edit().putString("sources",old).apply();
+            throw new IllegalStateException("订阅保存失败");
+        }
+        if(snapshot!=null)snapshot.original=raw;
     }
     static final class Preview {
         final List<CustomSkipRule> rules=new ArrayList<>(); final List<String> omitted=new ArrayList<>();
@@ -216,6 +231,11 @@ final class CommunityRules {
         backup.put("disabled",continuingChoices(current,backup));
         backup.put("checkUpdates",current.optBoolean("checkUpdates",false));
         backup.put("checked",current.optLong("checked",0));
+        if(current.has("catalogKey")){
+            if(!current.getString("catalogKey").equals(backup.optString("catalogKey")))
+                throw new JSONException("目录来源已变化");
+            backup.put("catalogMax",Math.max(current.optInt("catalogMax"),current.optInt("version")));
+        }
         backup.remove("available");
         return backup;
     }

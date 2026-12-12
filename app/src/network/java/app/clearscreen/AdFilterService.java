@@ -36,6 +36,43 @@ public final class AdFilterService extends VpnService {
     private volatile Network bestPhysicalNetwork;
     private ConnectivityManager connectivity;private FilterStore store;private Thread loop;private DomainRules rules;private DnsTcp tcp;
     private final AtomicReference<BypassChange> pendingBypass=new AtomicReference<>();
+    private final ExecutorService listWorker=Executors.newSingleThreadExecutor();
+    private volatile DomainList.Collection extra=DomainList.Collection.EMPTY;
+    private volatile long loadedRevision=-1;
+    private volatile String sourcesState="";
+    private final AtomicBoolean reloading=new AtomicBoolean();
+    private DnsSources sourceStore;
+
+    static String sourceStatus(){
+        AdFilterService service=active;
+        return service==null?"下次开启过滤时生效":service.sourcesState;
+    }
+    static String sourceFor(String host){
+        AdFilterService service=active;
+        return service==null?"":service.extra.source(host);
+    }
+    private void loadSources(){
+        long revision=sourceStore.revision();
+        try{
+            Map<String,String> sources=sourceStore.enabledTexts();
+            DomainList.Collection current=DomainList.Collection.load(sources);
+            if(!stopping&&sourceStore.revision()==revision){
+                extra=current;
+                sourcesState=sources.isEmpty()?"未启用附加来源":sources.size()+" 个来源已生效";
+            }
+        }catch(IOException|RuntimeException invalid){
+            sourcesState="附加来源未载入，原过滤策略仍在运行。请检查来源。";
+        }finally{
+            loadedRevision=revision;
+            reloading.set(false);
+        }
+    }
+    private void reloadIfChanged(){
+        if(sourceStore.revision()==loadedRevision||!reloading.compareAndSet(false,true))return;
+        sourcesState="正在应用列表…";
+        try{listWorker.execute(this::loadSources);}
+        catch(RejectedExecutionException stopped){reloading.set(false);}
+    }
     private long savedAt, savedQueries;
 
     static final class BypassChange {
@@ -297,6 +334,8 @@ public final class AdFilterService extends VpnService {
     private void run(){
         try{
             rules=new DomainRules(this);if(stopping)return;
+            sourceStore=new DnsSources(this);
+            loadSources();
             awaitInitialNetwork();
             if(stopping || !installTunnel(openTunnel(store.bypassedApps())))return;
             synchronized (this) {
@@ -307,6 +346,7 @@ public final class AdFilterService extends VpnService {
             byte[] buffer=new byte[32767];
             StructPollfd poll=new StructPollfd();poll.events=(short)OsConstants.POLLIN;
             while(!stopping){
+                reloadIfChanged();
                 if(ready && !waitingForNetwork && pendingBypass.get()!=null)applyPendingBypass(this::openTunnel);
                 ParcelFileDescriptor created=tunnel;
                 DnsTcp endpoint=tcp;
@@ -341,7 +381,7 @@ public final class AdFilterService extends VpnService {
         if(stopping)return;DnsWire.Question question=DnsWire.question(query);
         if(question==null){callback.accept(DnsWire.error(query,1,false));return;}
         if(waitingForNetwork){callback.accept(DnsWire.error(query,2,false));return;}
-        FilterStore.Match match=store.match(question.name,rules);
+        FilterStore.Match match=store.match(question.name,rules,extra);
         boolean blocked=match!=FilterStore.Match.NONE;
         synchronized(historyLock){
             if(stopping)return;
@@ -442,6 +482,7 @@ public final class AdFilterService extends VpnService {
         if(pending!=null)report(pending,"过滤已停止，未应用这次变更");
         if(tcp!=null)tcp.close();
         workers.shutdownNow();
+        listWorker.shutdownNow();
         persist();
     }
     @Override public void onRevoke(){stop("系统已撤销 VPN 授权或已切换到其他 VPN");}

@@ -70,9 +70,21 @@ final class BiliAd {
                     cancel=h.right<=b.left+3&&b.left-h.right<=b.width()/2&&Math.abs(h.centerY()-b.centerY())<b.height()/3;
                 }
             }
-            if(banner||cancel){if(hit!=null&&!hit.equals(n))return null;hit=n;}
+            if(banner||cancel||reservation(n,p,b)){if(hit!=null&&!hit.equals(n))return null;hit=n;}
         }
         return hit;
+    }
+    private static boolean reservation(AccessibilityNodeInfo button,AccessibilityNodeInfo strip,Rect box){
+        if(!id(button).equals("close")||!is(button,"ImageView")||!desc(button).equals("关闭按钮")
+                ||!id(strip).equals("content")||strip.getChildCount()!=6||!button.equals(strip.getChild(5))
+                ||button.isCheckable()||button.isLongClickable()||!SplashSkipper.safeClickTarget(button))return false;
+        AccessibilityNodeInfo cta=strip.getChild(3),divider=strip.getChild(4);
+        if(!id(cta).equals("subscribe")||!text(cta).equals("立即预约")||!cta.isClickable()
+                ||!cta.isVisibleToUser()||!id(divider).equals("split")||!divider.isVisibleToUser()
+                ||!id(strip.getChild(1)).equals("icon")||!id(strip.getChild(2)).equals("title"))return false;
+        Rect panel=PlayerAd.bounds(strip),line=PlayerAd.bounds(divider),action=PlayerAd.bounds(cta);
+        return panel.contains(box)&&panel.contains(action)&&box.width()<panel.width()/6
+                &&action.right<=line.left&&line.right<box.left&&Math.abs(action.centerY()-box.centerY())<=box.height()/2;
     }
     // A Compose pause sheet (35617837) and the underlying player both have a
     // close affordance. Only the sheet's own caption and advertisement are paired.

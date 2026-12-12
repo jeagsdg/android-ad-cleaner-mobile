@@ -25,6 +25,69 @@ final class AdSurface {
         return n.isScrollable()||n.getCollectionInfo()!=null||n.getCollectionItemInfo()!=null
                 ||cls.endsWith("RecyclerView")||cls.endsWith("ListView");
     }
+    static boolean coverWithCountdown(AccessibilityNodeInfo root,AccessibilityNodeInfo label,Rect display){
+        if(!label.isClickable()||label.getChildCount()!=0||!sameSurface(root,label))return false;
+        String value=SplashSkipper.label(label.getText())+SplashSkipper.label(label.getContentDescription());
+        if(!SplashSkipper.skipLabel(value)||!hasDigit(value))return false;
+        Rect button=PlayerAd.bounds(label);
+        if(button.left<display.left+display.width()*.60||button.bottom>display.top+display.height()*.22
+                ||button.height()>display.height()*.10||!display.contains(button))return false;
+        for(AccessibilityNodeInfo p=label.getParent();p!=null;p=p.getParent()){
+            if(!sameSurface(root,p)||list(p)||p.isEditable()||p.isCheckable())return false;
+            if(p.equals(root))break;
+        }
+        AccessibilityNodeInfo overlay=label.getParent();
+        if(overlay==null||overlay.getChildCount()>5||overlay.isClickable())return false;
+        // The image-only fallback is for a single cover and a timer. A second
+        // action or a hidden ad badge needs its own visible evidence.
+        for(int i=0;i<overlay.getChildCount();i++){
+            AccessibilityNodeInfo peer=overlay.getChild(i);
+            if(peer==null)return false;
+            if(peer.equals(label))continue;
+            if(!peer.isVisibleToUser()&&TimedAd.tagged(peer))return false;
+            if(peer.isVisibleToUser()&&peer.isClickable()&&!isImage(peer))return false;
+        }
+        for(int i=0;i<overlay.getChildCount();i++){
+            AccessibilityNodeInfo creative=overlay.getChild(i);
+            if(!sameSurface(root,creative)||creative.equals(label)||list(creative))continue;
+            Rect region=PlayerAd.bounds(creative);
+            if(!region.contains(button)||region.width()<display.width()*.85||region.height()<display.height()*.70)continue;
+            if(isImage(creative))return true;
+            for(int j=0;j<Math.min(6,creative.getChildCount());j++){
+                AccessibilityNodeInfo image=creative.getChild(j);
+                if(sameSurface(root,image)&&isImage(image)){
+                    Rect bounds=PlayerAd.bounds(image);
+                    if(bounds.contains(button)&&bounds.width()>=display.width()*.8&&bounds.height()>=display.height()*.62)return true;
+                }
+            }
+        }
+        return false;
+    }
+    private static boolean hasDigit(String value){
+        for(int i=0;i<value.length();i++)if(Character.isDigit(value.charAt(i)))return true;
+        return false;
+    }
+    private static boolean isImage(AccessibilityNodeInfo n){
+        return String.valueOf(n.getClassName()).endsWith(".ImageView")&&!n.isEditable()&&!n.isCheckable();
+    }
+    static boolean musicSplash(AccessibilityNodeInfo root,String page,AccessibilityNodeInfo node,Rect display){
+        if(!"com.kugou.android".contentEquals(String.valueOf(root.getPackageName()))
+                ||!"com.kugou.android.app.splash.SplashActivity".equals(page)||!node.isClickable()
+                ||node.getChildCount()!=0||!"跳过".contentEquals(String.valueOf(node.getContentDescription())))return false;
+        AccessibilityNodeInfo card=node.getParent();
+        if(!sameSurface(root,card)||!"SplashCard".contentEquals(String.valueOf(card.getContentDescription())))return false;
+        Rect b=PlayerAd.bounds(node);
+        if(b.left<display.centerX()||b.bottom>display.top+display.height()*.23||!display.contains(b))return false;
+        boolean drawer=false,logo=false;
+        for(int i=0;i<card.getChildCount();i++){
+            AccessibilityNodeInfo c=card.getChild(i);
+            if(!sameSurface(root,c))continue;
+            String d=SplashSkipper.label(c.getContentDescription());
+            drawer|=d.equals("SplashDrawer")&&c.isClickable();
+            logo|=d.equals("miniLogoView")&&!c.isClickable();
+        }
+        return drawer&&logo;
+    }
     private static boolean adLayer(AccessibilityNodeInfo n,Rect screen){
         String id=id(n);
         boolean appLaunchLayer="com.xunlei.downloadprovider:id/hermes2_ad_container".equals(n.getViewIdResourceName())

@@ -23,6 +23,7 @@ def extra_rules(kind, compile_selector):
         add(pkg,'微博','详情页 · 广告标记旁的关闭入口',pkg+'.feed.detailrefactor.DetailPageActivity',
             '@[vid="ll_close"][clickable=true] > [vid="tv_tips"][text="广告"] + [vid="iv_close_icon"]',
             [19526000,21828244],evidence='reviewed-ad-path')
-    from reviewed_350 import reviewed_rules
+    from reviewed_350 import reviewed_rules, SAMPLES
     rows.extend(reviewed_rules(kind, compile_selector))
+    rows.extend(reviewed_rules(kind, compile_selector, SAMPLES.with_name('reviewed-360.json'), 360))
     return rows

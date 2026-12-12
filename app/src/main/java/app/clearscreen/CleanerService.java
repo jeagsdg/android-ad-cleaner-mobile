@@ -26,6 +26,11 @@ public final class CleanerService extends AccessibilityService {
     private final Handler main=new Handler(Looper.getMainLooper());
     private LinearLayout overlay;private TextView overlayText;
     private SplashSkipper skipper;
+    RulePicker picker;
+    ServiceHealth health=new ServiceHealth();
+    void startPicking(){
+        if(skipper!=null)skipper.stopForPicker();
+    }
     String latestConfirmed(){return skipper==null?"":skipper.latestConfirmed();}
     String lastAdOutcome(String pkg,boolean splash){return skipper==null?"":skipper.lastOutcome(pkg,splash);}
     String recentAdApp(){return skipper==null?"":skipper.recentApp();}
@@ -33,21 +38,33 @@ public final class CleanerService extends AccessibilityService {
         return skipper != null && skipper.startRulePreview(drafts);
     }
     @Override protected void onServiceConnected(){
+        if(picker!=null)picker.close();
+        picker=new RulePicker(this);
+        health=new ServiceHealth();
         boolean newlyConnected=get()!=this;
         reference=new java.lang.ref.WeakReference<>(this);
         if(skipper!=null)skipper.close();
         skipper=new SplashSkipper(this);
         if(newlyConnected)AccessibilityReliability.record(this,AccessibilityReliability.Kind.CONNECTED);
         SkipKeepAliveService.onAccessibilityConnected(this);
+        ScreenWidget.refresh(this);
     }
-    @Override public void onAccessibilityEvent(AccessibilityEvent event){if(skipper!=null)skipper.event(event);}
+    @Override public void onAccessibilityEvent(AccessibilityEvent event){
+        if(picker!=null){
+            picker.event(event);
+            if(picker.active())return;
+        }
+        if(skipper!=null)skipper.event(event);
+    }
     // This callback interrupts feedback while the accessibility connection remains active.
     @Override public void onInterrupt(){if(skipper!=null)skipper.interruptFeedback();}
     @Override public boolean onUnbind(Intent intent){returnToResults=false;stopFor("无障碍连接已断开，任务已暂停");if(skipper!=null)skipper.close();noteDisconnected();SkipKeepAliveService.sync(this);hideOverlay();return super.onUnbind(intent);}
     @Override public void onDestroy(){returnToResults=false;stopFor("无障碍服务已关闭，任务已暂停");if(skipper!=null)skipper.close();worker.shutdownNow();noteDisconnected();SkipKeepAliveService.sync(this);hideOverlay();super.onDestroy();}
     private void noteDisconnected(){
+        if(picker!=null){picker.close();picker=null;}
         if(get()!=this)return;
         reference.clear();
+        ScreenWidget.refresh(this);
         AccessibilityReliability.record(this,AccessibilityReliability.Kind.DISCONNECTED);
     }
     public void stop(){stopFor("已手动停止");}

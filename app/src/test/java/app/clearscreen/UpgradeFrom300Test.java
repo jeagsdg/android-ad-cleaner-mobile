@@ -44,15 +44,21 @@ public class UpgradeFrom300Test {
         app = RuntimeEnvironment.getApplication();
         ShadowBuild.setManufacturer("Xiaomi");
         ShadowBuild.setBrand("Redmi");
-        try (InputStream input = getClass().getResourceAsStream("/preferences-300.json")) {
+        snapshot = load(app,"/preferences-300.json","3.0.0");
+        store = new Store(app);
+    }
+
+    static JSONObject load(Application app,String path,String release) throws Exception {
+        JSONObject snapshot;
+        try (InputStream input = UpgradeFrom300Test.class.getResourceAsStream(path)) {
             snapshot = new JSONObject(new String(input.readAllBytes(), StandardCharsets.UTF_8));
         }
-        assertEquals("3.0.0", snapshot.getString("source"));
+        assertEquals(release, snapshot.getString("source"));
         for (Iterator<String> files = snapshot.keys(); files.hasNext();) {
             String name = files.next();
             JSONObject entries = snapshot.optJSONObject(name);
             if (entries == null) continue;
-            SharedPreferences.Editor editor = prefs(name).edit().clear();
+            SharedPreferences.Editor editor = app.getSharedPreferences(name,0).edit().clear();
             for (Iterator<String> fields = entries.keys(); fields.hasNext();) {
                 String key = fields.next();
                 JSONArray row = entries.getJSONArray(key);
@@ -62,12 +68,12 @@ public class UpgradeFrom300Test {
                     case "Integer": editor.putInt(key,row.getInt(1)); break;
                     case "Long": editor.putLong(key,row.getLong(1)); break;
                     case "Boolean": editor.putBoolean(key,row.getBoolean(1)); break;
-                    default: fail("Unexpected v3.0 preference type " + key);
+                    default: fail("Unexpected preference type in " + release + " for " + key);
                 }
             }
             assertTrue(editor.commit());
         }
-        store = new Store(app);
+        return snapshot;
     }
 
     @Test public void localPauseAndWholeSequencePauseSurviveReopenAndAnEnabledDuplicateFeed() {
@@ -254,30 +260,35 @@ public class UpgradeFrom300Test {
     // Same AtomicFile API as RulePacksTest. Newer Robolectric uses host File.renameTo(),
     // which cannot replace an existing file on Windows.
     @Test @Config(sdk=28) public void oldSignedPackCanBeRetiredWithoutReenablingTheDisabledRule() throws Exception {
+        verifyStoredPack(app,snapshot,27,6);
+    }
+
+    static void verifyStoredPack(Application app,JSONObject snapshot,int previousClient,int previousFeed) throws Exception {
+        Store store = new Store(app);
         int code = app.getPackageManager().getPackageInfo(app.getPackageName(),0).versionCode;
-        assertTrue(code > 27);
+        assertTrue(code >= previousClient);
         File file = new File(app.getNoBackupFilesDir(),"reviewed-rules.bin");
         Files.write(file.toPath(), Base64.decode(snapshot.getString("reviewedRulesBin"),Base64.NO_WRAP));
         String disabled = snapshot.getString("reviewedDisabledId");
         RulePack bundled = RulePack.bundled(store);
         RulePacks packs = new RulePacks(file,bundled,d -> {throw new AssertionError("unexpected fetch");},
                 bytes -> RulePacks.verify(bytes,bundled,code,RulePack.CERTIFICATE_SHA256));
-        assertEquals(0,packs.state().version);
-        assertEquals(6,packs.state().newestVersion);
+        assertEquals(code == previousClient ? previousFeed : 0,packs.state().version);
+        assertEquals(previousFeed,packs.state().newestVersion);
         assertFalse(packs.state().rules.stream().filter(r -> disabled.equals(r.id)).findFirst().get().enabled);
         assertTrue(packs.setRuleEnabled(disabled,true));
         assertTrue(packs.setRuleEnabled(disabled,false));
         RulePacks offline = new RulePacks(file,bundled,null,bytes -> {throw new AssertionError("offline decoder");});
         assertFalse(offline.state().rules.stream().filter(r -> disabled.equals(r.id)).findFirst().get().enabled);
         assertEquals(RulePacks.Refresh.UNAVAILABLE,offline.refresh());
-        if (code == 32) {
+        if (code > previousClient && (code == 32 || code == 37)) {
             File project = new File(System.getProperty("clearscreen.artifacts")).getParentFile();
             byte[] feed = Files.readAllBytes(new File(project,RulePack.DELTA_PATH).toPath());
             RulePacks next = new RulePacks(file,bundled,d -> d.verify(feed),
                     bytes -> RulePacks.verify(bytes,bundled,code,RulePack.CERTIFICATE_SHA256));
             assertEquals(RulePacks.Refresh.AVAILABLE,next.refresh());
             assertEquals(RulePacks.Refresh.UPDATED,next.apply(next.preview()));
-            assertTrue(next.state().version >= 7);
+            assertEquals(code == 32 ? 7 : 8,next.state().version);
             assertFalse(next.state().rules.stream().filter(r -> disabled.equals(r.id)).findFirst().get().enabled);
             assertTrue(next.rollback());
             assertEquals(0,next.state().version);

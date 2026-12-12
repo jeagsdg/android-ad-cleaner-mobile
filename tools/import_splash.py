@@ -448,8 +448,8 @@ def main():
         sourceCommit=SOURCE_COMMIT, sourceSha256=SOURCE_SHA, version=data['version'], license='MIT', retrieved='2026-11-03',
         rules=entries, sdkRules=sdk,
     )
-    (ASSETS / 'splash-rules.json').write_text(
-        json.dumps(out, ensure_ascii=False, indent=2) + '\n', encoding='utf-8',
+    (ASSETS / 'splash-rules.json').write_bytes(
+        (json.dumps(out, ensure_ascii=False, separators=(',', ':')) + '\n').encode('utf-8')
     )
     (VENDOR / 'ganlin_gkd.json5').write_bytes(raw)
     (VENDOR / 'LICENSE').write_bytes(license_data)

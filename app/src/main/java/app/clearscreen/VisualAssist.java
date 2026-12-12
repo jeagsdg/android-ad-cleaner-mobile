@@ -18,13 +18,15 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 
-/** One request on a likely ad surface, with explicit per-app consent and no stored screen pixels. */
+/** One local check of an approved ad surface. A drawn exit needs separate
+ * permission and two matching frames. Only a label and its box survive a frame. */
 final class VisualAssist {
     private static final long INTERVAL=4000,MAX_AGE=1800,SETTLE_MS=145;
     private final RecognitionSettings settings;
     private final Handler main;
     private final CleanerService service;
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
+    private final boolean lowRam;
     private long nextAt,visit=-1;
     private volatile int generation;
     private boolean pending;
@@ -32,6 +34,8 @@ final class VisualAssist {
     private long seenAt;
     VisualAssist(CleanerService service,Handler main,RecognitionSettings settings){
         this.service=service;this.settings=settings;this.main=main;
+        android.app.ActivityManager m=service.getSystemService(android.app.ActivityManager.class);
+        lowRam=m!=null&&m.isLowRamDevice();
     }
     void cancel(){generation++;pending=false;settling=null;}
     void close(){cancel();worker.shutdown();}
@@ -41,18 +45,29 @@ final class VisualAssist {
         final int window;
         final String pkg;
         final boolean icon;
+        final AccessibilityNodeInfo adLayer;
+        final Rect windowFrame=new Rect();
+        ExitLocator.Read caption;
+        boolean verifiedDrawn;
         Candidate(AccessibilityNodeInfo root,AccessibilityNodeInfo control,Rect crop,boolean icon){
+            this(root,control,crop,icon,null);
+        }
+        Candidate(AccessibilityNodeInfo root,AccessibilityNodeInfo control,Rect crop,boolean icon,AccessibilityNodeInfo adLayer){
+            this.adLayer=adLayer;
             this.control=control;area=crop;this.icon=icon;
             window=root.getWindowId();pkg=String.valueOf(root.getPackageName());
         }
         boolean same(Candidate other){
             return other!=null && other.window==window && pkg.equals(other.pkg) && area.equals(other.area)
-                    && java.util.Objects.equals(control,other.control) && icon==other.icon;
+                    && java.util.Objects.equals(control,other.control)
+                    && java.util.Objects.equals(adLayer,other.adLayer) && icon==other.icon;
         }
     }
     static Candidate candidate(AccessibilityNodeInfo root,List<AccessibilityNodeInfo> nodes,Rect screen) {
         if(root==null||nodes.isEmpty()||screen.isEmpty()||root.getWindowId()<0)return null;
         boolean layer=false;
+        AccessibilityNodeInfo cover=null;
+        boolean badge=false;
         Candidate only=null;
         for(AccessibilityNodeInfo item:nodes){
             if(!TimedAd.onPage(root,item,screen))continue;
@@ -61,8 +76,13 @@ final class VisualAssist {
                     ||CustomSkipRule.sensitiveText(SplashSkipper.label(item.getContentDescription())))return null;
             if(AdExitEvidence.layer(item)){
                 Rect box=PlayerAd.bounds(item);
-                if(box.width()>=screen.width()*.7&&box.height()>=screen.height()*.55)layer=true;
+                if(box.width()>=screen.width()*.7&&box.height()>=screen.height()*.55){
+                    layer=true;
+                    if(cover==null||box.width()*box.height()<PlayerAd.bounds(cover).width()*PlayerAd.bounds(cover).height())cover=item;
+                }
             }
+            if(TimedAd.lockedControl(item))return null;
+            if(TimedAd.tagged(item)&&!item.isClickable())badge=true;
             if(!item.isClickable()||!item.isEnabled()||item.isLongClickable()||item.getChildCount()!=0
                     ||!TextUtils.isEmpty(item.getText())||!TextUtils.isEmpty(item.getContentDescription()))continue;
             Rect b=PlayerAd.bounds(item);
@@ -75,17 +95,43 @@ final class VisualAssist {
         }
         if(!layer)return null;
         if(only!=null)return only;
-        // An opaque WebView/Canvas may have no native exit. A visual finding can
-        // explain the miss to the user; it is not a screen coordinate action.
+        // Without a separate in-panel badge, opaque views stay diagnostic-only.
         Rect roi=new Rect(screen.left+(int)(screen.width()*.61),screen.top+(int)(screen.height()*.025),
                 screen.right,Math.min(screen.bottom,screen.top+(int)(screen.height()*.025+screen.width()*.312)));
-        return new Candidate(root,null,roi,false);
+        if(cover!=null&&!roi.intersect(PlayerAd.bounds(cover)))return null;
+        if(roi.width()<screen.width()/5||roi.height()<screen.width()/10)return null;
+        boolean supported=badge&&cover!=null;
+        if(supported){
+            supported=false;
+            for(AccessibilityNodeInfo item:UiDriver.walkComplete(cover)){
+                if(TimedAd.onPage(root,item,screen)&&TimedAd.tagged(item)&&!item.isClickable()){
+                    supported=true;break;
+                }
+            }
+        }
+        return new Candidate(root,null,roi,false,supported?cover:null);
+    }
+    Candidate current(AccessibilityNodeInfo root,List<AccessibilityNodeInfo> nodes,Rect screen){
+        Candidate c=candidate(root,nodes,screen);
+        if(c==null||c.control!=null)return c;
+        // A transparent status bar is a separate window. Clip the probe to the
+        // visible area below it; all other occlusions still invalidate the probe.
+        List<AccessibilityWindowInfo> windows=service.getWindows();
+        if(windows==null)return null;
+        for(AccessibilityWindowInfo w:windows){
+            if(w.getType()!=AccessibilityWindowInfo.TYPE_SYSTEM)continue;
+            Rect bar=new Rect();w.getBoundsInScreen(bar);
+            if(bar.top<=screen.top&&bar.width()>=screen.width()*.8&&bar.bottom<=screen.top+screen.height()/9
+                    &&Rect.intersects(c.area,bar))c.area.top=Math.max(c.area.top,bar.bottom);
+        }
+        if(c.area.height()<screen.width()/10)return null;
+        return c;
     }
     void request(long currentVisit,AccessibilityNodeInfo root,List<AccessibilityNodeInfo> nodes,Rect screen,
                  Consumer<Candidate> onMatch) {
         if(Build.VERSION.SDK_INT<30||pending||visit==currentVisit||SystemClock.elapsedRealtime()<nextAt
                 ||!settings.allowed(String.valueOf(root.getPackageName()))||!settings.installed())return;
-        Candidate c=candidate(root,nodes,screen);
+        Candidate c=current(root,nodes,screen);
         if(c==null){settling=null;return;}
         long began=SystemClock.elapsedRealtime();
         // During launch the accessibility tree can precede the first composited
@@ -95,16 +141,26 @@ final class VisualAssist {
             seenAt=began;
             return;
         }
-        if(began-seenAt<SETTLE_MS||!activeSurface(root,c,screen))return;
+        android.os.PowerManager power=service.getSystemService(android.os.PowerManager.class);
+        boolean economy=lowRam||power!=null&&power.isPowerSaveMode();
+        if(began-seenAt<(economy?300:SETTLE_MS)||!activeSurface(root,c,screen))return;
         settling=null;
         int ticket=++generation;
-        visit=currentVisit;pending=true;nextAt=began+INTERVAL;
+        visit=currentVisit;pending=true;nextAt=began+(economy?2*INTERVAL:INTERVAL);
         main.postDelayed(()->{if(ticket==generation)cancel();},MAX_AGE);
-        try{capture(c,screen,ticket,began,onMatch);}
+        try{capture(c,screen,ticket,began,null,onMatch);}
         catch(IllegalStateException|SecurityException unavailable){cancel();}
     }
     boolean stillActive(AccessibilityNodeInfo root,Candidate candidate,Rect display){
         return Build.VERSION.SDK_INT>=30&&activeSurface(root,candidate,display);
+    }
+    static boolean usableFrame(Rect display,Rect visible,Rect target){
+        // An edge-to-edge activity can still be inset by a status/navigation bar.
+        // Split, floating, off-display and partially covered buttons are excluded.
+        return display.contains(visible)&&visible.contains(target)
+                &&display.left==visible.left&&display.right==visible.right
+                &&visible.top-display.top<=display.height()/9
+                &&display.bottom-visible.bottom<=display.height()/9;
     }
     @TargetApi(30)
     private boolean activeSurface(AccessibilityNodeInfo root,Candidate candidate,Rect display){
@@ -114,7 +170,9 @@ final class VisualAssist {
         if(window==null||!window.isActive()||!window.isFocused()||window.getId()!=candidate.window
                 ||window.getType()!=AccessibilityWindowInfo.TYPE_APPLICATION||window.getDisplayId()!=Display.DEFAULT_DISPLAY)return false;
         Rect visible=new Rect();window.getBoundsInScreen(visible);
-        if(!visible.equals(display))return false;
+        if(!usableFrame(display,visible,candidate.area))return false;
+        if(!candidate.windowFrame.isEmpty()&&!candidate.windowFrame.equals(visible))return false;
+        candidate.windowFrame.set(visible);
         List<AccessibilityWindowInfo> windows=service.getWindows();
         if(windows==null||windows.isEmpty())return false;
         boolean listed=false;
@@ -127,22 +185,42 @@ final class VisualAssist {
         return listed;
     }
     @TargetApi(30)
-    private void capture(Candidate c,Rect screen,int ticket,long began,Consumer<Candidate> onMatch){
+    private void capture(Candidate c,Rect screen,int ticket,long began,ExitLocator.Read first,Consumer<Candidate> onMatch){
         AccessibilityService.TakeScreenshotCallback callback=new AccessibilityService.TakeScreenshotCallback(){
             @Override public void onSuccess(AccessibilityService.ScreenshotResult shot){
                 boolean match=false;
                 try(HardwareBuffer buffer=shot.getHardwareBuffer()){
-                    if(ticket!=generation||!settings.allowed(c.pkg)||buffer.getWidth()!=screen.width()||buffer.getHeight()!=screen.height())return;
+                    if(ticket!=generation||!settings.allowed(c.pkg)||buffer.getWidth()!=screen.width())return;
+                    boolean cropped=buffer.getHeight()!=screen.height();
+                    if(cropped&&(Build.VERSION.SDK_INT<34||buffer.getHeight()!=c.windowFrame.height()))return;
                     Bitmap image=Bitmap.wrapHardwareBuffer(buffer,shot.getColorSpace());
                     if(image==null)return;
-                    try{match=recognize(image,c,screen.width(),settings.reader());}
+                    try{match=recognize(image,c,screen.width(),settings.reader(),cropped?c.windowFrame.top:0);}
                     finally{image.recycle();}
                 }catch(IOException|RuntimeException invalid){match=false;}
                 boolean success=match;
                 main.post(()->{
                     if(ticket!=generation)return;
+                    if(!success||SystemClock.elapsedRealtime()-began>=MAX_AGE||!settings.allowed(c.pkg)){
+                        pending=false;return;
+                    }
+                    if(c.control==null&&c.adLayer!=null&&c.caption!=null&&settings.drawnAllowed(c.pkg)){
+                        if(first==null){
+                            ExitLocator.Read read=c.caption;
+                            main.postDelayed(()->{
+                                if(ticket!=generation)return;
+                                AccessibilityNodeInfo fresh=service.getRootInActiveWindow();
+                                if(!settings.drawnAllowed(c.pkg)||!activeSurface(fresh,c,screen)
+                                        ||!c.same(current(fresh,UiDriver.walkComplete(fresh),screen))){cancel();return;}
+                                try{capture(c,screen,ticket,began,read,onMatch);}
+                                catch(IllegalStateException|SecurityException unavailable){cancel();}
+                            },420);
+                            return;
+                        }
+                        c.verifiedDrawn=first.agrees(c.caption);
+                    }
                     pending=false;
-                    if(success && SystemClock.elapsedRealtime()-began<MAX_AGE && settings.allowed(c.pkg))onMatch.accept(c);
+                    onMatch.accept(c);
                 });
             }
             @Override public void onFailure(int code){main.post(()->{if(ticket==generation)cancel();});}
@@ -162,9 +240,14 @@ final class VisualAssist {
     }
     @TargetApi(30)
     static boolean recognize(Bitmap image,Candidate c,int displayWidth,ExitReader model){
-        Rect r=c.area;
+        return recognize(image,c,displayWidth,model,0);
+    }
+    @TargetApi(30)
+    private static boolean recognize(Bitmap image,Candidate c,int displayWidth,ExitReader model,int offsetY){
+        Rect r=new Rect(c.area);r.offset(0,-offsetY);
         if(r.isEmpty()||r.left<0||r.top<0||r.right>image.getWidth()||r.bottom>image.getHeight())return false;
-        float scale=Math.min(1f,Math.min(180f/r.width(),144f/r.height()));
+        float scale=c.control==null&&model.network!=null?Math.min(1f,Math.min(274f/r.width(),224f/r.height()))
+                :Math.min(1f,Math.min(180f/r.width(),144f/r.height()));
         android.graphics.Matrix transform=new android.graphics.Matrix();transform.setScale(scale,scale);
         Bitmap cut=Bitmap.createBitmap(image,r.left,r.top,r.width(),r.height(),transform,true);
         Bitmap crop=cut.getConfig()==Bitmap.Config.HARDWARE?cut.copy(Bitmap.Config.ARGB_8888,false):cut;
@@ -174,6 +257,16 @@ final class VisualAssist {
             int[] pixels=new int[w*h];
             crop.getPixels(pixels,0,w,0,0,w,h);
             int min=(int)(displayWidth*scale*.021f),max=(int)(displayWidth*scale*.053f);
+            if(model.network!=null){
+                if(c.control!=null){
+                    ExitNetwork.Detection d=model.network.detect(pixels,w,h);
+                    return d!=null&&d.accepted(c.icon);
+                }
+                ExitLocator.Read detected=ExitLocator.find(model.network,pixels,w,h,min,max);
+                c.caption=detected==null?null:new ExitLocator.Read(detected.word,r.left+Math.round(detected.x/scale),
+                        c.area.top+Math.round(detected.y/scale),Math.round(detected.size/scale),detected.score);
+                return c.caption!=null;
+            }
             ExitReader.Result hit=model.read(pixels,w,h,min,max);
             if(hit.readable()){
                 if(c.control==null)return true;

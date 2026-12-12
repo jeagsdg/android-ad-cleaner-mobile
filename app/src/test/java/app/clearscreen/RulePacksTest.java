@@ -67,15 +67,50 @@ public class RulePacksTest {
             assertThrows(IOException.class, () -> RulePacks.verify(delta300, current, code, RulePack.CERTIFICATE_SHA256));
             return;
         }
-        if (code == 32) assertEquals("0-update/rules-delta-v32.json", RulePack.DELTA_PATH);
         File project = new File(System.getProperty("clearscreen.artifacts")).getParentFile();
+        if (code > 32) {
+            byte[] delta350=Files.readAllBytes(new File(project,"0-update/rules-delta-v32.json").toPath());
+            assertThrows(IOException.class, () -> RulePacks.verify(delta350,current,code,RulePack.CERTIFICATE_SHA256));
+            if (code < 37) return; // No public delta targets intermediate builds 33 through 36.
+        }
+        if (code == 32) assertEquals("0-update/rules-delta-v32.json", RulePack.DELTA_PATH);
+        if (code == 37) assertEquals("0-update/rules-delta-v37.json", RulePack.DELTA_PATH);
         byte[] envelope = Files.readAllBytes(new File(project, RulePack.DELTA_PATH).toPath());
         RulePack verified = RulePacks.verify(envelope, current, code, RulePack.CERTIFICATE_SHA256);
-        assertTrue(verified.version >= (code == HISTORICAL_CLIENT ? 6 : 7));
+        if (code == HISTORICAL_CLIENT) assertEquals(6,verified.version);
+        else if (code == 32) assertEquals(7,verified.version);
+        else if (code == 37) assertEquals(8,verified.version);
+        else assertTrue(verified.version >= 8);
         assertEquals(current.baseHash, verified.baseHash);
         assertFalse(verified.entries.isEmpty());
         assertThrows(IOException.class, () -> RulePacks.verify(envelope, current, code - 1, RulePack.CERTIFICATE_SHA256));
         assertThrows(IOException.class, () -> RulePacks.verify(envelope, current, code + 1, RulePack.CERTIFICATE_SHA256));
+    }
+
+    @Test public void original350BaseAndV7AreBoundToCode32Only() throws Exception {
+        RulePack base;
+        try (java.io.InputStream input=getClass().getResourceAsStream("/rule-pack-350.json")) {
+            JSONObject fixture=new JSONObject(new String(input.readAllBytes(),StandardCharsets.UTF_8));
+            assertEquals(32,fixture.getInt("clientVersionCode"));
+            base=RulePack.bundled(inflate(fixture.getString("splashGzip")),inflate(fixture.getString("popupGzip")));
+        }
+        File project=new File(System.getProperty("clearscreen.artifacts")).getParentFile();
+        byte[] v7=Files.readAllBytes(new File(project,"0-update/rules-delta-v32.json").toPath());
+        RulePack pack=RulePacks.verify(v7,base,32,RulePack.CERTIFICATE_SHA256);
+        assertEquals(7,pack.version);
+        assertEquals(473,pack.entries.size());
+        assertEquals(base.entries,pack.entries);
+        assertEquals(179,pack.entries.stream().filter(row -> row.splash).count());
+        assertThrows(IOException.class,()->RulePacks.verify(v7,bundled,32,RulePack.CERTIFICATE_SHA256));
+        for (int code : new int[]{27,31,33,34,35,36,37}) {
+            assertThrows(IOException.class,()->RulePacks.verify(v7,base,code,RulePack.CERTIFICATE_SHA256));
+        }
+        JSONObject envelope=new JSONObject(new String(v7,StandardCharsets.UTF_8));
+        byte[] payload=Base64.decode(envelope.getString("payload"),Base64.NO_WRAP);
+        payload[payload.length/2]^=1;
+        byte[] changed=envelope.put("payload",Base64.encodeToString(payload,Base64.NO_WRAP))
+                .toString().getBytes(StandardCharsets.UTF_8);
+        assertThrows(IOException.class,()->RulePacks.verify(changed,base,32,RulePack.CERTIFICATE_SHA256));
     }
 
     @Test public void historicalFeedMatchesTheReleaseCertificateAndClient() throws Exception {

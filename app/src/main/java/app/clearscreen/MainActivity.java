@@ -17,14 +17,19 @@ import java.util.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public final class MainActivity extends Activity {
-    static final int BG = 0xfff4f6f5, INK = 0xff132b21, MUTED = 0xff53655d;
-    static final int GREEN = 0xff16624c, MINT = 0xffe9f1e9, LIME = 0xffd9eea6;
+    static final int BG = 0xfff4f6f6, INK = 0xff15251f, MUTED = 0xff546660;
+    static final int GREEN = 0xff08704f, MINT = 0xffdef4e9, LIME = 0xffc7f48d;
+    static final int PURIFY=19;
     static final int COMMUNITY_RULES=43;
+    static final int COMMUNITY_HUB=44;
+    final CommunityHub hub=new CommunityHub(this);
+    private final DnsSourcePage domainSources=new DnsSourcePage(this);
     static final int SKIP_MANAGEMENT = 7, CUSTOM_RULES = 9, POPUP_MANAGEMENT = 10;
     static final int APP_ADS = 11, APP_AD_DETAIL = 12, UPDATE_PAGE = 13, ACCESSIBILITY_RECOVERY = 14;
     static final int SYSTEM_CLEAN_PREVIEW = 15, RULE_DIRECTORY = 16, APP_AD_MISS = 17;
     static final int TRENDS=18;
     private int primaryTab,trendDays=7,supportParent;
+    private int pageHost;
     private DailyOverview daily;
     private StatusEmblem emblem;
     boolean dark(){
@@ -116,6 +121,7 @@ public final class MainActivity extends Activity {
         if (state != null) {
             primaryTab=state.getInt("primaryTab",0);
             supportParent=state.getInt("supportParent",0);
+            pageHost=state.getInt("pageHost",0);
             trendDays=state.getInt("trendDays",7);
             permissionParent = state.getInt("permissionParent");
             rulesParent = state.getInt("rulesParent", SKIP_MANAGEMENT);
@@ -156,6 +162,8 @@ public final class MainActivity extends Activity {
         if (store != null && store.updateChecksEnabled()) checkForUpdates(false);
         directoryPage.foregroundCheck();
         SourceChecks.onForeground(this);
+        CleanerService connectedService=CleanerService.get();
+        if(connectedService!=null&&connectedService.picker!=null)connectedService.picker.restore(this);
     }
     @Override protected void onPostResume() {
         super.onPostResume();
@@ -175,6 +183,7 @@ public final class MainActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle state) {
         state.putInt("primaryTab",primaryTab);
         state.putInt("supportParent",supportParent);
+        state.putInt("pageHost",pageHost);
         state.putInt("trendDays",trendDays);
         if(ruleForm!=null)state.putBundle("localRuleDraft",ruleForm.state());
         state.putInt("tab", tab);
@@ -194,8 +203,8 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        primaryTab=0;
-        tab = intent.getIntExtra("tab", 1);
+        primaryTab=0;pageHost=0;
+        tab = intent.getIntExtra("tab", 0);
         if (tab == 1) onlyUnfinished = false;
         if (tab == ACCESSIBILITY_RECOVERY) recoveryParent = 0;
         render();
@@ -233,6 +242,29 @@ public final class MainActivity extends Activity {
     }
     void space(LinearLayout parent, int height) { parent.addView(new View(this), new LinearLayout.LayoutParams(1, dp(height))); }
     void paragraph(LinearLayout parent, String value) { parent.addView(text(value, 14, MUTED)); }
+    void styleSearch(EditText input){
+        input.setMinHeight(dp(50));input.setTextSize(16);input.setTextColor(tint(INK));
+        input.setHintTextColor(tint(MUTED));
+        input.setPaddingRelative(dp(14),dp(6),dp(10),dp(6));
+        android.graphics.drawable.Drawable icon=getDrawable(R.drawable.ic_find).mutate();
+        icon.setTint(tint(MUTED));icon.setBounds(0,0,dp(20),dp(20));
+        input.setCompoundDrawablesRelative(icon,null,null,null);
+        input.setCompoundDrawablePadding(dp(9));
+        input.setBackground(shape(dark()?0xff111a16:0xffeff3f2,16));
+    }
+    void shortcut(LinearLayout row,String label,int resource,Runnable action){
+        LinearLayout item=column();item.setGravity(Gravity.CENTER);
+        item.setMinimumHeight(dp(84));item.setFocusable(true);
+        item.setBackground(touchBackground(surface(),19,0x24158359));
+        item.setOnClickListener(v->action.run());
+        ImageView image=new ImageView(this);image.setImageResource(resource);image.setColorFilter(tint(GREEN));
+        item.addView(image,new LinearLayout.LayoutParams(dp(26),dp(26)));
+        space(item,7);
+        TextView title=bold(label,14,INK);title.setGravity(Gravity.CENTER);item.addView(title);
+        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(0,-2,1);
+        if(row.getChildCount()>0)params.setMarginStart(dp(8));
+        row.addView(item,params);
+    }
     LinearLayout card(LinearLayout parent) {
         LinearLayout card = column();
         card.setPadding(dp(18), dp(16), dp(18), dp(16));
@@ -266,6 +298,7 @@ public final class MainActivity extends Activity {
         Button link=button(label,false,action);link.setTextColor(tint(INK));link.setTypeface(null,Typeface.NORMAL);link.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);link.setPadding(0,dp(10),0,dp(10));
         link.setBackground(touchBackground(Color.TRANSPARENT, 10, 0x1416624c));
         android.graphics.drawable.Drawable arrow = getDrawable(R.drawable.ic_next);
+        arrow.mutate().setTint(tint(MUTED));
         arrow.setBounds(0, 0, dp(18), dp(18));
         link.setCompoundDrawablesRelative(null, null, arrow, null);
         parent.addView(link, new LinearLayout.LayoutParams(-1, -2));
@@ -289,6 +322,7 @@ public final class MainActivity extends Activity {
     }
     void showPage(int page) {
         if(page==8&&tab!=8)supportParent=tab;
+        if(tab==PURIFY&&page!=0&&page!=PURIFY)pageHost=PURIFY;
         tab=page;
         render();
     }
@@ -310,8 +344,9 @@ public final class MainActivity extends Activity {
         LinearLayout bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setPaddingRelative(dp(12), 0, dp(12), 0);
-        String label = tab == COMMUNITY_RULES ? "返回精选规则" : tab == 5 ? "返回权限设置" : tab == CUSTOM_RULES ? rulesParent == APP_AD_DETAIL
-                ? "返回应用详情" : rulesParent == POPUP_MANAGEMENT ? "返回弹窗管理" : rulesParent == RULE_DIRECTORY ? "返回精选规则" : "返回开屏管理"
+        String label = tab == COMMUNITY_RULES||tab==COMMUNITY_HUB ? "返回精选规则" : tab == 5 ? "返回权限设置" : tab == CUSTOM_RULES ? rulesParent == APP_AD_DETAIL
+                ? "返回应用详情" : rulesParent == POPUP_MANAGEMENT ? "返回弹窗管理"
+                : rulesParent==COMMUNITY_HUB?"返回社区规则":rulesParent == RULE_DIRECTORY ? "返回精选规则" : "返回开屏管理"
                 : tab == APP_AD_DETAIL ? "返回应用列表" : tab == APP_AD_MISS ? appAdManagement.missedBackLabel()
                 : tab == APP_ADS && appAdsParent == SKIP_MANAGEMENT ? "返回开屏管理"
                 : tab == RULE_DIRECTORY && directoryParent == APP_AD_DETAIL ? "返回应用详情"
@@ -321,7 +356,8 @@ public final class MainActivity extends Activity {
                 : tab == TRENDS && primaryTab==3 ? "返回我的"
                 : tab == ACCESSIBILITY_RECOVERY && recoveryParent == SKIP_MANAGEMENT ? "返回开屏管理"
                 : tab == ACCESSIBILITY_RECOVERY && recoveryParent == APP_AD_MISS ? "返回漏跳诊断"
-                : tab == 4 && permissionParent != 0 ? "返回上页" : "返回首页";
+                : tab == 4 && permissionParent != 0 ? "返回上页"
+                : pageHost==PURIFY&&primaryTab==PURIFY?"返回净化":"返回首页";
         Button back = button(label, false, this::backToParentPage);
         back.setTextColor(tint(INK));
         back.setTextSize(14);
@@ -375,9 +411,11 @@ public final class MainActivity extends Activity {
         scroll.addView(body, new FrameLayout.LayoutParams(pageWidth(), -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL));
         shell.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
         if (tab == 0) home(); else if (tab == 1) checks(); else if (tab == 2) history();
+        else if(tab==PURIFY)PurifyPage.show(this);
         else if (tab == 4) permissionSetup(); else if (tab == 5) permissionHelp(); else if(tab==6) networkPage();
         else if (tab == SKIP_MANAGEMENT) splashPage(); else if (tab == POPUP_MANAGEMENT) popupPage();
         else if (tab == COMMUNITY_RULES) CommunityRulesPage.show(this);
+        else if (tab == COMMUNITY_HUB) hub.show();
         else if (tab == CUSTOM_RULES) customRulesPage();
         else if (tab == APP_ADS) appAdManagement.list(); else if (tab == APP_AD_DETAIL) appAdManagement.detail();
         else if (tab == APP_AD_MISS) appAdManagement.missedAd();
@@ -392,6 +430,7 @@ public final class MainActivity extends Activity {
     }
     private void selectPrimary(int target){
         if(tab==target){pageScroll.smoothScrollTo(0,0);return;}
+        pageHost=0;
         primaryTab=target;
         if(target==APP_ADS)appAdsParent=0;
         if(target==RULE_DIRECTORY){directoryParent=0;directoryPage.scopeTo("");}
@@ -405,10 +444,12 @@ public final class MainActivity extends Activity {
         boolean fromAppDetail = tab == APP_AD_DETAIL;
         if (tab == APP_AD_MISS) appAdManagement.leaveMissedAd();
         if (tab == 4) returningFromAuthorization = false;
-        tab = tab == COMMUNITY_RULES ? RULE_DIRECTORY : tab == 5 ? 4 : tab == 4 ? permissionParent : tab == CUSTOM_RULES ? rulesParent
+        tab = tab == COMMUNITY_RULES||tab==COMMUNITY_HUB ? RULE_DIRECTORY : tab == 5 ? 4 : tab == 4 ? permissionParent : tab == CUSTOM_RULES ? rulesParent
                 : tab == APP_AD_DETAIL ? APP_ADS : tab == APP_AD_MISS ? appAdManagement.missedParent() : tab == APP_ADS ? appAdsParent : tab == UPDATE_PAGE ? updateParent
                 : tab == ACCESSIBILITY_RECOVERY ? recoveryParent : tab == RULE_DIRECTORY ? directoryParent
-                : tab == 8 ? supportParent : tab == TRENDS && primaryTab == 3 ? 3 : 0;
+                : tab == 8 ? supportParent : tab == TRENDS && primaryTab == 3 ? 3
+                : tab!=PURIFY&&pageHost==PURIFY&&primaryTab==PURIFY?PURIFY:0;
+        if(tab==PURIFY||tab==0)pageHost=0;
         render();
         if (fromAppDetail) appAdManagement.restoreListPosition();
         if(tab==0)primaryTab=0;
@@ -436,7 +477,7 @@ public final class MainActivity extends Activity {
         mark.setClipToOutline(true);
         android.content.res.Configuration config = getResources().getConfiguration();
         boolean compactHeader = config.screenWidthDp < 355 || config.screenWidthDp < 400 && config.fontScale >= 1.10f;
-        if (!compactHeader) top.addView(mark, new LinearLayout.LayoutParams(dp(32), dp(32)));
+        if (!compactHeader) top.addView(mark, new LinearLayout.LayoutParams(dp(35), dp(35)));
         TextView name = heading("净屏", 25, INK);
         name.setSingleLine(true);
         LinearLayout.LayoutParams nameLayout = new LinearLayout.LayoutParams(0, -2, 1);
@@ -453,37 +494,38 @@ public final class MainActivity extends Activity {
         supportLayout.setMarginStart(dp(8));
         top.addView(supportButton(), supportLayout);
         body.addView(top);
-        space(body, 12);
+        space(body,16);
 
         LinearLayout splash = card(body);
-        GradientDrawable backdrop=new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{0xff0e5643,0xff163f32});
-        backdrop.setCornerRadius(dp(24));
+        GradientDrawable backdrop=new GradientDrawable(GradientDrawable.Orientation.BL_TR,
+                new int[]{0xff0a4337,0xff075d46,0xff138258});
+        backdrop.setCornerRadius(dp(27));
         splash.setBackground(backdrop);
-        splash.setPaddingRelative(dp(19),dp(16),dp(19),dp(7));
+        splash.setPaddingRelative(dp(20),dp(10),dp(20),dp(9));
         LinearLayout headline=new LinearLayout(this);
         headline.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout status=column();
-        status.addView(text("广告跳过",13,0xffcbefdd));
-        space(status,5);
-        homeSplashStatus = heading("",compactHeader?23:27,Color.WHITE);
+        TextView category=bold("广告跳过",14,0xffc3f4dc);
+        category.setLetterSpacing(.08f);
+        status.addView(category);space(status,6);
+        homeSplashStatus = heading("",compactHeader?24:30,Color.WHITE);
         homeSplashStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         status.addView(homeSplashStatus);
         headline.addView(status,new LinearLayout.LayoutParams(0,-2,1));
         emblem=new StatusEmblem(this);
-        int emblemSize=dp(compactHeader?50:62);
-        headline.addView(emblem,new LinearLayout.LayoutParams(emblemSize,emblemSize));
+        headline.addView(emblem,new LinearLayout.LayoutParams(dp(compactHeader?84:118),dp(compactHeader?87:103)));
         splash.addView(headline);
-        space(splash, 7);
-        homeSplashCount = text("", 14, 0xffd7e8dd);
+        homeSplashCount = text("",14,0xffddf3e6);
         splash.addView(homeSplashCount);
-        space(splash, 11);
+        space(splash,14);
         homeOpenApp = button("打开一个常用应用", true,
                 () -> chooseInstalledApp(this::openInstalledApp, "请从桌面打开常用应用"));
         homeOpenApp.setTextColor(INK);
         homeOpenApp.setBackground(touchBackground(LIME, 14, 0x20162e24));
         homeSplashButton = button("", true, () -> {
-            if ((store.splashEnabled() || store.popupEnabled()) && CleanerService.get() == null
+            if(store.pausedFromWidget()){
+                store.toggleFromWidget();SkipKeepAliveService.sync(this);render();
+            }else if ((store.splashEnabled() || store.popupEnabled()) && CleanerService.get() == null
                     && PermissionAccess.state(this) == PermissionAccess.State.DISCONNECTED
                     && AccessibilityRecovery.supported()) openRecoveryPage();
             else if ((store.splashEnabled() || store.popupEnabled()) && CleanerService.get() == null) beginAccessibility();
@@ -514,7 +556,9 @@ public final class MainActivity extends Activity {
         body.addView(homePreviewStatus, previewLayout);
 
         daily=new DailyOverview(this,body);
+        Milestones.banner(this);
 
+        sectionTitle("常用功能");
         LinearLayout features = card(body);
         features.setPadding(dp(9), dp(4), dp(9), dp(4));
         homePopupStatus = featureRow(features, R.drawable.ic_popup, "使用中广告", () -> showPage(POPUP_MANAGEMENT));
@@ -522,11 +566,11 @@ public final class MainActivity extends Activity {
                 .setText("按广告上的文字创建");
         featureRow(features, R.drawable.ic_apps, "应用广告管理", this::openAppAds)
                 .setText("指定应用或暂停处理");
-        sectionTitle("规则与高级工具");
+        sectionTitle("更多工具");
         LinearLayout tools = card(body);
         tools.setPadding(dp(9), dp(4), dp(9), dp(4));
         featureRow(tools,R.drawable.ic_focus,"识别方式",()->new RecognitionPage(this).open())
-                .setText(RecognitionPage.modeName(new RecognitionSettings(this).mode())+"模式");
+                .setText(getString(R.string.recognition_mode_description,RecognitionPage.modeName(new RecognitionSettings(this).mode())));
         featureRow(tools, R.drawable.ic_rules, "精选规则", this::openRuleDirectory)
                 .setText("查看来源与适配版本");
         if (networkFilterAvailable())
@@ -548,11 +592,12 @@ public final class MainActivity extends Activity {
 
     private Button supportButton() {
         Button support = button("赞赏作者", false, () -> showPage(8));
-        support.setTextColor(0xff77351f);
-        support.setTextSize(15);
+        support.setTextColor(dark()?0xffffc793:0xff863910);
+        support.setTextSize(14);
         support.setPadding(dp(12), dp(6), dp(12), dp(6));
-        support.setBackground(touchBackground(0xfff8d9bc, 24, 0x1877351f));
+        support.setBackground(touchBackground(dark()?0xff4d3023:0xffffe3cb,24,0x1877351f));
         android.graphics.drawable.Drawable heart = getDrawable(R.drawable.ic_support);
+        heart.mutate().setTint(support.getCurrentTextColor());
         heart.setBounds(0, 0, dp(18), dp(18));
         support.setCompoundDrawablesRelative(heart, null, null, null);
         support.setCompoundDrawablePadding(dp(5));
@@ -570,7 +615,7 @@ public final class MainActivity extends Activity {
 
     void sectionTitle(String label) {
         space(body, 6);
-        TextView heading = heading(label, 14, MUTED);
+        TextView heading = heading(label,17,INK);
         heading.setPaddingRelative(dp(2), 0, 0, 0);
         body.addView(heading);
         space(body, 9);
@@ -617,6 +662,7 @@ public final class MainActivity extends Activity {
         row.addView(copy, copyLayout);
         ImageView arrow = new ImageView(this);
         arrow.setImageResource(R.drawable.ic_next);
+        arrow.setColorFilter(tint(MUTED));
         row.addView(arrow, new LinearLayout.LayoutParams(dp(18), dp(18)));
         row.setFocusable(true);
         row.setOnClickListener(view -> action.run());
@@ -645,29 +691,30 @@ public final class MainActivity extends Activity {
         if(emblem!=null)emblem.connected(connected&&anyMode&&!busy);
         boolean unbound = anyMode && access == PermissionAccess.State.DISCONNECTED;
         boolean unknown = anyMode && access == PermissionAccess.State.UNKNOWN;
-        updateText(homeSplashStatus, !anyMode ? "尚未开启" : unbound ? "开关已开启，服务未连接"
+        updateText(homeSplashStatus, store.pausedFromWidget()?"已暂停":!anyMode ? "尚未开启" : unbound ? "开关已开启，服务未连接"
                 : unknown ? "暂时无法读取系统开关" : !connected ? "无障碍开关已关闭"
                 : busy ? "清理期间暂停" : "正在运行");
-        String buttonLabel = !anyMode ? "开启自动跳过" : unbound && AccessibilityRecovery.supported() ? "检查并重新连接"
+        String buttonLabel = store.pausedFromWidget()?"恢复广告处理":!anyMode ? "开启自动跳过" : unbound && AccessibilityRecovery.supported() ? "检查并重新连接"
                 : !connected ? "打开手机设置" : !splash ? "开启开屏跳过" : "暂停开屏跳过";
         if (!buttonLabel.contentEquals(homeSplashButton.getText())) {
             homeSplashButton.setText(buttonLabel);
             homeSplashButton.setTextColor(active ? 0xffe5f1e8 : INK);
-            homeSplashButton.setBackground(active ? touchBackground(Color.TRANSPARENT, 12, 0x28ffffff)
-                    : touchBackground(LIME, 14, 0x20162e24));
+            homeSplashButton.setBackground(active ? touchBackground(0x24ffffff,16,0x28ffffff)
+                    : touchBackground(LIME,16,0x20162e24));
         }
         long count = store.splashCount();
         String guidance;
-        if(unbound)guidance="等待系统重新连接。连接前不能跳过广告。";
+        if(store.pausedFromWidget())guidance="将按暂停前的选择恢复。";
+        else if(unbound)guidance="等待系统重新连接。连接前不能跳过广告。";
         else if(unknown)guidance="可在手机的无障碍设置中查看净屏的开关。";
         else if(!connected&&anyMode)guidance="请在手机的无障碍设置中重新开启净屏。";
-        else if(!anyMode)guidance="开启后，净屏会帮你点广告上的跳过按钮。";
+        else if(!anyMode)guidance="自动点「跳过」，少等几秒。";
         else if(busy)guidance="系统设置清理结束后会继续。";
         else {
             String modes=splash?(store.popupEnabled()?"开屏广告、使用中广告":"开屏广告"):"使用中广告";
-            guidance="已开启："+modes+"。"+(splash&&count>0?" 已确认跳过 "+count+" 次。":"");
+            guidance=modes+"已开启";
             String last=service.latestConfirmed();
-            if(!last.isEmpty())guidance+=" 最近已确认关闭"+last+"。";
+            if(!last.isEmpty())guidance+="\n刚刚关闭了"+last;
             String recovery=recentRecoveryNote();if(!recovery.isEmpty())guidance+=" "+recovery;
         }
         updateText(homeSplashCount, guidance);
@@ -1085,8 +1132,20 @@ public final class MainActivity extends Activity {
         toggle.setMinHeight(dp(48));
         toggle.setSwitchPadding(dp(12));
         int[][] states = {{android.R.attr.state_checked}, {}};
-        toggle.setThumbTintList(new android.content.res.ColorStateList(states, new int[]{tint(GREEN), dark()?0xffbec9c4:Color.WHITE}));
-        toggle.setTrackTintList(new android.content.res.ColorStateList(states, dark()?new int[]{0xff389579,0xff71847c}:new int[]{0xffa6c9b6, 0xffaeb7ae}));
+        android.content.res.ColorStateList trackColors=new android.content.res.ColorStateList(states,dark()
+                ?new int[]{0xff1bb27d,0xff60736b}:new int[]{GREEN,0xff98ada5});
+        // Switch subtracts drawable padding when it positions the thumb. Draw
+        // the rim inside the circle so it stays visible on a white surface.
+        GradientDrawable thumb=shape(Color.WHITE,14);
+        thumb.setSize(dp(26),dp(26));
+        thumb.setStroke(dp(2.5f),trackColors);
+        GradientDrawable track=shape(0xff9caeaa,14);
+        track.setSize(dp(52),dp(26));
+        toggle.setSwitchMinWidth(dp(52));
+        toggle.setThumbTintList(null);
+        toggle.setThumbDrawable(thumb);
+        toggle.setTrackDrawable(track);toggle.setSplitTrack(false);
+        toggle.setTrackTintList(trackColors);
         toggle.setPaddingRelative(0, dp(8), 0, dp(8));
         toggle.setGravity(Gravity.CENTER_VERTICAL);
         toggle.setChecked(enabled);
@@ -1096,10 +1155,24 @@ public final class MainActivity extends Activity {
     void about() {
         boolean network = networkFilterAvailable();
         boolean channels = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O;
-        header("",primaryTab==3?"我的":"使用说明","净屏 "+store.appVersion()+(network?" · 完整版":" · 纯离线版"));
+        String edition="净屏 "+store.appVersion()+(network?" · 完整版":" · 纯离线版");
+        header("",primaryTab==3?"我的":"使用说明",primaryTab==3?"":edition);
         if(primaryTab==3){
+            LinearLayout intro=card(body);
+            intro.setBackground(touchBackground(dark()?0xff193e31:0xffdef4e9,22,0x25188162));
+            intro.setOnClickListener(v->showPage(8));intro.setFocusable(true);
+            LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);
+            ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.ic_app);
+            logo.setBackground(shape(GREEN,15));logo.setClipToOutline(true);
+            row.addView(logo,new LinearLayout.LayoutParams(dp(52),dp(52)));
+            LinearLayout brand=column();brand.setPaddingRelative(dp(14),0,0,0);
+            brand.addView(bold(edition,17,INK));space(brand,5);
+            brand.addView(text("免费开源  ·  支持维护  ›",14,GREEN));
+            row.addView(brand,new LinearLayout.LayoutParams(0,-2,1));intro.addView(row);
             LinearLayout essentials=card(body);
             linkAction(essentials,"处理记录与趋势",()->showPage(TRENDS));
+            linkAction(essentials,"运行诊断与耗电",()->ServiceHealth.open(this));
+            linkAction(essentials,"添加桌面小组件",()->ScreenWidget.pin(this));
             linkAction(essentials,"选择识别方式",()->new RecognitionPage(this).open());
             linkAction(essentials,"赞赏作者",()->showPage(8));
             linkAction(essentials,"查看源码与更新记录",()->openUpdateLink(ReleaseUpdates.repositoryUri()));
@@ -1149,6 +1222,7 @@ public final class MainActivity extends Activity {
                 .setPositiveButton("知道了", null).show());
         LinearLayout help = card(body);
         help.addView(bold("权限与工具", 18, INK));
+        if(primaryTab!=3)linkAction(help,"运行诊断与耗电",()->ServiceHealth.open(this));
         linkAction(help, "权限与帮助", this::accessibility);
         if (channels) linkAction(help, "通知渠道检查", this::notificationPermission);
         linkAction(help, "开屏漏跳诊断", this::launchDiagnostics);
@@ -1483,6 +1557,7 @@ public final class MainActivity extends Activity {
         }
         linkAction(recovery,"最近拦截与放行",this::blockedDomains);linkAction(recovery,"管理放行列表",this::allowedDomains);
         linkAction(recovery, "自定义拦截域名（" + filterStore.customHosts().size() + "）", this::customBlockDomains);
+        linkAction(recovery,"管理域名来源",domainSources::open);
         linkAction(recovery, "绕过网络过滤的应用（" + filterStore.bypassedApps().size() + "）", this::filterAppExceptions);
         linkAction(recovery,"手动添加放行域名",this::addAllowedDomain);
         linkAction(recovery,"清除最近域名记录",()->{new FilterStore(this).clearHistory();toast("已清除最近域名，不影响累计统计");});
@@ -1594,7 +1669,9 @@ public final class MainActivity extends Activity {
         String[] rows=new String[domains.size()];
         for(int i=0;i<domains.size();i++){
             String host=domains.get(i);
-            rows[i]=host+"\n"+(data.allowsHost(host)?"已放行":data.recentReason(host));
+            String source=AdFilterService.sourceFor(host);
+            rows[i]=host+"\n"+(data.allowsHost(host)?"已放行":data.recentReason(host)
+                    +(source.isEmpty()?"":" · 当前匹配 "+source));
         }
         new AlertDialog.Builder(this).setTitle("最近拦截 · 点选可放行").setItems(rows,(dialog,index)->{
             String host=domains.get(index);
@@ -1781,7 +1858,7 @@ public final class MainActivity extends Activity {
             render();
             return;
         }
-        boolean offerBoth = tab == 0 && !store.popupEnabled();
+        boolean offerBoth = (tab == 0||tab==PURIFY) && !store.popupEnabled();
         String explanation = "净屏会在你打开应用时尝试跳过开屏广告。"
                 + (offerBoth ? "推荐同时开启使用中广告，刷视频或看短剧时也能处理已适配的广告。" : "")
                 + "需要在手机设置中允许无障碍服务。";
@@ -1873,6 +1950,8 @@ public final class MainActivity extends Activity {
         LinearLayout actions = card(body);
         actions.addView(bold("已保存 " + rules.size() + " / " + CustomSkipRule.MAX_RULES + " 条", 17, INK));
         action(actions, "添加规则", true, () -> editSkipRule(rules, -1));
+        linkAction(actions,"去应用里选按钮",()->RulePicker.begin(this,""));
+        linkAction(actions,"广告样本实验室",()->RuleLab.open(this));
         linkAction(actions,"从页面样本选按钮",()->SampleLibrary.open(this,sample->RuleCanvas.chooseMode(this,sample),null));
         if (networkFilterAvailable()) {
             LinearLayout studio = card(body);
@@ -1912,6 +1991,7 @@ public final class MainActivity extends Activity {
                 render();
             });
             linkAction(entry,"分享这条规则",()->RuleSharing.contribute(this,rule));
+            if(rule.sequenceIndex<0&&!rule.backsOut())linkAction(entry,"检查与修复",()->RuleLab.troubleshoot(this,rule));
             linkAction(entry, "试运行", () -> beginRulePreview(rule.sequenceIndex < 0
                     ? Collections.singletonList(rule)
                     : rules.stream().filter(step -> step.sequenceIndex >= 0 && step.pkg.equals(rule.pkg))
@@ -2205,7 +2285,8 @@ public final class MainActivity extends Activity {
                 }).setNegativeButton("关闭", null).show();
     }
     void supportPage() {
-        header("", "赞赏作者", "如果净屏帮你省了时间，欢迎支持后续的规则适配和维护。");
+        header("免费开源","赞赏作者","谢谢你使用净屏。赞赏由你决定，所有功能对每个人开放。");
+        Milestones.progress(this);
         LinearLayout code = card(body);
         ImageView image = new ImageView(this);
         image.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -2335,6 +2416,14 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if(request==DnsSourcePage.REQUEST){
+            if(result==RESULT_OK&&data!=null&&data.getData()!=null)domainSources.importFile(data.getData());
+            return;
+        }
+        if(request==CommunityHub.FILE_REQUEST){
+            if(result==RESULT_OK&&data!=null&&data.getData()!=null)hub.importFile(data.getData());
+            return;
+        }
         if(request==RecognitionPage.FILE_REQUEST){
             if(result==RESULT_OK&&data!=null&&data.getData()!=null)new RecognitionPage(this).install(data.getData());
             return;

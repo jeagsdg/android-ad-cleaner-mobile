@@ -19,26 +19,33 @@ final class AiRuleDraft {
     }
     static void open(MainActivity a,List<CustomSkipRule> rules,String initialPackage,String suggestion) {
         LinearLayout form = a.skipDialogContent();
-        a.paragraph(form,"选一个应用，写下广告上能看见的按钮文字。只有包名和你填写的描述会发送给下方服务；API Key 仅用于本次请求。");
+        a.paragraph(form,"只发送包名和下方描述。请先核对描述，服务商可能按用量收费。密钥只用于本次请求。");
         EditText pkg = a.skipRuleField(form,"目标应用","应用包名",initialPackage);
         a.linkAction(form,"选择已安装应用",() -> a.chooseSkipRuleApp(pkg));
         EditText note = a.skipRuleField(form,"广告是什么样的？","例如：开屏右上角写着「跳过广告」",suggestion);
         note.setSingleLine(false);note.setMinLines(2);note.setMaxLines(5);
         android.content.SharedPreferences settings=a.getSharedPreferences("ai_rule_service",0);
-        EditText api = a.skipRuleField(form,"服务地址 · Chat Completions","https://…/v1/chat/completions",settings.getString("endpoint",""));
+        EditText api = a.skipRuleField(form,"服务地址","https://…/v1/chat/completions",settings.getString("endpoint",""));
         EditText model = a.skipRuleField(form,"模型名称","服务商提供的模型 ID",settings.getString("model",""));
         EditText key = a.skipRuleField(form,"API Key","仅本次使用","");
         key.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         key.setSaveEnabled(false);
+        a.linkAction(form,"选择接口预设",()->new AlertDialog.Builder(a).setTitle("选择 AI 服务")
+                .setItems(DraftTransport.NAMES,(box,i)->{
+                    key.setText("");model.setText("");api.setText(DraftTransport.ENDPOINTS[i]);model.requestFocus();
+                }).setNegativeButton("取消",null).show());
+        a.watchSkipSearch(api,()->key.setText(""));
         TextView status=a.text("生成后可以检查、修改和试运行。",14,MainActivity.INK); form.addView(status);
         AlertDialog d=new AlertDialog.Builder(a).setTitle("用 AI 起草规则").setView(a.scrollDialogContent(form)).setNegativeButton("取消",null).setPositiveButton("生成草稿",null).create();
-        d.show(); key.setOnFocusChangeListener((v,focused) -> { if(focused) d.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE); });
+        d.show();d.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        d.setOnDismissListener(v->key.setText(""));
         d.getButton(-1).setOnClickListener(v -> {
             String app=pkg.getText().toString().trim(), description=note.getText().toString().trim(), endpoint=api.getText().toString().trim(), name=model.getText().toString().trim(), secret=key.getText().toString().trim();
             if (!app.matches("[A-Za-z][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)+") || CustomSkipRule.protectedPackage(app) || description.isEmpty() || name.isEmpty() || secret.isEmpty()) {status.setText("请选择可操作的应用，并填写描述、模型和密钥。");return;}
             URL url;
-            try {url=new URL(endpoint); if (!url.getProtocol().equals("https") || url.getHost().isEmpty() || url.getUserInfo()!=null || url.getQuery()!=null || url.getRef()!=null) throw new Exception();}catch(Exception ex){status.setText("请填写完整的 HTTPS 接口地址。");return;}
-            status.setText("正在向 "+url.getHost()+" 请求草稿…"); d.getButton(-1).setEnabled(false);
+            try {url=new URL(endpoint); if (!url.getProtocol().equals("https") || url.getHost().isEmpty() || url.getUserInfo()!=null || url.getQuery()!=null || url.getRef()!=null) throw new Exception();}catch(Exception ex){api.setError("请填写完整的 HTTPS 接口地址。");return;}
+            key.setText("");
+            status.setText(a.getString(R.string.ai_draft_request,url.getHost())); d.getButton(-1).setEnabled(false);
             new Thread(() -> {try {
                 CustomSkipRule draft=request(url,secret,name,app,description);
                 a.runOnUiThread(() -> {if(d.isShowing()&&!a.isDestroyed()){settings.edit().putString("endpoint",endpoint).putString("model",name).apply();d.dismiss();AdvancedRuleEditor.reviewDraft(a,rules,draft);}});
@@ -60,11 +67,15 @@ final class AiRuleDraft {
     private static boolean literal(String s,String description){return !s.trim().isEmpty() && s.equals(s.trim()) && !s.matches("(?s).*[&=~+#\\r\\n].*") && description.contains(s);}
     static CustomSkipRule request(URL url,String key,String model,String pkg,String description) throws Exception {
         HttpsURLConnection c=(HttpsURLConnection)url.openConnection();try {
-            c.setInstanceFollowRedirects(false);c.setConnectTimeout(10000);c.setReadTimeout(35000);c.setRequestMethod("POST");c.setDoOutput(true);c.setRequestProperty("Content-Type","application/json");c.setRequestProperty("Authorization","Bearer "+key);
-            JSONArray messages=new JSONArray().put(new JSONObject().put("role","system").put("content","只输出 JSON 对象，mode 为 splash 或 popup，target 为用户描述中逐字出现的广告跳过或关闭按钮文字。popup 必须另有 context 为逐字出现的广告提示。不能判断则返回 {}。不要生成代码、坐标或编造文字。")).put(new JSONObject().put("role","user").put("content",pkg+"\n"+description));
-            byte[] data=new JSONObject().put("model",model).put("messages",messages).toString().getBytes(StandardCharsets.UTF_8);
+            c.setInstanceFollowRedirects(false);c.setConnectTimeout(10000);c.setReadTimeout(35000);c.setRequestMethod("POST");c.setDoOutput(true);c.setRequestProperty("Content-Type","application/json");
+            DraftTransport.Format protocol=DraftTransport.format(url);
+            if(protocol==DraftTransport.Format.MESSAGES){
+                c.setRequestProperty("x-api-key",key);
+                c.setRequestProperty("anthropic-version","2023-06-01");
+            }else c.setRequestProperty("Authorization","Bearer "+key);
+            byte[] data=DraftTransport.payload(protocol,model,pkg,description).toString().getBytes(StandardCharsets.UTF_8);
             try(OutputStream out=c.getOutputStream()){out.write(data);} int code=c.getResponseCode();if(code!=200)throw new ServiceFailure(code);
-            try(InputStream in=c.getInputStream();ByteArrayOutputStream bytes=new ByteArrayOutputStream()){byte[] buf=new byte[4096];int n;while((n=in.read(buf))!=-1){if(bytes.size()+n>131072)throw new IOException();bytes.write(buf,0,n);}String reply=SubscriptionJson.read(bytes.toString("UTF-8")).getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content").trim();return parse(pkg,reply.replaceFirst("^```(?:json)?\\s*", "").replaceFirst("\\s*```$", ""),description);}
+            try(InputStream in=c.getInputStream();ByteArrayOutputStream bytes=new ByteArrayOutputStream()){byte[] buf=new byte[4096];int n;while((n=in.read(buf))!=-1){if(bytes.size()+n>131072)throw new IOException();bytes.write(buf,0,n);}String reply=DraftTransport.output(protocol,SubscriptionJson.read(bytes.toString("UTF-8")));return parse(pkg,reply.replaceFirst("^```(?:json)?\\s*", "").replaceFirst("\\s*```$", ""),description);}
         }finally{c.disconnect();}
     }
 }

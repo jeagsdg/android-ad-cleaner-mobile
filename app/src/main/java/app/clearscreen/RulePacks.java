@@ -49,6 +49,7 @@ final class RulePacks {
     static final class CatalogRule {
         final String id, packageName, name, title, sourceUrl, testedAppVersion, matchCondition;
         final boolean splash, enabled;
+        final boolean sdkProfile;
         final long verifiedVersion;
 
         CatalogRule(RulePack.Entry entry, boolean enabled, long version) {
@@ -60,6 +61,7 @@ final class RulePacks {
             matchCondition = entry.rule.optString("selector", "");
             sourceUrl = entry.sourceUrl;
             JSONObject reference = entry.rule.optJSONObject("reference");
+            sdkProfile="sdk-profile".equals(entry.rule.optString("evidence"));
             testedAppVersion = reference == null ? "" : reference.optString("versionName");
             verifiedVersion = version;
             this.enabled = enabled;

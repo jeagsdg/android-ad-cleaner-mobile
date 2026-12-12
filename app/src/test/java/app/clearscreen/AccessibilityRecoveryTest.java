@@ -61,6 +61,29 @@ public class AccessibilityRecoveryTest {
         cleaner.onDestroy();
     }
 
+    @Test public void repeatedWidgetPauseKeepsAnExistingWatchAndDoesNotResumeByAccident() throws Exception {
+        startRecovery();
+        Store settings=new Store(app);
+        ScreenWidget widget=new ScreenWidget();
+        widget.onReceive(app,new Intent(ScreenWidget.PAUSE));
+        widget.onReceive(app,new Intent(ScreenWidget.PAUSE));
+        // The launcher can bind the opposite action before the second tap.
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(67));
+        new ScreenWidget().onReceive(app,new Intent(ScreenWidget.RESUME));
+        assertTrue(settings.pausedFromWidget());
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(android.view.ViewConfiguration.getDoubleTapTimeout()));
+        settle();
+        assertTrue(settings.pausedFromWidget());
+        assertFalse(settings.splashEnabled());
+        assertTrue(AccessibilityRecovery.watching(app));
+        assertTrue(SkipKeepAliveService.recoveryRunning());
+        widget.onReceive(app,new Intent(ScreenWidget.RESUME));
+        widget.onReceive(app,new Intent(ScreenWidget.RESUME));
+        new ScreenWidget().onReceive(app,new Intent(ScreenWidget.PAUSE));
+        assertTrue(settings.splashEnabled());
+        assertFalse(settings.popupEnabled());
+        assertTrue(SkipKeepAliveService.recoveryRunning());
+    }
     @Test public void watchesStillSelectedServiceUntilActualReconnectAcrossRepeatedChecks() throws Exception {
         startRecovery();
         cleaner.onUnbind(new Intent());

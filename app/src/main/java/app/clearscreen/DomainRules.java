@@ -27,6 +27,10 @@ final class DomainRules {
     static boolean canBlockHost(String domain){
         return domain != null && !PROTECTED_HOSTS.contains(domain) && !numeric(domain);
     }
+    static boolean coversProtected(String suffix){
+        for(String host:PROTECTED_HOSTS)if(host.equals(suffix)||host.endsWith("."+suffix))return true;
+        return false;
+    }
     private static boolean numeric(String host){
         for(int i=0;i<host.length();i++){
             char c=host.charAt(i);

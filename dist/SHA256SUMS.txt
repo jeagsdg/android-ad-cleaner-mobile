@@ -28,5 +28,7 @@ f6f7af1246384adb04e8e3a005c50317cc19f2c0755ed383a11e3bbd94b83997  ClearScreen-3.
 f3fced44854b8657d9a95e97ddc9c970def7167f825d150a3ff9a38548e069dc  ClearScreen-3.0.0-offline.apk
 50a6cbc40bb940d25772ff98c01a5d78555c2d3f32c85885a7dc7d06ee596bc9  ClearScreen-3.5.0.apk
 8bbbb98f2b188e88be253474cb3ec26b6284e710ad78fd4e1bc046607f818714  ClearScreen-3.5.0-offline.apk
+90b10c2ddefd3ef35cbe1c07099075e73661314ab14457be3e06ff4d73c24cec  ClearScreen-4.0.0.apk
+a573c7b54b02fadfc414c44a1efeffd27d24a5fb14364cbbcfed9e3b2d0d6709  ClearScreen-4.0.0-offline.apk
 
 Release certificate SHA-256: 40d36629d9780396e88d286fa6f43771f8d663fbc0b9e9f951ad84c5153ddf4e

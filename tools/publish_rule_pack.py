@@ -104,7 +104,7 @@ def main():
                     raise ValueError(f'New version must be above existing feed version {public_version}')
         splash = load_catalog(args.splash)
         popup = load_catalog(args.popup)
-        if len(splash) + len(popup) > 1024:
+        if len(splash) + len(popup) > 4096:
             raise ValueError('Catalog exceeds the client rule-count limit')
         references = compact_catalog(splash, popup, ASSETS / 'splash-rules.json', ASSETS / 'popup-ad-rules.json')
         catalog = references if args.delta else {

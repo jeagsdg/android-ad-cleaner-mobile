@@ -18,9 +18,12 @@ final class SourceChecks {
         if(!c.getSharedPreferences("community-rules",0).contains("sources")){running.set(false);return;}
         new Thread(()->{
             try{
+                CommunityCatalog.checkSubscriptions(c);
                 JSONObject sources=CommunityRules.all(c);List<String> keys=new ArrayList<>();sources.keys().forEachRemaining(keys::add);
                 long now=System.currentTimeMillis();for(String url:keys){
-                    JSONObject prev=sources.getJSONObject(url);long age=now-prev.optLong("checked",0);
+                    JSONObject prev=sources.optJSONObject(url);
+                    if(prev==null)continue;
+                    long age=now-prev.optLong("checked",0);
                     if(!url.startsWith("https://")||!prev.optBoolean("enabled")||!prev.optBoolean("checkUpdates")||(age>=0&&age<DAY))continue;
                     int version=-1;try{JSONObject offered=SubscriptionJson.read(SubscriptionFetch.get(url));
                         if(!prev.has("id")||prev.optLong("id") == offered.optLong("id",Long.MIN_VALUE))version=offered.optInt("version",-1);}catch(Exception ignored){}

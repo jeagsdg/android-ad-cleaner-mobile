@@ -24,14 +24,32 @@ public final class Store {
     boolean hideRecents(){return prefs().getBoolean("hide-task-card",false);}
     void setHideRecents(boolean hidden){prefs().edit().putBoolean("hide-task-card",hidden).apply();}
     public boolean splashEnabled(){return prefs().getBoolean("splash-enabled",false);}
-    public void setSplashEnabled(boolean enabled){prefs().edit().putBoolean("splash-enabled",enabled).apply();}
+    public void setSplashEnabled(boolean enabled){
+        prefs().edit().remove("widget-paused").putBoolean("splash-enabled",enabled).apply();
+        ScreenWidget.refresh(context);
+    }
     public boolean popupEnabled(){return prefs().getBoolean("popup-enabled",false);}
-    public void setPopupEnabled(boolean enabled){prefs().edit().putBoolean("popup-enabled",enabled).apply();}
+    public void setPopupEnabled(boolean enabled){
+        prefs().edit().remove("widget-paused").putBoolean("popup-enabled",enabled).apply();
+        ScreenWidget.refresh(context);
+    }
+    boolean pausedFromWidget(){return prefs().getInt("widget-paused",0)!=0;}
+    boolean toggleFromWidget(){
+        int selected=(splashEnabled()?1:0)|(popupEnabled()?2:0);
+        int resume=prefs().getInt("widget-paused",0);
+        if(selected==0&&resume==0)return false;
+        prefs().edit().putInt("widget-paused",selected)
+                .putBoolean("splash-enabled",selected==0&&(resume&1)!=0)
+                .putBoolean("popup-enabled",selected==0&&(resume&2)!=0).apply();
+        ScreenWidget.refresh(context);
+        return true;
+    }
     void enableAdFeatures(boolean splash, boolean popup){
-        SharedPreferences.Editor edit=prefs().edit();
+        SharedPreferences.Editor edit=prefs().edit().remove("widget-paused");
         if(splash)edit.putBoolean("splash-enabled",true);
         if(popup)edit.putBoolean("popup-enabled",true);
         edit.apply();
+        ScreenWidget.refresh(context);
     }
     public boolean skipToastEnabled(){return prefs().getBoolean("skip-toast",true);}
     public void setSkipToastEnabled(boolean enabled){prefs().edit().putBoolean("skip-toast",enabled).apply();}
@@ -69,6 +87,8 @@ public final class Store {
         synchronized(SKIP_HISTORY_LOCK){
             SharedPreferences.Editor update=prefs().edit().putBoolean("keep-skip-details",enabled);
             if(!enabled){
+                CleanerService service=CleanerService.get();
+                if(service!=null)service.health.clear();
                 new LocalTrends(context).removeAppDetails();
                 update.remove("splash-history").remove("popup-history");
                 for(String key:prefs().getAll().keySet())if(key.startsWith("ad-stat:"))update.remove(key);
@@ -157,6 +177,7 @@ public final class Store {
             if(confirmed){
                 update.putLong(count,data.getLong(count,0)+1);
                 new LocalTrends(context).record(System.currentTimeMillis(),kind,1,keepsSkipDetails()?pkg:null);
+                ScreenWidget.refresh(context);
             }
             update.apply();
         }
