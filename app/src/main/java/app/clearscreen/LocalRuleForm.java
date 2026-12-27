@@ -32,7 +32,7 @@ final class LocalRuleForm {
 
     LocalRuleForm(MainActivity screen,CustomSkipRule original,String app,String mode,Bundle draft) {
         this.screen=screen;this.original=original;
-        originalKey=original==null?"":CommunityRules.key(original);
+        originalKey=original==null?"":CommunityRules.rowKey(original);
         appNames=screen.launcherApps();
         LinearLayout form=screen.skipDialogContent();
         form.setFocusableInTouchMode(true);form.requestFocus();
@@ -106,7 +106,7 @@ final class LocalRuleForm {
         error.setText(message);error.setVisibility(View.VISIBLE);scroll.post(()->scroll.fullScroll(View.FOCUS_DOWN));
     }
     private static int find(List<CustomSkipRule> rules,String key){
-        for(int i=0;i<rules.size();i++)if(CommunityRules.key(rules.get(i)).equals(key))return i;
+        for(int i=0;i<rules.size();i++)if(CommunityRules.rowKey(rules.get(i)).equals(key))return i;
         return -1;
     }
     Bundle state(){
@@ -155,18 +155,20 @@ final class LocalRuleForm {
             });
             confirm.setOnShowListener(d->confirm.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
                 try{
-                    List<CustomSkipRule> next=new ArrayList<>(screen.store.customSkipRules());
+                    List<CustomSkipRule> current=screen.store.customSkipRules();
+                    List<CustomSkipRule> next=new ArrayList<>(current);
                     int i=find(next,originalKey);
-                    if(original!=null&&i<0)throw new IllegalArgumentException("原规则已变更，请返回列表。");
+                    if(original!=null&&(i<0||current.get(i).paused!=original.paused))
+                        throw new IllegalArgumentException("原规则已变更，请返回列表。");
                     CustomSkipRule updated=r.withPaused(!enabled.isChecked());
                     if(original==null)next.add(updated);else next.set(i,updated);
-                    screen.store.saveCustomSkipRules(next);
+                    screen.store.saveCustomSkipRules(current,next);
                     List<CustomSkipRule> previewed=RulePreview.LOCAL.rulesFor(r.pkg);
                     if(previewed.size()==1&&CommunityRules.key(r).equals(CommunityRules.key(previewed.get(0))))
                         RulePreview.LOCAL.clear();
                     confirm.dismiss();dialog.dismiss();
                     if(screen.tab==MainActivity.CUSTOM_RULES)screen.render();else screen.openCustomRules();
-                    View saved=screen.body.findViewWithTag("local-rule:"+CommunityRules.key(updated));
+                    View saved=screen.body.findViewWithTag("local-rule:"+CommunityRules.rowKey(updated));
                     if(saved!=null)screen.pageScroll.post(()->screen.pageScroll.smoothScrollTo(0,saved.getTop()));
                     screen.toast(enabled.isChecked()?"规则已保存":"规则已保存，当前已暂停");
                 }catch(IllegalArgumentException|IllegalStateException invalid){confirm.dismiss();problem(invalid.getMessage());}

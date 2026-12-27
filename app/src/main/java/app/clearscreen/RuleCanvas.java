@@ -105,7 +105,7 @@ final class RuleCanvas extends View {
             String note=(mode.equals("popup")?"使用中弹窗":"开屏广告")+"，按钮写着「"+label+"」。";
             String prompt=draft(sample,item).getString("prompt","");
             if(!prompt.isEmpty())note+="提示为「"+prompt+"」。";
-            alert.dismiss();AiRuleDraft.open(screen,screen.store.customSkipRules(),sample.pkg,note);
+            alert.dismiss();screen.draftRuleForApp(sample.pkg,note);
         });
         alert.setOnShowListener(d->alert.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
             if(!active(screen,sample,session)){alert.dismiss();return;}

@@ -32,6 +32,10 @@ final class NativeAdUnit {
         add("v_close","yd_saas_interstitial_close_layout","yd_saas_interstitial_ad_container");
         add("wf_interstitial_close_iv","wf_interstitial_root_ll","wf_interstitial_ad_root_ll","wf_interstitial_ad_logo_tv");
         add("interstitial_close","interstitial_content_view","interstitial_image_view","interstitial_oversea_ad_icon");
+        add("xml_interstitial_tv_close_cd","xml_interstitial_fl_show_container",
+                "xml_interstitial_video_content","xml_interstitial_iv_logo");
+        add("xml_interstitial_tv_close_cd","express_show_view",
+                "xml_interstitial_tv_app_name","xml_interstitial_tv_app_intro");
         add("native_express_close_iv","native_express_ad_container","native_express_ad_logo_view","native_express_app_info_tv");
         add("ivClose","picWithBtn9p16InterstitialNativeView","adLogoView","llAdLogo");
         add("mix_img_close","mix_native_root","logo_view");
@@ -47,6 +51,8 @@ final class NativeAdUnit {
         add("close","*","reaper_ad_source_layout","reaper_ad_source_img","#badge");
         add("iv_close","*","reaper_ad_source_layout","reaper_ad_source_img","#badge");
         add("#caption","ksad_tk_view","#skip");
+        add("#endCard","ksad_container","ksad_tk_view","ksad_video_container","#badge");
+        add("pause_ad_close_img","pause_ad_content","pause_ad_img");
     }
     private static final Pattern LEGAL_ID=Pattern.compile(
             "anythink_myoffer_(?:privacy_agreement|permission_manage)|ad_(?:app_)?(?:privacy|permissions?)"
@@ -88,6 +94,30 @@ final class NativeAdUnit {
         for(int i=0;i<12&&n!=null;i++,n=n.getParent())if(id(n).equals("ksad_tk_view"))return true;
         return false;
     }
+    // Some players render the pause creative above a second, scrollable list
+    // ad. Its legal links are separate actions. Never treat a consent dialog
+    // or text overlapping the creative as a harmless footer.
+    private static boolean separateListing(AccessibilityNodeInfo n,AccessibilityNodeInfo target,String text){
+        if(!"pause_ad_close_img".equals(id(target))||n.isFocused()||n.isAccessibilityFocused()
+                ||n.isLongClickable()||n.isCheckable()||n.isEditable()||n.getChildCount()!=0
+                ||!TextUtils.isEmpty(n.getContentDescription())||n.getWindowId()!=target.getWindowId()
+                ||!TextUtils.equals(n.getPackageName(),target.getPackageName()))return false;
+        if(!("隐私".equals(text)&&"tv_privacy".equals(id(n))||"权限".equals(text)&&"tv_permissions".equals(id(n))))return false;
+        AccessibilityNodeInfo parent=n.getParent(),panel=target.getParent();
+        if(parent==null||panel==null||!id(parent).equals("ll_app_detail")||parent.getChildCount()>8
+                ||PlayerAd.bounds(parent).top<=PlayerAd.bounds(panel).bottom
+                ||!PlayerAd.bounds(parent).contains(PlayerAd.bounds(n)))return false;
+        boolean privacy=false,permissions=false,company=false;
+        for(int i=0;i<parent.getChildCount();i++){
+            AccessibilityNodeInfo child=parent.getChild(i);
+            if(child==null||!child.isVisibleToUser()||child.isCheckable()||child.isEditable()||child.isPassword())return false;
+            String key=id(child);
+            privacy|=key.equals("tv_privacy")&&"隐私".equals(SplashSkipper.label(child.getText()));
+            permissions|=key.equals("tv_permissions")&&"权限".equals(SplashSkipper.label(child.getText()));
+            company|=key.equals("tv_company_name");
+        }
+        return privacy&&permissions&&company;
+    }
     private static String id(AccessibilityNodeInfo n){
         String resource=n.getViewIdResourceName();
         if(resource==null)return "";
@@ -116,14 +146,19 @@ final class NativeAdUnit {
                 if(!inKwaiCreative(n))continue;
                 exit=n.getParent();key="#caption";
             }else if(!n.isClickable())continue;
+            boolean endCard=TextUtils.equals("top_close_button",n.getContentDescription())
+                    &&TextUtils.isEmpty(n.getText())&&inKwaiCreative(n);
+            if(endCard)key="#endCard";
             List<Unit> candidates=BY_EXIT.get(key);
             boolean poster=key.equals("iv_home_ad_close")||POSTER_EXIT.matcher(key).matches();
             if((candidates==null&&!poster)||exit==null||!exit.isClickable()||!exit.isEnabled()||exit.isLongClickable()
                     ||!TimedAd.onPage(root,exit,screen)||TimedAd.lockedControl(exit))continue;
-            if(!caption&&!(AdExitEvidence.weakExit(exit)||"关闭，按钮，单指双击即可执行。".equals(SplashSkipper.label(exit.getContentDescription()))))continue;
+            if(!caption&&!endCard&&!(AdExitEvidence.weakExit(exit)||"关闭，按钮，单指双击即可执行。".equals(SplashSkipper.label(exit.getContentDescription()))))continue;
             Rect b=PlayerAd.bounds(exit);
             if(!screen.contains(b)||b.width()<12||b.height()<12||b.width()>screen.width()*.36||b.height()>screen.height()*.15
                     ||!SplashSkipper.safeClickTarget(exit))continue;
+            if(endCard&&(b.centerX()<screen.left+screen.width()*.64||b.centerY()>screen.top+screen.height()*.43
+                    ||b.width()>screen.width()*.16||b.height()>screen.height()*.13||n.getChildCount()>1))continue;
             if(poster){
                 if(key.equals("iv_home_ad_close")?isolatedPoster(root,exit,b,screen,nodes):
                         posterExit(root,exit,b,screen,activity)){
@@ -152,10 +187,13 @@ final class NativeAdUnit {
             if(!n.isVisibleToUser())continue;
             if(n.isPassword()||n.isEditable()&&n.isFocused()||SplashSkipper.unsafeWindowNode(n,false))return null;
             String text=SplashSkipper.label(n.getText()),desc=SplashSkipper.label(n.getContentDescription());
+            if(id(hit).equals("xml_interstitial_tv_close_cd")
+                    &&(SplashSkipper.rewardAd(text)||SplashSkipper.rewardAd(desc)
+                    ||PlayerAd.blockedText(text)||PlayerAd.blockedText(desc)))return null;
             boolean adCta=id(n).equals("tv_yd_saas_custom_vertical_btn")&&text.equals("立即购买")
                     &&(id(hit).equals("iv_close")||id(hit).equals("v_close"))
                     &&!Rect.intersects(PlayerAd.bounds(hit),PlayerAd.bounds(n));
-            if(CustomSkipRule.sensitiveText(text)&&!adCta&&!disclosure(n,text))return null;
+            if(CustomSkipRule.sensitiveText(text)&&!adCta&&!disclosure(n,text)&&!separateListing(n,hit,text))return null;
             if(CustomSkipRule.sensitiveText(desc)&&!disclosure(n,desc))return null;
         }
         return hit;
@@ -271,6 +309,13 @@ final class NativeAdUnit {
             if(!relative&&!unit.host.equals(id(branch)))continue;
             Rect panel=PlayerAd.bounds(branch);
             if(!panel.contains(box)||panel.width()<box.width()*1.8||panel.height()<box.height()*1.4)return false;
+            if(id(exit).equals("xml_interstitial_tv_close_cd")
+                    &&(!TextUtils.equals(exit.getClassName(),"android.widget.TextView")
+                    ||!"关闭".equals(SplashSkipper.label(exit.getText()))||exit.getChildCount()!=0
+                    ||box.centerX()<panel.left+panel.width()*.75||box.centerY()>panel.top+panel.height()*.20
+                    ||panel.width()<screen.width()*.45||panel.height()<screen.height()*.24))return false;
+            if(unit.host.equals("pause_ad_content")&&(box.centerX()<panel.left+panel.width()*.72
+                    ||box.centerY()>panel.top+panel.height()*.30||!TextUtils.equals(exit.getClassName(),"android.widget.ImageView")))return false;
             if(relative&&!id(exit).equals("skip_ad_button")&&(branch.equals(root)||panel.height()>screen.height()*.48||box.centerX()<panel.centerX()
                     ||box.centerY()>panel.top+panel.height()*.34))continue;
             int evidence=0;

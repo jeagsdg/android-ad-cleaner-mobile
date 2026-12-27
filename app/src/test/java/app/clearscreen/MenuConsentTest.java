@@ -7,6 +7,45 @@ import static org.junit.Assert.*;
 
 @RunWith(RobolectricTestRunner.class) @Config(sdk=28)
 public class MenuConsentTest {
+    private static AccessibilityNodeInfo cool(AccessibilityNodeInfo parent,String role,String text,boolean clickable,Rect box){
+        return PlayerAdTest.node(parent,AdMenuEntry.COOLAPK,"android.widget."+role,text,clickable,box);
+    }
+    @Test public void coolapkRequiresIndependentOptInAndAnIdentifiedAdCard(){
+        Store store=new Store(RuntimeEnvironment.getApplication());
+        assertFalse(store.allowCoolapkFeedback());store.setAllowAdDislike(true);assertFalse(store.allowCoolapkFeedback());
+        store.setAllowCoolapkFeedback(true);store.setAllowAdDislike(false);assertTrue(store.allowCoolapkFeedback());
+        String host="com.coolapk.market.view.main.MainActivity";
+        Rect display=TimedAdTest.VIEW;
+        AccessibilityNodeInfo root=cool(null,"FrameLayout","",false,display);
+        AccessibilityNodeInfo card=cool(root,"LinearLayout","",true,new Rect(20,570,1050,1900));
+        card.setViewIdResourceName(AdMenuEntry.COOLAPK+":id/item_view");
+        AccessibilityNodeInfo header=cool(card,"RelativeLayout","",false,new Rect(20,570,1050,800));
+        AccessibilityNodeInfo close=cool(header,"ImageView","",true,new Rect(917,595,997,675));
+        close.setContentDescription("关闭");close.setViewIdResourceName(AdMenuEntry.COOLAPK+":id/close_view");
+        assertNull(AdMenuEntry.coolapkEntry(root,UiDriver.walkComplete(root),display,host));
+        AccessibilityNodeInfo badge=cool(header,"TextView","来自广告推荐",false,new Rect(140,690,376,752));
+        badge.setViewIdResourceName(AdMenuEntry.COOLAPK+":id/ad_time_view");
+        assertEquals(close,AdMenuEntry.coolapkEntry(root,UiDriver.walkComplete(root),display,host));
+        assertNull(AdMenuEntry.coolapkEntry(root,UiDriver.walkComplete(root),display,"external.Activity"));
+        badge.setText("普通评论");assertNull(AdMenuEntry.coolapkEntry(root,UiDriver.walkComplete(root),display,host));
+    }
+    @Test public void coolapkFeedbackUsesTextEvenWhenReportAndDislikeSwapPositions(){
+        String host="com.coolapk.market.view.search.SuperSearchResultActivity";
+        Rect screen=TimedAdTest.VIEW;
+        AccessibilityNodeInfo root=cool(null,"FrameLayout","",false,new Rect(56,600,1024,1680));
+        AccessibilityNodeInfo first=cool(root,"LinearLayout","",true,new Rect(120,640,950,752));
+        AccessibilityNodeInfo one=cool(first,"TextView","不感兴趣",false,new Rect(140,650,940,730));
+        AccessibilityNodeInfo next=cool(root,"LinearLayout","",true,new Rect(120,850,950,962));
+        AccessibilityNodeInfo two=cool(next,"TextView","无法关闭",false,new Rect(140,860,940,932));
+        assertNull(AdMenuEntry.coolapkFeedback(root,UiDriver.walkComplete(root),screen,host));
+        AccessibilityNodeInfo report=cool(root,"LinearLayout","",true,new Rect(120,980,950,1300));
+        cool(report,"TextView","举报广告",false,new Rect(127,993,932,1060));
+        assertEquals(first,AdMenuEntry.coolapkFeedback(root,UiDriver.walkComplete(root),screen,host).button);
+        two.setText("不感兴趣");assertNull(AdMenuEntry.coolapkFeedback(root,UiDriver.walkComplete(root),screen,host));
+        one.setText("无法关闭");
+        assertEquals(next,AdMenuEntry.coolapkFeedback(root,UiDriver.walkComplete(root),screen,host).button);
+        two.setText("关闭并举报");assertNull(AdMenuEntry.coolapkFeedback(root,UiDriver.walkComplete(root),screen,host));
+    }
     @Test public void hidingWithNegativeFeedbackIsOptionalAndTheCardMustBeAnAd(){
         Store s=new Store(RuntimeEnvironment.getApplication());assertFalse(s.allowAdDislike());
         String app="com.sina.weibo";

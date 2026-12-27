@@ -25,6 +25,23 @@ public class NativeAdUnitTest {
     private static AccessibilityNodeInfo find(AccessibilityNodeInfo root){
         return NativeAdUnit.find(root,UiDriver.walkComplete(root),SCREEN);
     }
+    @Test public void interstitialClockNeedsItsRealCloseLabelAndOwnCreative(){
+        Rect box=new Rect(166,690,894,1418);
+        AccessibilityNodeInfo root=button(null,"","",false,SCREEN);
+        AccessibilityNodeInfo panel=button(root,"xml_interstitial_fl_show_container","",false,box);
+        AccessibilityNodeInfo exit=button(panel,"xml_interstitial_tv_close_cd","关闭",true,new Rect(750,727,861,797));
+        exit.setClassName("android.widget.TextView");
+        button(panel,"xml_interstitial_video_content","",false,box);
+        assertNull(find(root));
+        button(panel,"xml_interstitial_iv_logo","",false,new Rect(743,1323,860,1383));
+        assertEquals(exit,find(root));
+        exit.setText("3s后关闭");assertNull(find(root));
+        exit.setText("查看详情");assertNull(find(root));
+        exit.setText("");assertNull(find(root));
+        exit.setText("关闭");
+        button(panel,"prompt","看广告得奖励",false,new Rect(178,844,690,952));
+        assertNull(find(root));
+    }
     @Test public void posterNeedsOneNamedImageAndADetachedCloseBelowIt(){
         AccessibilityNodeInfo root=button(null,"","",false,SCREEN);
         Rect dialog=new Rect(84,520,997,1880);

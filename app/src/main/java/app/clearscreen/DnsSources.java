@@ -203,9 +203,20 @@ final class DnsSources {
 
     /** All texts belong to the same committed revision, in installation order. */
     Map<String,String> enabledTexts() throws IOException {
+        return enabledTexts(null);
+    }
+
+    /** A damaged source must not prevent another source from being paused or removed. */
+    Map<String,String> enabledTexts(List<String> unavailable) throws IOException {
         return access(db -> {
             Map<String,String> texts = new LinkedHashMap<>();
-            for (Source row : sources(db)) if (row.enabled) texts.put(row.name,body(db,row.id,row.version));
+            for (Source row : sources(db)) if (row.enabled) {
+                try { texts.put(row.name,body(db,row.id,row.version)); }
+                catch (IOException damaged) {
+                    if (unavailable == null) throw damaged;
+                    unavailable.add(row.name);
+                }
+            }
             return Collections.unmodifiableMap(texts);
         });
     }

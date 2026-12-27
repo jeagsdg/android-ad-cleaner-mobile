@@ -147,11 +147,22 @@ public class LocalPrivacyTest {
     @Test public void rulePreviewKeepsItsDraftScopedToTheSelectedApp() {
         RulePreview preview = new RulePreview();
         CustomSkipRule draft = new CustomSkipRule("com.example.target", "", CustomSkipRule.SPLASH, "", "跳过", "");
-        assertTrue(preview.start(Collections.singletonList(draft)));
+        android.content.pm.PackageInfo app = new android.content.pm.PackageInfo();
+        app.packageName = draft.pkg;
+        app.firstInstallTime = app.lastUpdateTime = 100;
+        org.robolectric.Shadows.shadowOf(context.getPackageManager()).installPackage(app);
+        LaunchTarget target = new LaunchTarget(context, draft.pkg);
+        assertTrue(preview.start(Collections.singletonList(draft), target));
         assertFalse(preview.observes("com.example.unrelated"));
         java.util.List<CustomSkipRule> selected = preview.rulesFor(draft.pkg);
         preview.note(selected, 0, SkipDiagnostics.Phase.TARGET_FOUND);
         assertTrue(preview.summary(true).contains("规则匹配通过"));
+        app.lastUpdateTime = 200;
+        org.robolectric.Shadows.shadowOf(context.getPackageManager()).installPackage(app);
+        assertTrue(preview.rulesFor(draft.pkg).isEmpty());
+        assertEquals("", preview.summary(true));
+        assertFalse(preview.start(Collections.singletonList(draft), target));
+        assertTrue(preview.start(Collections.singletonList(draft), new LaunchTarget(context, draft.pkg)));
         preview.clear();
         assertTrue(preview.rulesFor(draft.pkg).isEmpty());
         assertEquals("", preview.summary(true));

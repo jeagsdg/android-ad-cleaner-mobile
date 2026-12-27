@@ -55,6 +55,24 @@ public class ExitNetworkTest {
         assertNull(ExitLocator.find(net,pixels("delayed"),150,105,12,30));
         assertNotNull(ExitLocator.find(net,pixels("corner"),150,105,12,30));
     }
+    @Test public void drawnButtonsKeepTheWholeCaptionIncludingNarrowCountdownDigits()throws Exception{
+        // Grayscale crops from a local Android Canvas fixture, after the launch animation settles.
+        ExitNetwork net=new ExitReader(model(ExitNetwork.PATH)).network;
+        assertNotNull(net);
+        for(String[] entry:new String[][]{{"settledSkip","skip"},{"boldSkip","skip"},{"settledHan","跳过"},{"smallHan","跳过"},
+                {"splitSkipAd","跳过广告"},{"splitCloseAd","关闭广告"}}){
+            ExitLocator.Read found=ExitLocator.find(net,pixels(entry[0]),274,218,14,37);
+            assertNotNull(entry[0],found);
+            assertEquals(entry[0],entry[1],found.word);
+            assertTrue(entry[0],found.x>=125&&found.x<=194&&found.y>=62&&found.y<=107);
+        }
+        for(String name:new String[]{"digitSkip","digitCaps","narrowDigit","attachedDigit","wideGap",
+                "suffixDigit","suffixAfterGap","attachedOneAd","attachedTwoAd","waitForSkip","openingCredits"}){
+            int[] frame=pixels(name);
+            assertEquals(name,274*218,frame.length);
+            assertNull(name,ExitLocator.find(net,frame,274,218,14,37));
+        }
+    }
     @Test public void migrationDoesNotOptInToTouchAndDoesNotLoseThePriorReaderOnBadDownload()throws Exception{
         Context c=RuntimeEnvironment.getApplication();
         String pkg="example.video";

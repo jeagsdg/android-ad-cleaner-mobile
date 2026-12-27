@@ -30,7 +30,7 @@ import java.util.UUID;
 public final class ReportShare extends ContentProvider {
     private static final long TTL=86400000;
     static String title(int days){return days==1?"今天":days==7?"近 7 天":"近 30 天";}
-    static Bitmap poster(LocalTrends.Span totals){
+    static Bitmap poster(LocalTrends.Span totals,String version){
         int days=totals.histogram.length;
         Bitmap out=Bitmap.createBitmap(1080,1440,Bitmap.Config.ARGB_8888);
         Canvas c=new Canvas(out);
@@ -64,7 +64,7 @@ public final class ReportShare extends ContentProvider {
         }
         write(c,p,totals.savedMs>0?"估计节省 "+LocalTrends.duration(totals.savedMs):"仅按实际确认关闭的次数统计",120,1153,36,0xff366753,false);
         write(c,p,"免费开源  ·  Android",78,1355,36,0xffdcf9e6,false);
-        write(c,p,"净屏  /  4.0",770,1355,36,0xffffffff,true);
+        write(c,p,"净屏  /  "+version,770,1355,36,0xffffffff,true);
         return out;
     }
     private static void write(Canvas c,Paint p,String value,float x,float y,int px,int color,boolean bold){
@@ -75,7 +75,7 @@ public final class ReportShare extends ContentProvider {
         c.drawText(value,x,y,p);
     }
     static void preview(MainActivity a,LocalTrends.Span totals){
-        Bitmap picture=poster(totals);
+        Bitmap picture=poster(totals,a.store.appVersion());
         ImageView image=new ImageView(a);
         image.setAdjustViewBounds(true);image.setImageBitmap(picture);
         image.setContentDescription(title(totals.histogram.length)+"已确认关闭广告 "+totals.count()+" 次，不含应用名称");

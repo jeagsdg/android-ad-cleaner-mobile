@@ -1,6 +1,7 @@
 package app.clearscreen;
 
 import android.accessibilityservice.AccessibilityService;
+import android.accessibilityservice.GestureDescription;
 import android.content.ComponentName;
 import android.graphics.Point;
 import android.graphics.Rect;
@@ -34,13 +35,123 @@ import static org.robolectric.Shadows.shadowOf;
 @LooperMode(LooperMode.Mode.PAUSED)
 public class SplashSkipperTest {
     private static final String PKG = "test.app";
+    private static LaunchTarget previewTarget(android.content.Context context) {
+        android.content.pm.PackageInfo app = new android.content.pm.PackageInfo();
+        app.packageName = PKG;
+        app.firstInstallTime = app.lastUpdateTime = 100;
+        shadowOf(context.getPackageManager()).installPackage(app);
+        return new LaunchTarget(context, PKG);
+    }
 
     @Implements(AccessibilityService.class)
     public static class ActiveRootService extends ShadowAccessibilityService {
         Supplier<AccessibilityNodeInfo> activeRoot;
+        AccessibilityService.GestureResultCallback tapCallback;
+        boolean acceptTap;
+        int tapCount;
+        Runnable onClear;
 
+        @Implementation(minSdk=33) public boolean clearCachedSubtree(AccessibilityNodeInfo node) {
+            if(onClear!=null)onClear.run();
+            return true;
+        }
         @Implementation protected AccessibilityNodeInfo getRootInActiveWindow() {
             return activeRoot == null ? null : activeRoot.get();
+        }
+        @Implementation public boolean dispatchGesture(GestureDescription gesture,
+                AccessibilityService.GestureResultCallback callback, android.os.Handler handler) {
+            if (!acceptTap) return false;
+            tapCount++;
+            tapCallback = callback;
+            return true;
+        }
+    }
+
+    @Test public void restrictedMediaHostsOnlyExposeTheNativeSdkSkipDuringLaunch(){
+        for(String[] host:new String[][]{
+                {"com.android.mediacenter","com.android.mediacenter.PageActivity"},
+                {"com.huawei.himovie","com.huawei.himovie.ui.login.SplashScreenActivity"}}){
+            CleanerService service=Robolectric.buildService(CleanerService.class).create().get();
+            ActiveRootService access=Shadow.extract(service);
+            shadowOf(service.getPackageManager()).addActivityIfNotPresent(new ComponentName(host[0],host[1]));
+            Point d=new Point();
+            service.getSystemService(DisplayManager.class).getDisplay(Display.DEFAULT_DISPLAY).getRealSize(d);
+            Rect area=new Rect(0,0,d.x,d.y);
+            AccessibilityNodeInfo root=node("",area);
+            String sdk="com.huawei.hms.ads.uiengine:id/";
+            AccessibilityNodeInfo poster=TimedAdTest.add(root,"",false,area);
+            poster.setViewIdResourceName(sdk+"hiad_splash_image_view");
+            AccessibilityNodeInfo source=TimedAdTest.add(root,"",false,new Rect(8,16,50,56));
+            source.setViewIdResourceName(sdk+"hiad_full_logo_region");
+            AccessibilityNodeInfo exit=TimedAdTest.add(root,"跳过 5",true,new Rect(d.x*3/4,d.y/20,d.x-8,d.y/10));
+            exit.setViewIdResourceName(sdk+"hiad_skip_text");
+            for(AccessibilityNodeInfo n:List.of(root,poster,source,exit))n.setPackageName(host[0]);
+            assertEquals(host[0],exit,AdSurface.sdkSplash(root,UiDriver.walkComplete(root),area));
+            assertEquals(host[0],exit,SplashSkipper.match(root,SplashRules.EMPTY,host[1]));
+            assertNull(SplashSkipper.match(root,SplashRules.EMPTY,host[0]+".LoginActivity"));
+            poster.setVisibleToUser(false);assertNull(SplashSkipper.match(root,SplashRules.EMPTY,host[1]));
+            poster.setVisibleToUser(true);source.setText("用户协议");
+            assertNull(SplashSkipper.match(root,SplashRules.EMPTY,host[1]));
+            source.setText("");exit.setViewIdResourceName(host[0]+":id/hiad_skip_text");
+            assertNull(SplashSkipper.match(root,SplashRules.EMPTY,host[1]));
+            exit.setViewIdResourceName(sdk+"hiad_skip_text");
+            access.activeRoot=()->root;
+            new Store(service).setSplashEnabled(true);
+            SplashSkipper skipper=new SplashSkipper(service);
+            try{
+                sendWindowEvent(skipper,AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED,host[0],root.getWindowId(),host[1]);
+                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(1200));
+                assertEquals(host[0],List.of(AccessibilityNodeInfo.ACTION_CLICK),shadowOf(exit).getPerformedActions());
+                assertTrue(shadowOf(source).getPerformedActions().isEmpty());
+            }finally{skipper.close();}
+        }
+    }
+
+    @Test @Config(qualifiers="w360dp-h800dp-xxhdpi")
+    public void confirmedExitOnlyDescribesTheVisitWhereItHappened() {
+        CleanerService service=Robolectric.buildService(CleanerService.class).create().get();
+        ActiveRootService view=Shadow.extract(service);
+        Store store=new Store(service);
+        store.setSplashEnabled(true);
+        store.setSkipToastEnabled(false);
+        long before=store.splashCount();
+        Point display=new Point();
+        service.getSystemService(DisplayManager.class).getDisplay(Display.DEFAULT_DISPLAY).getRealSize(display);
+        Rect bounds=new Rect(0,0,display.x,display.y);
+        AccessibilityNodeInfo ad=node("",bounds);
+        AccessibilityNodeInfo exit=node("关闭广告",new Rect(display.x*3/4,display.y/20,
+                display.x*19/20,display.y/10));
+        exit.setClickable(true);
+        shadowOf(ad).addChild(exit);
+        shadowOf(exit).setOnPerformActionListener((action,args)->true);
+        AccessibilityNodeInfo content=node("普通内容",bounds);
+        AccessibilityNodeInfo home=node("净屏",bounds);
+        home.setPackageName(service.getPackageName());
+        SplashSkipper skipper=new SplashSkipper(service);
+        try {
+            view.activeRoot=()->ad;
+            sendWindowEvent(skipper,AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED);
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(300));
+            assertEquals(List.of(AccessibilityNodeInfo.ACTION_CLICK),shadowOf(exit).getPerformedActions());
+            view.activeRoot=()->content;
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1));
+            assertEquals(before+1,store.splashCount());
+            String confirmed=skipper.lastOutcome(PKG,true);
+            assertFalse(confirmed.isEmpty());
+            sendWindowEvent(skipper,AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED);
+            assertEquals(confirmed,skipper.lastOutcome(PKG,true));
+            view.activeRoot=()->home;
+            sendWindowEvent(skipper,AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED,service.getPackageName());
+            assertEquals(PKG,skipper.recentApp());
+            assertEquals(confirmed,skipper.lastOutcome(PKG,true));
+            view.activeRoot=()->content;
+            sendWindowEvent(skipper,AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED);
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1));
+            assertEquals("A second visit without an exit must not inherit a prior success",
+                    "",skipper.lastOutcome(PKG,true));
+            assertEquals(before+1,store.splashCount());
+        } finally {
+            skipper.close();
         }
     }
 
@@ -141,9 +252,500 @@ public class SplashSkipperTest {
         }finally{service.onDestroy();}
     }
 
+    @Test public void refusedNativeClickCanUseTheVerifiedCaptionOnce() {
+        checkRefusedClick(AfterClick.REFUSED);
+    }
+
+    @Test public void acceptedClicksDoNotTriggerAnotherGesture() {
+        checkRefusedClick(AfterClick.ACCEPTED);
+    }
+
+    @Test public void lateActivityNameCanOnlyCompleteTheSameUnchangedLaunch() {
+        checkRefusedClick(AfterClick.LATE_NAME);
+        checkRefusedClick(AfterClick.LATE_LOGIN);
+        checkRefusedClick(AfterClick.CHANGED_PAGE);
+        checkRefusedClick(AfterClick.LATE_COVER);
+    }
+
+    @Test public void refusedClickCanOutlastEntryMotionButCannotFollowTheButton() {
+        checkRefusedClick(AfterClick.RETURNED);
+        checkRefusedClick(AfterClick.RETURNED_COVERED);
+        checkRefusedClick(AfterClick.RETURNED_MOVED);
+        checkRefusedClick(AfterClick.RETURNED_SCROLL);
+        checkRefusedClick(AfterClick.RETURNED_LATE);
+        checkRefusedClick(AfterClick.RETURNED_OTHER_PAGE);
+    }
+
+    // Robolectric 4.12 copies the window bounds, but drops its Android 11+ touch region.
+    @Implements(AccessibilityWindowInfo.class)
+    public static class FullWindow extends org.robolectric.shadows.ShadowAccessibilityWindowInfo {
+        @Implementation(minSdk=30) protected void getRegionInScreen(android.graphics.Region out){
+            Rect bounds=new Rect();
+            getBoundsInScreen(bounds);
+            out.set(bounds);
+        }
+    }
+
+    @Test @Config(sdk=34,shadows={ActiveRootService.class,FullWindow.class})
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    public void rechecksTheLiveTreeAfterARefusedNativeRequest() {
+        checkRefusedClick(AfterClick.STALE_COVER);
+        checkRefusedClick(AfterClick.REFUSED);
+        checkRefusedClick(AfterClick.ACCEPTED);
+    }
+
+    @Test @Config(sdk=34,shadows={ActiveRootService.class,FullWindow.class})
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    public void discardsASplitFrameWhenReadingTheWindowBlockedOnTheOtherApp(){
+        checkRefusedClick(AfterClick.BLOCKED_COVER);
+        checkRefusedClick(AfterClick.BLOCKED_EXPIRED);
+        checkRefusedClick(AfterClick.BLOCKED_MOVED);
+        checkRefusedClick(AfterClick.BLOCKED_READ);
+    }
+
+    @Test public void launchAnimationWaitsForTheFullWindowBeforeStartingAnAction() {
+        checkRefusedClick(AfterClick.ENTERING);
+        checkRefusedClick(AfterClick.SHIFTED_ROOT);
+    }
+
+    @Test @Config(sdk=34) public void launchDoesNotUseAnEarlierFrameOfTheButton() {
+        Rect display=new Rect(0,0,1080,2400);
+        AccessibilityWindowInfo window=AccessibilityWindowInfo.obtain();
+        shadowOf(window).setId(42);
+        shadowOf(window).setBoundsInScreen(display);
+        AccessibilityNodeInfo root=windowNode("",display,window);
+        Rect settled=new Rect(810,0,1080,300);
+        AccessibilityNodeInfo target=windowNode("跳过",new Rect(810,55,1080,355),window);
+        // The Android 14 Robolectric shadow drops boundsInWindow on child copies.
+        // Supply both coordinates on the original node, as reported by the device.
+        target.setBoundsInWindow(settled);
+        List<AccessibilityNodeInfo> nodes=List.of(root,target);
+        assertTrue(SplashSkipper.movingSplash(root,target,display,nodes));
+        target.setBoundsInScreen(settled);
+        assertFalse(SplashSkipper.movingSplash(root,target,display,nodes));
+        shadowOf(window).setBoundsInScreen(new Rect(0,300,1080,2400));
+        target.setBoundsInScreen(new Rect(810,300,1080,600));
+        assertFalse(SplashSkipper.movingSplash(root,target,display,nodes));
+    }
+
+    @Test @Config(sdk=34) public void settledButtonWaitsForItsOuterLayerButNotAnUnrelatedTile() {
+        Rect display=new Rect(0,0,1080,2400);
+        AccessibilityWindowInfo window=AccessibilityWindowInfo.obtain();
+        shadowOf(window).setId(42);
+        shadowOf(window).setBoundsInScreen(display);
+        AccessibilityNodeInfo root=windowNode("",display,window);
+        AccessibilityNodeInfo layer=windowNode("",new Rect(0,4,1080,2404),window);
+        layer.setBoundsInWindow(display);
+        Rect button=new Rect(927,141,1035,249);
+        AccessibilityNodeInfo target=windowNode("跳过",button,window);
+        target.setBoundsInWindow(button);
+        AccessibilityNodeInfo tile=windowNode("",new Rect(120,812,480,992),window);
+        tile.setBoundsInWindow(new Rect(120,800,480,980));
+        List<AccessibilityNodeInfo> nodes=List.of(root,layer,target,tile);
+        assertTrue(SplashSkipper.movingSplash(root,target,display,nodes));
+        layer.setBoundsInScreen(display);
+        assertFalse(SplashSkipper.movingSplash(root,target,display,nodes));
+        layer.setBoundsInWindow(new Rect(0,1968,1080,2400));
+        layer.setBoundsInScreen(new Rect(0,1964,1080,2396));
+        assertTrue(SplashSkipper.movingSplash(root,target,display,nodes));
+        layer.setVisibleToUser(false);
+        assertFalse(SplashSkipper.movingSplash(root,target,display,nodes));
+        tile.setBoundsInWindow(new Rect(0,800,1080,980));
+        tile.setBoundsInScreen(new Rect(0,804,1080,984));
+        assertFalse(SplashSkipper.movingSplash(root,target,display,nodes));
+    }
+
+    @Test public void rejectedClickCannotCarryAcrossInputOrAChangedPage() {
+        for (AfterClick change : List.of(AfterClick.SCROLL, AfterClick.CONTENT, AfterClick.MOVED,
+                AfterClick.OUTGOING, AfterClick.COVERED, AfterClick.DOWNLOAD, AfterClick.DISABLED, AfterClick.CAREFUL)) checkRefusedClick(change);
+    }
+
+    @Test @Config(sdk=34,shadows={ActiveRootService.class,FullWindow.class})
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    public void afterRefusalOnlyTheOriginalWindowCanFinishRegistering() {
+        checkRefusedClick(AfterClick.LIST_RETURNS);
+        checkRefusedClick(AfterClick.LIST_SLOW);
+        checkRefusedClick(AfterClick.LIST_EXPIRED);
+        checkRefusedClick(AfterClick.LIST_SCROLL);
+        checkRefusedClick(AfterClick.LIST_MISSING);
+        checkRefusedClick(AfterClick.LIST_COVERED);
+    }
+
+    @Test public void aSlowNativeRefusalStillNeedsAFreshUnchangedControl(){
+        checkRefusedClick(AfterClick.SLOW_REFUSAL);
+        checkRefusedClick(AfterClick.SLOW_MOVED);
+        checkRefusedClick(AfterClick.SLOW_EXPIRED);
+    }
+
+    @Test public void aMovingButtonOnlyGetsExtraTimeWhenTheWholeWindowMoves() {
+        checkRefusedClick(AfterClick.SLIDE);
+        checkRefusedClick(AfterClick.SLIDE_CLIPPED);
+        checkRefusedClick(AfterClick.SLIDE_EXPIRED);
+        checkRefusedClick(AfterClick.SLIDE_COVERED);
+        checkRefusedClick(AfterClick.SLIDE_MOVED);
+        checkRefusedClick(AfterClick.SLIDE_SCROLL);
+        checkRefusedClick(AfterClick.RETURNED_LATE);
+    }
+
+    @Test public void oneAlignedReadingAfterARefusalCannotHideAWindowChange() {
+        checkRefusedClick(AfterClick.SECOND_FRAME_COVER);
+        checkRefusedClick(AfterClick.SECOND_FRAME_SCROLL);
+        checkRefusedClick(AfterClick.SECOND_FRAME_MOVE);
+    }
+
+    @Test public void returningJustBeforeTheDeadlineStillRequiresConfirmation() {
+        checkRefusedClick(AfterClick.SLIDE_BOUNDARY);
+        checkRefusedClick(AfterClick.SLIDE_BOUNDARY_COVER);
+        checkRefusedClick(AfterClick.SLIDE_BOUNDARY_SCROLL);
+        checkRefusedClick(AfterClick.SLIDE_EXPIRED);
+    }
+
+    private enum AfterClick { REFUSED, ACCEPTED, SCROLL, CONTENT, MOVED, DOWNLOAD, DISABLED, CAREFUL,
+        SLOW_REFUSAL, SLOW_MOVED, SLOW_EXPIRED, LIST_SLOW, LIST_EXPIRED, LIST_SCROLL,
+        BLOCKED_READ, BLOCKED_COVER, BLOCKED_EXPIRED, BLOCKED_MOVED,
+        LIST_RETURNS, LIST_MISSING, LIST_COVERED, SLIDE, SLIDE_CLIPPED, SLIDE_EXPIRED, SLIDE_COVERED, SLIDE_MOVED, SLIDE_SCROLL,
+        SECOND_FRAME_COVER, SECOND_FRAME_SCROLL, SECOND_FRAME_MOVE,
+        SLIDE_BOUNDARY, SLIDE_BOUNDARY_COVER, SLIDE_BOUNDARY_SCROLL,
+        ENTERING, SHIFTED_ROOT, OUTGOING, COVERED, LATE_NAME, LATE_LOGIN, CHANGED_PAGE, LATE_COVER,
+        RETURNED, RETURNED_COVERED, RETURNED_MOVED, RETURNED_SCROLL, RETURNED_LATE, RETURNED_OTHER_PAGE, STALE_COVER }
+
+    @Test public void coordinateOnlyExitRequiresTwoClearFrames() {
+        for (String scenario : List.of("stable","moved","cover","blankCover","partial","changed","scroll","click"))
+            checkCoordinateExit(scenario);
+    }
+
+    private static void checkCoordinateExit(String scenario) {
+        CleanerService service = Robolectric.buildService(CleanerService.class).create().get();
+        ActiveRootService access = Shadow.extract(service);
+        access.acceptTap = true;
+        Store store = new Store(service);
+        store.setSplashEnabled(true);
+        store.setPopupEnabled(false);
+        store.setSkipToastEnabled(false);
+        android.provider.Settings.Secure.putString(service.getContentResolver(),
+                android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
+                PermissionAccess.component(service).flattenToShortString());
+        Point size = new Point();
+        service.getSystemService(DisplayManager.class).getDisplay(Display.DEFAULT_DISPLAY).getRealSize(size);
+        Rect screen = new Rect(0, 0, size.x, size.y);
+        AccessibilityWindowInfo window = AccessibilityWindowInfo.obtain();
+        shadowOf(window).setId(42);
+        shadowOf(window).setType(AccessibilityWindowInfo.TYPE_APPLICATION);
+        shadowOf(window).setActive(true);
+        shadowOf(window).setBoundsInScreen(screen);
+        shadowOf(service).setWindows(List.of(window));
+        AccessibilityNodeInfo root = windowNode("", screen, window);
+        AccessibilityNodeInfo layer = windowNode("", screen, window);
+        AccessibilityNodeInfo poster = windowNode("", screen, window);
+        poster.setContentDescription("启动图广告");
+        poster.setClickable(true);
+        AccessibilityNodeInfo button = windowNode("", new Rect(size.x*3/4, 0, size.x, size.y/8), window);
+        button.setContentDescription("跳过");
+        Rect ink = new Rect(size.x*4/5, size.y/14, size.x*19/20, size.y/9);
+        AccessibilityNodeInfo label = windowNode("跳过", ink, window);
+        label.setClassName("android.widget.TextView");
+        shadowOf(root).addChild(layer);
+        shadowOf(layer).addChild(poster);
+        shadowOf(layer).addChild(button);
+        shadowOf(button).addChild(label);
+        if(scenario.equals("partial")){
+            AccessibilityNodeInfo row=windowNode("",new Rect(0,ink.centerY()+3,size.x,ink.bottom+10),window);
+            row.setClickable(true);
+            shadowOf(root).addChild(row);
+        }
+        shadowOf(window).setRoot(root);
+        access.activeRoot = () -> root;
+        SplashSkipper skipper = new SplashSkipper(service);
+        try {
+            sendWindowEvent(skipper, AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, PKG, 42, null);
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(110));
+            assertEquals("spent a tap on the initial frame", 0, access.tapCount);
+            assertTrue(scenario, (boolean)ReflectionHelpers.getField(skipper,"splashWaiting"));
+            switch (scenario) {
+                case "moved":
+                    Rect shifted = new Rect(screen);
+                    shifted.offset(0,55);
+                    root.setBoundsInScreen(shifted);
+                    break;
+                case "cover":
+                case "blankCover":
+                    AccessibilityNodeInfo overlay = windowNode(scenario.equals("cover") ? "下载" : "", ink, window);
+                    overlay.setClickable(true);
+                    shadowOf(root).addChild(overlay);
+                    break;
+                case "changed": label.setText("去下载"); break;
+                case "scroll": sendWindowEvent(skipper,AccessibilityEvent.TYPE_VIEW_SCROLLED,PKG,42); break;
+                case "click": sendWindowEvent(skipper,AccessibilityEvent.TYPE_VIEW_CLICKED,PKG,42); break;
+            }
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(1100));
+            if (scenario.equals("moved")) {
+                assertEquals(scenario, 0, access.tapCount);
+                root.setBoundsInScreen(screen);
+                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(850));
+            }
+            assertEquals(scenario, List.of("stable","moved","partial").contains(scenario) ? 1 : 0, access.tapCount);
+        } finally {
+            skipper.close();
+            service.onDestroy();
+        }
+    }
+
+    private static void checkRefusedClick(AfterClick change) {
+        CleanerService service = Robolectric.buildService(CleanerService.class).create().get();
+        ActiveRootService access = Shadow.extract(service);
+        access.acceptTap = true;
+        Store store = new Store(service);
+        store.setSplashEnabled(true);
+        store.setPopupEnabled(false);
+        store.setSkipToastEnabled(false);
+        android.provider.Settings.Secure.putString(service.getContentResolver(),
+                android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
+                PermissionAccess.component(service).flattenToShortString());
+        Point size = new Point();
+        service.getSystemService(DisplayManager.class).getDisplay(Display.DEFAULT_DISPLAY).getRealSize(size);
+        Rect screen = new Rect(0, 0, size.x, size.y);
+        AccessibilityWindowInfo window = AccessibilityWindowInfo.obtain();
+        shadowOf(window).setId(42);
+        shadowOf(window).setType(AccessibilityWindowInfo.TYPE_APPLICATION);
+        shadowOf(window).setActive(true);
+        shadowOf(window).setBoundsInScreen(screen);
+        shadowOf(service).setWindows(List.of(window));
+        if(android.os.Build.VERSION.SDK_INT>=30)shadowOf(service).setWindowsOnDisplay(Display.DEFAULT_DISPLAY,List.of(window));
+        AccessibilityNodeInfo root = windowNode("", screen, window);
+        AccessibilityNodeInfo poster = windowNode("", screen, window);
+        poster.setContentDescription("启动图广告");
+        poster.setClickable(true);
+        AccessibilityNodeInfo button = windowNode("", new Rect(size.x*3/4, 0, size.x, size.y/8), window);
+        button.setContentDescription("跳过");
+        button.setClickable(true);
+        Rect ink = new Rect(size.x*4/5, size.y/14, size.x*19/20, size.y/9);
+        AccessibilityNodeInfo label = windowNode("跳过", ink, window);
+        label.setClassName("android.widget.TextView");
+        AccessibilityNodeInfo surface=windowNode("",screen,window);
+        shadowOf(root).addChild(surface);
+        shadowOf(surface).addChild(poster);
+        shadowOf(surface).addChild(button);
+        shadowOf(button).addChild(label);
+        shadowOf(window).setRoot(root);
+        access.activeRoot = () -> root;
+        shadowOf(button).setOnPerformActionListener((action, args) -> {
+            if(change.name().startsWith("SLOW_"))
+                org.robolectric.shadows.ShadowSystemClock.advanceBy(Duration.ofMillis(change==AfterClick.SLOW_EXPIRED?1100:670));
+            return change == AfterClick.ACCEPTED;
+        });
+        SplashSkipper skipper = new SplashSkipper(service);
+        boolean settling=change==AfterClick.ENTERING||change==AfterClick.SHIFTED_ROOT;
+        Rect shifted=new Rect(screen);
+        shifted.offset(0,Math.max(1,screen.height()/45));
+        if(change==AfterClick.ENTERING)shadowOf(window).setBoundsInScreen(shifted);
+        if(change==AfterClick.SHIFTED_ROOT)root.setBoundsInScreen(shifted);
+        try {
+            String first=change==AfterClick.CHANGED_PAGE?PKG+".FirstActivity":null;
+            if(first!=null)shadowOf(service.getPackageManager()).addActivityIfNotPresent(new ComponentName(PKG,first));
+            sendWindowEvent(skipper, AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, PKG, window.getId(),first);
+            if(settling){
+                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(230));
+                assertTrue(change.name(),shadowOf(button).getPerformedActions().isEmpty());
+                assertNull(access.tapCallback);
+                shadowOf(window).setBoundsInScreen(screen);
+                root.setBoundsInScreen(screen);
+            }
+            for (int i=0;i<120 && shadowOf(button).getPerformedActions().isEmpty();i++)
+                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(10));
+            assertEquals(change.name(),List.of(AccessibilityNodeInfo.ACTION_CLICK),shadowOf(button).getPerformedActions());
+            assertNull(access.tapCallback);
+            if(change.name().startsWith("LIST_")){
+                shadowOf(service).setWindowsOnDisplay(Display.DEFAULT_DISPLAY,List.of());
+                long wait=change==AfterClick.LIST_EXPIRED?1050:change==AfterClick.LIST_RETURNS?225:590;
+                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(wait));
+                assertNull(access.tapCallback);
+                if(change!=AfterClick.LIST_MISSING)
+                    shadowOf(service).setWindowsOnDisplay(Display.DEFAULT_DISPLAY,List.of(window));
+            }
+            if(change.name().startsWith("SLIDE")){
+                // The first frame was aligned. During the system transition even
+                // the exit moves with the window, returning after the 500 ms mark.
+                Rect original=PlayerAd.bounds(button);
+                Rect moving=new Rect(original);
+                moving.offset(0,shifted.top);
+                Rect visible=new Rect(shifted);
+                if(change==AfterClick.SLIDE_CLIPPED)assertTrue(visible.intersect(screen));
+                shadowOf(window).setBoundsInScreen(visible);
+                root.setBoundsInScreen(shifted);
+                button.setBoundsInScreen(moving);
+                boolean boundary=change.name().startsWith("SLIDE_BOUNDARY");
+                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(change==AfterClick.SLIDE_EXPIRED?1050:boundary?910:620));
+                assertNull(access.tapCallback);
+                shadowOf(window).setBoundsInScreen(screen);
+                root.setBoundsInScreen(screen);
+                button.setBoundsInScreen(original);
+                if(boundary){
+                    shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(60));
+                    assertNull(access.tapCallback);
+                }
+            }
+            if(change.name().startsWith("SECOND_FRAME_")){
+                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(135));
+                assertNull("accepted the first stale frame",access.tapCallback);
+            }
+            if(change.name().startsWith("RETURNED")){
+                // The first frame lined up, then the whole launch window slid down.
+                shadowOf(window).setBoundsInScreen(shifted);
+                root.setBoundsInScreen(shifted);
+                String late=PKG+".PosterActivity";
+                shadowOf(service.getPackageManager()).addActivityIfNotPresent(new ComponentName(PKG,late));
+                sendWindowEvent(skipper,AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED,PKG,window.getId(),late);
+                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(change==AfterClick.RETURNED_LATE?530:235));
+                assertNull(access.tapCallback);
+                shadowOf(window).setBoundsInScreen(screen);
+                root.setBoundsInScreen(screen);
+                if(change==AfterClick.RETURNED_OTHER_PAGE){
+                    String other=PKG+".NextActivity";
+                    shadowOf(service.getPackageManager()).addActivityIfNotPresent(new ComponentName(PKG,other));
+                    sendWindowEvent(skipper,AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED,PKG,window.getId(),other);
+                }
+            }
+            if(change==AfterClick.LATE_NAME||change==AfterClick.LATE_LOGIN
+                    ||change==AfterClick.CHANGED_PAGE||change==AfterClick.LATE_COVER){
+                String page=PKG+(change==AfterClick.LATE_LOGIN?".LoginActivity":".PosterActivity");
+                shadowOf(service.getPackageManager()).addActivityIfNotPresent(new ComponentName(PKG,page));
+                sendWindowEvent(skipper, AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, PKG, window.getId(),page);
+            }
+            switch (change) {
+                case BLOCKED_READ:
+                case BLOCKED_COVER:
+                case BLOCKED_EXPIRED:
+                case BLOCKED_MOVED:
+                    // A window and its child can be read on opposite sides of
+                    // a layout pass while the other process is unresponsive.
+                    access.onClear=()->{
+                        root.setBoundsInScreen(shifted);
+                        org.robolectric.shadows.ShadowSystemClock.advanceBy(
+                                Duration.ofMillis(change==AfterClick.BLOCKED_EXPIRED?970:480));
+                        access.onClear=()->{
+                            root.setBoundsInScreen(screen);
+                            access.onClear=null;
+                            if(change==AfterClick.BLOCKED_MOVED){
+                                ink.offset(-3,0);label.setBoundsInScreen(ink);
+                            }
+                            if(change==AfterClick.BLOCKED_COVER)access.onClear=()->{
+                                AccessibilityNodeInfo overlay=windowNode("下载",ink,window);
+                                overlay.setClickable(true);
+                                shadowOf(root).addChild(overlay);
+                                access.onClear=null;
+                            };
+                        };
+                    };
+                    break;
+                case STALE_COVER:
+                    access.onClear=()->{
+                        AccessibilityNodeInfo action=windowNode("下载",new Rect(ink),window);
+                        action.setClickable(true);
+                        shadowOf(root).addChild(action);
+                        access.onClear=null;
+                    };
+                    break;
+                case SLIDE_BOUNDARY_SCROLL:
+                case LIST_SCROLL:
+                case SECOND_FRAME_SCROLL:
+                case SLIDE_SCROLL:
+                case RETURNED_SCROLL:
+                case SCROLL: sendWindowEvent(skipper, AccessibilityEvent.TYPE_VIEW_SCROLLED, PKG, window.getId());break;
+                case CONTENT: access.activeRoot = () -> windowNode("内容", screen, window);break;
+                case SECOND_FRAME_MOVE:
+                case SLOW_MOVED:
+                case SLIDE_MOVED:
+                case RETURNED_MOVED:
+                case MOVED: ink.offset(-3,0);label.setBoundsInScreen(ink);break;
+                case OUTGOING: shadowOf(window).setBoundsInScreen(shifted);break;
+                case SLIDE_BOUNDARY_COVER:
+                case SECOND_FRAME_COVER:
+                case LIST_COVERED:
+                case SLIDE_COVERED:
+                case RETURNED_COVERED:
+                case LATE_COVER:
+                case COVERED:
+                    AccessibilityNodeInfo cover=windowNode("下载",new Rect(ink),window);
+                    cover.setClickable(true);
+                    shadowOf(root).addChild(cover);
+                    break;
+                case DOWNLOAD: label.setText("跳过并下载");break;
+                case DISABLED: store.setSplashEnabled(false);break;
+                case CAREFUL: new RecognitionSettings(service).override(PKG, RecognitionSettings.Mode.CAREFUL);break;
+                default: break;
+            }
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(400));
+            if(change.name().startsWith("BLOCKED_"))shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(900));
+            if(change==AfterClick.STALE_COVER)assertNull("still using the cached controls",access.onClear);
+            boolean retry=change==AfterClick.REFUSED||change==AfterClick.LATE_NAME||change==AfterClick.RETURNED
+                    ||change==AfterClick.SLOW_REFUSAL||change==AfterClick.LIST_SLOW||change==AfterClick.BLOCKED_READ
+                    ||change==AfterClick.LIST_RETURNS||change==AfterClick.SLIDE||change==AfterClick.SLIDE_CLIPPED
+                    ||change==AfterClick.SLIDE_BOUNDARY||settling;
+            if (retry) {
+                assertNotNull(change.name(),access.tapCallback);
+                access.tapCallback.onCompleted(null);
+            }
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2));
+            assertEquals(change.name(),retry ? 1 : 0,access.tapCount);
+            assertEquals(1,shadowOf(button).getPerformedActions().size());
+            assertTrue(shadowOf(poster).getPerformedActions().isEmpty());
+        } finally {
+            skipper.close();
+            new RecognitionSettings(service).override(PKG,null);
+            service.onDestroy();
+        }
+    }
+
     @Test public void genericPopupRetriesOneMissingRootWithoutAnotherContentEvent() {
         assertInitialPopupRootRetry(PopupRootChange.RECOVERED);
         assertInitialPopupRootRetry(PopupRootChange.STILL_MISSING);
+    }
+
+    @Test public void adBadgeCanPrecedeTheFirstUsablePopupButtonWithoutAnotherEvent() {
+        checkStagedPopup(true, false, true);
+    }
+
+    @Test public void stagedPopupRecheckRequiresTheBadgeAndStopsAfterInputOrOneRead() {
+        checkStagedPopup(false, false, true);
+        checkStagedPopup(true, true, true);
+        checkStagedPopup(true, false, false);
+    }
+
+    private static void checkStagedPopup(boolean ad, boolean userInput, boolean ready) {
+        CleanerService service = Robolectric.buildService(CleanerService.class).create().get();
+        ActiveRootService active = Shadow.extract(service);
+        Store store = new Store(service);
+        store.setSplashEnabled(false);
+        store.setPopupEnabled(true);
+        store.setSkipToastEnabled(false);
+        Point size = new Point();
+        service.getSystemService(DisplayManager.class).getDisplay(Display.DEFAULT_DISPLAY).getRealSize(size);
+        AccessibilityWindowInfo window = windowOnDisplay(42, Display.DEFAULT_DISPLAY);
+        AccessibilityNodeInfo root = windowNode("", new Rect(0, 0, size.x, size.y), window);
+        AccessibilityNodeInfo exit = addGenericPopup(root, size, window, ad ? "广告" : "普通内容");
+        exit.setEnabled(false);
+        shadowOf(exit).setOnPerformActionListener((action, args) -> false);
+        SplashSkipper skipper = new SplashSkipper(service);
+        try {
+            active.activeRoot = () -> root;
+            sendWindowEvent(skipper, AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, PKG, window.getId());
+            AtomicInteger reads = new AtomicInteger();
+            active.activeRoot = () -> { reads.incrementAndGet(); return root; };
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(150));
+            assertEquals(1, reads.get());
+            assertTrue(shadowOf(exit).getPerformedActions().isEmpty());
+            if (userInput) sendWindowEvent(skipper, AccessibilityEvent.TYPE_VIEW_SCROLLED, PKG, window.getId());
+            exit.setEnabled(ready);
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(3));
+            if (ad && ready && !userInput) {
+                assertEquals(List.of(AccessibilityNodeInfo.ACTION_CLICK), shadowOf(exit).getPerformedActions());
+            } else {
+                assertTrue(shadowOf(exit).getPerformedActions().isEmpty());
+                assertEquals(ad && !userInput ? 2 : 1, reads.get());
+            }
+        } finally {
+            skipper.close();
+        }
     }
 
     @Test public void partiallyReadPopupWaitsForOneCompleteTreeInTheSameWindow() {
@@ -437,7 +1039,7 @@ public class SplashSkipperTest {
         try {
             shadowService.activeRoot = () -> home;
             sendWindowEvent(skipper, AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, service.getPackageName());
-            assertTrue(skipper.startRulePreview(List.of(draft)));
+            assertTrue(skipper.startRulePreview(List.of(draft), previewTarget(service)));
             SkipDiagnostics.LOCAL.start(PKG, 1);
             shadowService.activeRoot = () -> ad;
             sendWindowEvent(skipper, AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED);
@@ -475,6 +1077,7 @@ public class SplashSkipperTest {
 
     @Test public void previewReadsAControlDrawnWithoutAnotherAccessibilityEvent() {
         CleanerService service = Robolectric.buildService(CleanerService.class).create().get();
+        LaunchTarget target = previewTarget(service);
         String activity = PKG + ".MainActivity";
         shadowOf(service.getPackageManager()).addActivityIfNotPresent(new ComponentName(PKG, activity));
         ActiveRootService shadowService = Shadow.extract(service);
@@ -488,7 +1091,7 @@ public class SplashSkipperTest {
         CustomSkipRule rule = new CustomSkipRule(PKG, activity, CustomSkipRule.SPLASH, "", "跳过 5", "");
         SplashSkipper skipper = new SplashSkipper(service);
         try {
-            assertTrue(skipper.startRulePreview(List.of(rule)));
+            assertTrue(skipper.startRulePreview(List.of(rule), target));
             shadowService.activeRoot = () -> root;
             sendWindowEvent(skipper, AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, PKG, window.getId(), activity);
             shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(120));
@@ -534,7 +1137,7 @@ public class SplashSkipperTest {
         store.saveCustomSkipRules(List.of(rule));
         SplashSkipper skipper = new SplashSkipper(service);
         try {
-            assertTrue(skipper.startRulePreview(List.of(rule)));
+            assertTrue(skipper.startRulePreview(List.of(rule), previewTarget(service)));
             shadowService.activeRoot = () -> modal;
             sendWindowEvent(skipper, AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, PKG, windowId);
             shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(200));
@@ -549,6 +1152,9 @@ public class SplashSkipperTest {
             shadowService.activeRoot = () -> modal;
             sendWindowEvent(skipper, AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, PKG, windowId);
             shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(200));
+            assertTrue("allow time for a dialog message before backing out",
+                    shadowService.getGlobalActionsPerformed().isEmpty());
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(300));
             assertEquals(eligible ? List.of(AccessibilityService.GLOBAL_ACTION_BACK) : List.of(),
                     shadowService.getGlobalActionsPerformed());
         } finally {
@@ -575,6 +1181,261 @@ public class SplashSkipperTest {
         assertSourceLessPopupClick("关闭广告", true, false);
     }
 
+    private enum TapOutcome { DISMISSED, CANCELLED, NEW_ACTIVITY, REPLACED, CONFLICT,
+        QUEUED, LATE_INPUT, QUEUED_REPLACED, OBSOLETE }
+
+    @Test public void onlyTheOriginalCompletedGestureCanClaimASourceLessClick() {
+        for (TapOutcome outcome : TapOutcome.values()) checkGestureEcho(outcome);
+    }
+
+    @Test public void aBlockedDialogCanPostItsTapAsTheHostReturns() {
+        checkDialogTap(360, 14, 41, "关闭广告", true);
+    }
+
+    @Test public void aSlowDialogDoesNotClaimAnUnrelatedOrLaterTap() {
+        checkDialogTap(360, 170, 41, "关闭广告", false);
+        checkDialogTap(360, 14, 41, "查看详情", false);
+        checkDialogTap(360, 14, 43, "关闭广告", false);
+        checkDialogTap(360, 14, 42, "关闭广告", false);
+        checkDialogTap(0, 375, 41, "关闭广告", false);
+    }
+
+    @Test public void aRestartedHostCanBeObservedBeforeItsDialogWithoutAnActivityEvent() {
+        checkDialogTap(360, 14, 43, "关闭广告", true, DialogRoute.RESTARTED);
+    }
+
+    @Test public void aRestartedHostDoesNotExplainAJumpToAnotherWindow() {
+        checkDialogTap(360, 14, 41, "关闭广告", false, DialogRoute.RESTARTED);
+        checkDialogTap(360, 14, 44, "关闭广告", false, DialogRoute.RESTARTED);
+        checkDialogTap(360, 170, 43, "关闭广告", false, DialogRoute.RESTARTED);
+        checkDialogTap(360, 14, 43, "关闭广告", false, DialogRoute.EXPIRED);
+    }
+
+    @Test public void theActiveWindowListCanVerifyAnUnavailableRootAfterADialogTap() {
+        checkDialogTap(360, 14, 41, "关闭广告", true, DialogRoute.WINDOW_LIST);
+        checkDialogTap(360, 14, 41, "关闭广告", false, DialogRoute.MISSING);
+    }
+
+    @Test public void aStalledButtonCanPostAfterAnotherUiFrame() {
+        checkDialogTap(360, 64, 41, "关闭广告", true);
+    }
+
+    @Test public void aLaterUserClickCannotBeClaimedAfterAStall() {
+        checkDialogTap(360, 120, 41, "关闭广告", false);
+        checkDialogTap(360, 64, 41, "查看详情", false);
+        checkDialogTap(360, 64, 42, "关闭广告", false);
+        checkDialogTap(360, 64, 43, "关闭广告", false);
+    }
+
+    @Test public void aReplacementPageCanAnnounceItsContentBeforeTheDialog() {
+        checkDialogTap(360, 14, 43, "关闭广告", true, DialogRoute.CONTENT_FIRST);
+    }
+
+    @Test public void aConfirmedReturnCanPrecedeTheNextWindowAnnouncement() {
+        checkDialogTap(360, 64, 43, "关闭广告", true, DialogRoute.CONTENT_FIRST);
+    }
+
+    @Test public void aContentSignalDoesNotExplainAnOlderOrUnrelatedWindow() {
+        checkDialogTap(360, 14, 41, "关闭广告", false, DialogRoute.CONTENT_FIRST);
+        checkDialogTap(360, 14, 44, "关闭广告", false, DialogRoute.CONTENT_FIRST);
+        checkDialogTap(360, 14, 43, "关闭广告", false, DialogRoute.CONTENT_EXPIRED);
+    }
+
+    @Test public void scrollingTheReplacementPageCancelsPendingAttribution() {
+        checkDialogTap(360, 64, 43, "关闭广告", true, DialogRoute.CONTENT_INPUT);
+    }
+
+    private enum DialogRoute { DIRECT, RESTARTED, EXPIRED, WINDOW_LIST, MISSING, CONTENT_FIRST, CONTENT_EXPIRED, CONTENT_INPUT }
+
+    private static void checkDialogTap(int blocked, int delay, int destination, String caption, boolean expected) {
+        checkDialogTap(blocked, delay, destination, caption, expected, DialogRoute.DIRECT);
+    }
+
+    private static void checkDialogTap(int blocked, int delay, int destination, String caption, boolean expected,
+                                       DialogRoute route) {
+        boolean restarted = route == DialogRoute.RESTARTED || route == DialogRoute.EXPIRED;
+        boolean contentFirst = route == DialogRoute.CONTENT_FIRST || route == DialogRoute.CONTENT_EXPIRED
+                || route == DialogRoute.CONTENT_INPUT;
+        CleanerService service = Robolectric.buildService(CleanerService.class).create().get();
+        ActiveRootService access = Shadow.extract(service);
+        access.acceptTap = true;
+        Store store = new Store(service);
+        store.setPopupEnabled(true);
+        store.setSkipToastEnabled(false);
+        store.saveCustomSkipRules(List.of(new CustomSkipRule(PKG, CustomSkipRule.POPUP,
+                "关闭广告", "广告", false, 0, true, 1)));
+        android.provider.Settings.Secure.putString(service.getContentResolver(),
+                android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
+                PermissionAccess.component(service).flattenToShortString());
+        String activity = PKG + ".Watch";
+        shadowOf(service.getPackageManager()).addActivityIfNotPresent(new ComponentName(PKG, activity));
+        Point size = new Point();
+        service.getSystemService(DisplayManager.class).getDisplay(Display.DEFAULT_DISPLAY).getRealSize(size);
+        Rect bounds = new Rect(0, 0, size.x, size.y);
+        AccessibilityWindowInfo host = windowOnDisplay(41, Display.DEFAULT_DISPLAY);
+        AccessibilityWindowInfo dialog = windowOnDisplay(42, Display.DEFAULT_DISPLAY);
+        shadowOf(dialog).setType(AccessibilityWindowInfo.TYPE_APPLICATION);
+        shadowOf(dialog).setActive(true);
+        shadowOf(dialog).setBoundsInScreen(bounds);
+        shadowOf(service).setWindows(List.of(dialog));
+        AccessibilityNodeInfo content = windowNode("正文", bounds, host);
+        AccessibilityNodeInfo root = windowNode("", bounds, dialog);
+        AccessibilityNodeInfo button = addGenericPopup(root, size, dialog);
+        button.setClassName("android.widget.Button");
+        shadowOf(dialog).setRoot(root);
+        long before = store.popupCount();
+        SplashSkipper skipper = new SplashSkipper(service);
+        try {
+            access.activeRoot = () -> content;
+            sendWindowEvent(skipper, AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, PKG, 41, activity);
+            if (restarted) {
+                // The system reports the transient starting window (40), but its live
+                // root already belongs to the replacement page. Only the dialog
+                // gets a subsequent state event until the gesture closes it.
+                access.activeRoot = () -> windowNode("正文", bounds,
+                        windowOnDisplay(43, Display.DEFAULT_DISPLAY));
+                sendWindowEvent(skipper, AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, PKG, 40, "android.view.View");
+                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(route == DialogRoute.EXPIRED ? 1600 : 410));
+            }
+            if (contentFirst) {
+                // The replacement page has no activity announcement before the modal.
+                // It also takes longer than the verification retry to announce its return.
+                access.activeRoot = () -> windowNode("正文", bounds,
+                        windowOnDisplay(43, Display.DEFAULT_DISPLAY));
+                sendWindowEvent(skipper, AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED, PKG, 43, "android.view.View");
+                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(route == DialogRoute.CONTENT_EXPIRED ? 1600 : 410));
+            }
+            access.activeRoot = () -> root;
+            sendWindowEvent(skipper, AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, PKG, 42, "android.app.AlertDialog");
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(100));
+            assertNotNull(access.tapCallback);
+            access.tapCallback.onCompleted(null);
+            long interactions = ReflectionHelpers.getField(skipper, "userInteraction");
+            // The receiving app processes ACTION_UP just as a blocked window query returns.
+            AtomicInteger reads = new AtomicInteger();
+            access.activeRoot = () -> {
+                if (reads.incrementAndGet() == 1)
+                    org.robolectric.shadows.ShadowSystemClock.advanceBy(Duration.ofMillis(blocked));
+                return root;
+            };
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(351));
+            assertTrue(reads.get() > 0);
+            access.activeRoot = () -> destination == 42 ? root :
+                    windowNode("正文", bounds, windowOnDisplay(destination, Display.DEFAULT_DISPLAY));
+            if (route == DialogRoute.WINDOW_LIST || route == DialogRoute.MISSING) {
+                access.activeRoot = () -> null;
+                shadowOf(host).setType(AccessibilityWindowInfo.TYPE_APPLICATION);
+                shadowOf(host).setActive(true);
+                shadowOf(host).setFocused(route == DialogRoute.WINDOW_LIST);
+                shadowOf(host).setRoot(content);
+                shadowOf(service).setWindows(List.of(host));
+            }
+            org.robolectric.shadows.ShadowSystemClock.advanceBy(Duration.ofMillis(delay));
+            AccessibilityEvent click = AccessibilityEvent.obtain(AccessibilityEvent.TYPE_VIEW_CLICKED);
+            click.setPackageName(PKG);
+            click.setClassName(button.getClassName());
+            click.setEventTime(SystemClock.uptimeMillis());
+            click.getText().add(caption);
+            shadowOf(click).setWindowId(42);
+            shadowOf(click).setSourceNode(null);
+            skipper.event(click);
+            click.recycle();
+            long after = ReflectionHelpers.getField(skipper, "userInteraction");
+            assertEquals(interactions + (expected ? 0 : 1), after);
+            if (restarted)
+                sendWindowEvent(skipper, AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, PKG, destination, activity);
+            else if (!contentFirst) access.activeRoot = () -> content;
+            if (route == DialogRoute.CONTENT_INPUT) {
+                sendWindowEvent(skipper, AccessibilityEvent.TYPE_VIEW_SCROLLED, PKG, destination);
+                assertEquals(after + 1, (long)ReflectionHelpers.getField(skipper, "userInteraction"));
+            }
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(1200));
+            assertEquals(before + (expected && route != DialogRoute.CONTENT_INPUT ? 1 : 0), store.popupCount());
+        } finally {
+            skipper.close();
+            service.onDestroy();
+        }
+    }
+
+    private static void checkGestureEcho(TapOutcome outcome) {
+        CleanerService service = Robolectric.buildService(CleanerService.class).create().get();
+        ActiveRootService access = Shadow.extract(service);
+        access.acceptTap = true;
+        Store store = new Store(service);
+        store.setPopupEnabled(true);
+        store.setSkipToastEnabled(false);
+        store.saveCustomSkipRules(List.of(new CustomSkipRule(PKG, CustomSkipRule.POPUP,
+                "关闭广告", "广告", false, 0, true, 1)));
+        android.provider.Settings.Secure.putString(service.getContentResolver(),
+                android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
+                PermissionAccess.component(service).flattenToShortString());
+        for (String page : List.of(PKG + ".First", PKG + ".Next"))
+            shadowOf(service.getPackageManager()).addActivityIfNotPresent(new ComponentName(PKG, page));
+        Point display = new Point();
+        service.getSystemService(DisplayManager.class).getDisplay(Display.DEFAULT_DISPLAY).getRealSize(display);
+        Rect screen = new Rect(0, 0, display.x, display.y);
+        AccessibilityWindowInfo window = AccessibilityWindowInfo.obtain();
+        shadowOf(window).setId(42);
+        shadowOf(window).setType(AccessibilityWindowInfo.TYPE_APPLICATION);
+        shadowOf(window).setActive(true);
+        shadowOf(window).setBoundsInScreen(screen);
+        shadowOf(service).setWindows(List.of(window));
+        AccessibilityNodeInfo ad = windowNode("", screen, window);
+        AccessibilityNodeInfo exit = addGenericPopup(ad, display, window);
+        exit.setClassName("android.widget.Button");
+        exit.setViewIdResourceName(PKG + ":id/close");
+        shadowOf(window).setRoot(ad);
+        access.activeRoot = () -> ad;
+        long before = store.popupCount();
+        SplashSkipper skipper = new SplashSkipper(service);
+        try {
+            sendWindowEvent(skipper, AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, PKG, 42, PKG + ".First");
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(300));
+            assertNotNull(access.tapCallback);
+            if (outcome == TapOutcome.CANCELLED) access.tapCallback.onCancelled(null);
+            else access.tapCallback.onCompleted(null);
+            AccessibilityNodeInfo content = windowNode("内容", screen, window);
+            access.activeRoot = () -> content;
+            shadowOf(window).setRoot(content);
+            if (outcome == TapOutcome.NEW_ACTIVITY)
+                sendWindowEvent(skipper, AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, PKG, 42, PKG + ".Next");
+            if (outcome == TapOutcome.REPLACED || outcome == TapOutcome.QUEUED_REPLACED) {
+                AccessibilityNodeInfo second = windowNode("关闭广告", new Rect(5, 15, 95, 55), window);
+                second.setClassName(exit.getClassName());
+                second.setViewIdResourceName(PKG + ":id/other_close");
+                second.setClickable(true);
+                shadowOf(content).addChild(second);
+            }
+            long interactions = ReflectionHelpers.getField(skipper, "userInteraction");
+            // Event time is assigned on input. Advancing the clock without draining
+            // the main queue simulates Android delivering it after the dialog closed.
+            long created=SystemClock.uptimeMillis();
+            if(outcome==TapOutcome.QUEUED || outcome==TapOutcome.QUEUED_REPLACED || outcome==TapOutcome.LATE_INPUT)
+                org.robolectric.shadows.ShadowSystemClock.advanceBy(Duration.ofMillis(1050));
+            if(outcome==TapOutcome.OBSOLETE)
+                org.robolectric.shadows.ShadowSystemClock.advanceBy(Duration.ofMillis(3500));
+            AccessibilityEvent click = AccessibilityEvent.obtain(AccessibilityEvent.TYPE_VIEW_CLICKED);
+            click.setPackageName(PKG);
+            click.setClassName(exit.getClassName());
+            click.setEventTime(outcome==TapOutcome.LATE_INPUT ? SystemClock.uptimeMillis() : created);
+            click.getText().add("关闭广告");
+            if (outcome == TapOutcome.CONFLICT) click.setContentDescription("其它按钮");
+            shadowOf(click).setWindowId(42);
+            shadowOf(click).setSourceNode(null);
+            skipper.event(click);
+            click.recycle();
+            boolean ours = outcome == TapOutcome.DISMISSED || outcome == TapOutcome.QUEUED;
+            long after = ReflectionHelpers.getField(skipper, "userInteraction");
+            assertEquals(outcome.name(), interactions + (ours ? 0 : 1), after);
+            access.activeRoot = () -> windowNode("内容", screen, window);
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(1100));
+            assertEquals(outcome.name(), before + (ours ? 1 : 0), store.popupCount());
+        } finally {
+            skipper.close();
+            service.onDestroy();
+        }
+    }
+
     private static void assertSourceLessPopupClick(String eventText, boolean ambiguous, boolean confirmed) {
         assertSourceLessPopupClick(eventText,ambiguous,confirmed,false,0);
     }
@@ -583,8 +1444,27 @@ public class SplashSkipperTest {
         assertSourceLessPopupClick("关闭广告",false,false,true,0);
         assertSourceLessPopupClick("查看详情",false,false,true,AccessibilityNodeInfo.ACTION_CLICK);
     }
+    @Test public void savedRuleAcceptsAnOnTimeActionDeliveredAfterTheWindowCloses(){
+        assertSourceLessPopupClick("关闭广告",false,true,true,AccessibilityNodeInfo.ACTION_CLICK,1050,0);
+    }
+    @Test public void delayedAttributedBuiltinClickStillRequiresTheOriginalLabel(){
+        assertSourceLessPopupClick("关闭广告",false,true,false,AccessibilityNodeInfo.ACTION_CLICK,1050,0);
+        assertSourceLessPopupClick("查看详情",false,false,false,AccessibilityNodeInfo.ACTION_CLICK,1050,0);
+        assertSourceLessPopupClick("关闭广告",false,false,false,0,1050,0);
+    }
+    @Test public void lateDeliveryCannotTurnNewOrUnattributedInputIntoARuleAction(){
+        assertSourceLessPopupClick("关闭广告",false,false,true,0,1050,0);
+        assertSourceLessPopupClick("关闭广告",false,false,true,AccessibilityNodeInfo.ACTION_CLICK,1050,1000);
+        assertSourceLessPopupClick("关闭广告",false,false,true,AccessibilityNodeInfo.ACTION_CLICK,3500,0);
+        assertSourceLessPopupClick("查看详情",false,false,true,AccessibilityNodeInfo.ACTION_CLICK,1050,0);
+        assertSourceLessPopupClick("关闭广告",true,false,true,AccessibilityNodeInfo.ACTION_CLICK,1050,0);
+    }
     private static void assertSourceLessPopupClick(String eventText, boolean ambiguous, boolean confirmed,
                                                    boolean savedRule,int actionId) {
+        assertSourceLessPopupClick(eventText,ambiguous,confirmed,savedRule,actionId,0,0);
+    }
+    private static void assertSourceLessPopupClick(String eventText, boolean ambiguous, boolean confirmed,
+                                                   boolean savedRule,int actionId,long deliveryDelay,long eventDelay) {
         CleanerService service = Robolectric.buildService(CleanerService.class).create().get();
         ActiveRootService shadowService = Shadow.extract(service);
         Store store = new Store(service);
@@ -618,12 +1498,14 @@ public class SplashSkipperTest {
             AccessibilityEvent event = AccessibilityEvent.obtain(AccessibilityEvent.TYPE_VIEW_CLICKED);
             event.setPackageName(PKG);
             event.setClassName("android.widget.Button");
-            event.setEventTime(SystemClock.uptimeMillis());
+            event.setEventTime(SystemClock.uptimeMillis()+eventDelay);
             event.getText().add(eventText);
             event.setAction(actionId);
             shadowOf(event).setSourceNode(null);
             shadowOf(event).setWindowId(42);
             assertNull(event.getSource());
+            if(deliveryDelay>0)
+                org.robolectric.shadows.ShadowSystemClock.advanceBy(Duration.ofMillis(deliveryDelay));
             skipper.event(event);
             event.recycle();
             AccessibilityNodeInfo content = windowNode("普通内容", screen, window);
@@ -668,10 +1550,23 @@ public class SplashSkipperTest {
         assertDismissalAfterClick(splash, ownClick, false);
     }
 
+    @Test public void delayedEventWithASourceRequiresTheSameControlAndSystemAction() throws Exception {
+        assertDismissalAfterClick(true,true,false,AccessibilityNodeInfo.ACTION_CLICK);
+        assertDismissalAfterClick(false,true,false,AccessibilityNodeInfo.ACTION_CLICK);
+        assertDismissalAfterClick(false,false,false,AccessibilityNodeInfo.ACTION_CLICK);
+        assertDismissalAfterClick(false,true,false,0);
+    }
+
     private static void assertDismissalAfterClick(boolean splash, boolean ownClick, boolean partialReadback) throws Exception {
+        assertDismissalAfterClick(splash,ownClick,partialReadback,-1);
+    }
+
+    private static void assertDismissalAfterClick(boolean splash, boolean ownClick, boolean partialReadback,
+                                                  int delayedAction) throws Exception {
         CleanerService service = Robolectric.buildService(CleanerService.class).create().get();
         ActiveRootService shadowService = Shadow.extract(service);
         Store store = new Store(service);
+        long before=splash ? store.splashCount() : store.popupCount();
         store.setSplashEnabled(splash);
         store.setPopupEnabled(!splash);
         store.setSkipToastEnabled(false);
@@ -709,12 +1604,17 @@ public class SplashSkipperTest {
             clicked.setPackageName(PKG);
             shadowOf(clicked).setWindowId(button.getWindowId());
             shadowOf(clicked).setSourceNode(ownClick ? button : content);
+            if(delayedAction>=0){
+                clicked.setAction(delayedAction);
+                clicked.setEventTime(SystemClock.uptimeMillis());
+                org.robolectric.shadows.ShadowSystemClock.advanceBy(Duration.ofMillis(1050));
+            }
             skipper.event(clicked);
             clicked.recycle();
             shadowService.activeRoot = () -> content;
             shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1));
-            boolean confirmed = ownClick && !partialReadback;
-            assertEquals(confirmed ? 1 : 0, splash ? store.splashCount() : store.popupCount());
+            boolean confirmed = ownClick && !partialReadback && delayedAction!=0;
+            assertEquals(before+(confirmed ? 1 : 0), splash ? store.splashCount() : store.popupCount());
             assertEquals(confirmed, store.read(splash ? "splash-history" : "popup-history")
                     .getJSONObject(0).getBoolean("confirmed"));
         } finally {
@@ -1066,8 +1966,26 @@ public class SplashSkipperTest {
         assertSilentDialogReadback(Dismissal.GENERIC_POPUP, 41, 2, false, false);
     }
 
+    @Test @Config(sdk = 34) public void newDialogMayExposeItsButtonBeforeAndroidRegistersItsDisplay() {
+        for (Dismissal kind : List.of(Dismissal.GENERIC_POPUP, Dismissal.CUSTOM_POPUP)) {
+            assertSilentDialogReadback(kind, 41, Display.DEFAULT_DISPLAY, false, true, true);
+            assertSilentDialogReadback(kind, 41, 2, false, false, true);
+        }
+    }
+
+    @Test @Config(sdk = 34) public void interactionDuringDialogRegistrationCancelsThePendingAction() {
+        for (Dismissal kind : List.of(Dismissal.GENERIC_POPUP, Dismissal.CUSTOM_POPUP)) {
+            assertSilentDialogReadback(kind, 41, Display.DEFAULT_DISPLAY, true, false, true);
+        }
+    }
+
     private static void assertSilentDialogReadback(Dismissal kind, int destination, int destinationDisplay,
                                                    boolean userClicked, boolean confirmed) {
+        assertSilentDialogReadback(kind, destination, destinationDisplay, userClicked, confirmed, false);
+    }
+
+    private static void assertSilentDialogReadback(Dismissal kind, int destination, int destinationDisplay,
+                                                   boolean userClicked, boolean confirmed, boolean lateDisplay) {
         CleanerService service = Robolectric.buildService(CleanerService.class).create().get();
         String activity = PKG + ".MainActivity";
         shadowOf(service.getPackageManager()).addActivityIfNotPresent(new ComponentName(PKG, activity));
@@ -1083,7 +2001,7 @@ public class SplashSkipperTest {
         service.getSystemService(DisplayManager.class).getDisplay(Display.DEFAULT_DISPLAY).getRealSize(display);
         Rect screen = new Rect(0, 0, display.x, display.y);
         AccessibilityWindowInfo host = windowOnDisplay(41, Display.DEFAULT_DISPLAY);
-        AccessibilityWindowInfo dialog = windowOnDisplay(42, Display.DEFAULT_DISPLAY);
+        AccessibilityWindowInfo dialog = windowOnDisplay(42, lateDisplay ? Display.INVALID_DISPLAY : Display.DEFAULT_DISPLAY);
         AccessibilityWindowInfo returned = windowOnDisplay(destination, destinationDisplay);
         AccessibilityNodeInfo home = windowNode("普通内容", screen, host);
         AccessibilityNodeInfo popup = windowNode("", screen, dialog);
@@ -1099,11 +2017,66 @@ public class SplashSkipperTest {
             sendWindowEvent(skipper, AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, PKG, host.getId(), activity);
             shadowService.activeRoot = () -> popup;
             sendWindowEvent(skipper, AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, PKG, dialog.getId(), "android.app.Dialog");
+            if (lateDisplay) {
+                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(90));
+                assertTrue(kind.name(), shadowOf(button).getPerformedActions().isEmpty());
+                ReflectionHelpers.setField(dialog, "mDisplayId", Display.DEFAULT_DISPLAY);
+                if (userClicked) {
+                    sendWindowEvent(skipper, AccessibilityEvent.TYPE_VIEW_CLICKED, PKG, dialog.getId());
+                    shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2));
+                    assertTrue(shadowOf(button).getPerformedActions().isEmpty());
+                    assertEquals(before, store.popupCount());
+                    return;
+                }
+            }
             shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(300));
             assertEquals(List.of(AccessibilityNodeInfo.ACTION_CLICK), shadowOf(button).getPerformedActions());
             if (userClicked) sendWindowEvent(skipper, AccessibilityEvent.TYPE_VIEW_CLICKED, PKG, destination);
             shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2));
             assertEquals(kind.name(), before + (confirmed ? 1 : 0), store.popupCount());
+        } finally {
+            skipper.close();
+        }
+    }
+
+    @Test public void ambiguousPopupRechecksBodyThatArrivesAfterTheTitleAndButton() {
+        CleanerService service = Robolectric.buildService(CleanerService.class).create().get();
+        ActiveRootService shadowService = Shadow.extract(service);
+        Store store = new Store(service);
+        store.setPopupEnabled(true);
+        store.saveCustomSkipRules(List.of(new CustomSkipRule(PKG, "", CustomSkipRule.POPUP,
+                "", "以后再说", "有新版本可用")));
+        Point display = new Point();
+        service.getSystemService(DisplayManager.class).getDisplay(Display.DEFAULT_DISPLAY).getRealSize(display);
+        AccessibilityWindowInfo window = AccessibilityWindowInfo.obtain();
+        shadowOf(window).setId(85);
+        AccessibilityNodeInfo root = windowNode("", new Rect(0, 0, display.x, display.y), window);
+        AccessibilityNodeInfo panel = windowNode("", new Rect(display.x / 5, display.y / 3,
+                display.x * 4 / 5, display.y * 2 / 3), window);
+        AccessibilityNodeInfo button = windowNode("以后再说", new Rect(display.x / 3, display.y / 2,
+                display.x * 2 / 3, display.y * 3 / 5), window);
+        button.setClickable(true);
+        shadowOf(root).addChild(panel);
+        shadowOf(panel).addChild(button);
+        shadowOf(panel).addChild(windowNode("有新版本可用", new Rect(display.x / 4, display.y * 2 / 5,
+                display.x * 3 / 4, display.y / 2), window));
+        shadowOf(button).setOnPerformActionListener((action, args) -> true);
+        SplashSkipper skipper = new SplashSkipper(service);
+        try {
+            shadowService.activeRoot = () -> root;
+            sendWindowEvent(skipper, AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, PKG, window.getId());
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(240));
+            assertTrue(shadowOf(button).getPerformedActions().isEmpty());
+            AccessibilityNodeInfo message = windowNode("请阅读隐私协议", new Rect(display.x / 4, display.y / 2,
+                    display.x * 3 / 4, display.y * 3 / 5), window);
+            shadowOf(panel).addChild(message);
+            // The app need not send a second event when the text is laid out.
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1));
+            assertTrue(shadowOf(button).getPerformedActions().isEmpty());
+            message.setText("优化运行速度");
+            sendWindowEvent(skipper, AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED, PKG, window.getId());
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1));
+            assertEquals(List.of(AccessibilityNodeInfo.ACTION_CLICK), shadowOf(button).getPerformedActions());
         } finally {
             skipper.close();
         }
@@ -1223,6 +2196,11 @@ public class SplashSkipperTest {
 
     private static AccessibilityNodeInfo addGenericPopup(
             AccessibilityNodeInfo root, Point display, AccessibilityWindowInfo window) {
+        return addGenericPopup(root, display, window, "广告");
+    }
+
+    private static AccessibilityNodeInfo addGenericPopup(
+            AccessibilityNodeInfo root, Point display, AccessibilityWindowInfo window, String badge) {
         AccessibilityNodeInfo panel = windowNode("", new Rect(display.x / 5, display.y / 3,
                 display.x * 4 / 5, display.y * 2 / 3), window);
         AccessibilityNodeInfo button = windowNode("关闭广告", new Rect(display.x / 3, display.y / 2,
@@ -1230,7 +2208,7 @@ public class SplashSkipperTest {
         button.setClickable(true);
         shadowOf(root).addChild(panel);
         shadowOf(panel).addChild(button);
-        shadowOf(panel).addChild(windowNode("广告", new Rect(display.x / 4, display.y * 2 / 5,
+        shadowOf(panel).addChild(windowNode(badge, new Rect(display.x / 4, display.y * 2 / 5,
                 display.x * 3 / 4, display.y / 2), window));
         return button;
     }

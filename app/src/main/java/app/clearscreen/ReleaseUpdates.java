@@ -67,10 +67,19 @@ final class ReleaseUpdates {
         String apkName() {
             return "ClearScreen-" + versionName + ".apk";
         }
+
+        boolean sameNotice(Info other) {
+            return other != null && versionCode == other.versionCode && versionName.equals(other.versionName)
+                    && notes.equals(other.notes);
+        }
     }
 
     static Info fetch() throws IOException {
-        return ReleaseUpdateTransport.fetch(MAX_FEED_BYTES);
+        return fetch(0, false);
+    }
+
+    static Info fetch(long knownCode, boolean manual) throws IOException {
+        return ReleaseUpdateTransport.fetch(MAX_FEED_BYTES, knownCode, manual);
     }
 
     static Info parse(String source) throws IOException {

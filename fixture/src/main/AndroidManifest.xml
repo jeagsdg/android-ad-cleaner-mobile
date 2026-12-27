@@ -4,6 +4,7 @@
         <activity android:name=".DelayedActivity" android:exported="true"/>
         <activity android:name=".SplashActivity" android:exported="true"/>
         <activity android:name=".CountdownAdActivity" android:exported="true"/>
+        <activity android:name=".AdaptiveAdActivity" android:exported="true"/>
         <activity android:name=".PrivateSettingsActivity" android:exported="false"/>
         <activity android:name=".RouteActivity" android:exported="true"/>
         <activity android:name=".ConfirmActivity" android:exported="true"/>

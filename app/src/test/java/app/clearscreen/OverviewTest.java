@@ -59,6 +59,26 @@ public class OverviewTest {
         assertTrue(t.readSpan(day.getTimeInMillis(),1).apps.isEmpty());
         assertTrue(app.getSharedPreferences("recent-activity-v1",0).getAll().isEmpty());
     }
+    @Test public void membershipCouponIsOptionalAndCannotChooseUseOrPurchase(){
+        String pkg="com.fcbox.hiveconsumer";
+        QuietPrompts q=new QuietPrompts(RuntimeEnvironment.getApplication());
+        Rect screen=new Rect(0,0,1280,2772),sheet=new Rect(0,1854,1280,2720);
+        AccessibilityNodeInfo root=PlayerAdTest.node(null,pkg,"android.widget.FrameLayout","",false,sheet);
+        AccessibilityNodeInfo close=PlayerAdTest.node(root,pkg,"android.widget.ImageView","",true,new Rect(1130,1906,1228,2004));
+        close.setViewIdResourceName(pkg+":id/img_close");
+        AccessibilityNodeInfo coupon=PlayerAdTest.node(root,pkg,"android.widget.FrameLayout","",false,new Rect(78,2101,1202,2362));
+        coupon.setViewIdResourceName(pkg+":id/cl_coupon");
+        AccessibilityNodeInfo title=PlayerAdTest.node(coupon,pkg,"android.widget.TextView","会员",false,new Rect(78,2101,196,2160));
+        title.setViewIdResourceName(pkg+":id/tv_coupon_type");
+        AccessibilityNodeInfo use=PlayerAdTest.node(root,pkg,"android.widget.Button","去使用",true,new Rect(78,2408,1202,2538));
+        use.setViewIdResourceName(pkg+":id/btn_use");
+        assertNull(q.find(root,UiDriver.walkComplete(root),screen));
+        q.set(QuietPrompts.Type.OFFER,true);
+        assertEquals(close,q.find(root,UiDriver.walkComplete(root),screen).target);
+        title.setText("会员协议");assertNull(q.find(root,UiDriver.walkComplete(root),screen));title.setText("会员");
+        use.setText("确认支付");assertNull(q.find(root,UiDriver.walkComplete(root),screen));use.setText("去使用");
+        q.exclude(QuietPrompts.Type.OFFER,pkg,true);assertNull(q.find(root,UiDriver.walkComplete(root),screen));
+    }
     @Test public void promotionalNoticesNeedConsentAndNeverDismissAgeVerification(){
         QuietPrompts q=new QuietPrompts(RuntimeEnvironment.getApplication());
         Rect screen=new Rect(0,0,1080,2400);
@@ -104,12 +124,12 @@ public class OverviewTest {
         return null;
     }
     @Test @Config(qualifiers="zh-rCN-w360dp-h780dp-night-xhdpi")
-    public void darkHomeAndFourTabsRemainReachable(){
+    public void darkHomeAndThreeTabsRemainReachable(){
         try(ActivityController<MainActivity> controller=Robolectric.buildActivity(MainActivity.class).setup()){
             MainActivity a=controller.get();
             assertTrue(a.dark());assertNotEquals(MainActivity.INK,a.tint(MainActivity.INK));
-            String[] labels={"应用","规则","我的","首页"};
-            int[] expected={MainActivity.APP_ADS,MainActivity.RULE_DIRECTORY,3,0};
+            String[] labels={"应用","我的","首页"};
+            int[] expected={MainActivity.APP_ADS,MainActivity.PROFILE,0};
             for(int i=0;i<labels.length;i++){
                 View target=findTab(a.getWindow().getDecorView(),labels[i]);assertNotNull(target);
                 target.performClick();assertEquals(expected[i],a.tab);

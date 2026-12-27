@@ -13,19 +13,19 @@ import java.util.regex.Pattern;
  * outbound links are evidence only. None of them is a click target. */
 final class SwipeAd {
     static final int OPEN = -1, ABSENT = -2;
-    private static final String UP = "(?:向?上[滑划劃](?:动|動)?)";
-    private static final String WATCH = "(?:观看|觀看|看|播放)(?:短剧|短劇|视频|視頻|影片|内容|內容|下一[个集条條])?";
+    private static final String UP = "(?:向?上[滑划劃](?:动|動)?(?:屏幕)?)";
+    private static final String WATCH = "(?:观看|觀看|看|播放)(?:短剧|短劇|视频|視頻|影片|内容|內容|正片|剧情|劇情|下一[个集条條](?:短剧|短劇|视频|視頻)?)?";
     private static final String CONTINUE = "(?:继续|繼續)";
-    private static final String READY = "(?:已|现在|現在)?(?:可以?)?(?:"
-            + UP + "(?:" + CONTINUE + WATCH + "|跳[过過](?:此?[广廣]告)?|略[过過](?:此?[广廣]告)?)"
-            + "|" + CONTINUE + UP + WATCH + "|" + UP + "(?:看下一集|看下一个视频)"
-            + "|swipeup(?:to)?(?:skip(?:this)?(?:ad)?|continue(?:watching)?))";
-    private static final Pattern HINT = Pattern.compile("(?:(?:广告|廣告|剩余|还剩)?(\\d{1,2})(?:秒钟?|s(?:ec)?)[后後](?:即|才)?)?"
-            + READY + "[。!！]?");
-    private static final Pattern PREFIX = Pattern.compile("(?:剩余|还剩)?[0-9]{1,2}(?:秒钟?|s(?:ec)?)?(?:[后後](?:即|才|方|可)?)?|[后後]|禁止|暂不|无法|不可");
+    private static final String READY = "(?:已|现在|現在|现已|現已)?(?:可以?|即可)?(?:"
+            + UP + "(?:即可|可|以)?(?:" + CONTINUE + WATCH + "|跳[过過](?:此?[广廣]告)?|略[过過](?:此?[广廣]告)?)"
+            + "|" + CONTINUE + UP + WATCH + "|" + UP + "(?:看下一集|看下一个视频|看下一条|播放下一集|返回正片)"
+            + "|swipeup(?:to)?(?:skip(?:this)?(?:ad)?|continue(?:watching)?|watchthenextvideo))";
+    private static final Pattern HINT = Pattern.compile("(?:(?:广告|廣告|剩余|还剩|还需|再等)?(\\d{1,2})(?:秒钟?|s(?:ec)?)(?:[后後](?:即|才|方)?|即可))?"
+            + READY + "[。!！›»↑]*");
+    private static final Pattern PREFIX = Pattern.compile("(?:剩余|还剩|再等|还需)?[0-9]{1,2}(?:秒钟?|s(?:ec)?)?(?:[后後](?:即|才|方|可)?)?|[后後]|禁止|暂不|无法|不可");
     private static final Pattern OUTBOUND = Pattern.compile(
-            "(?:立即|点击|一键|免费|马上|直接|前往|去|进入|打開|打开|下载|开始|体验|了解|查看|玩|畅玩){1,3}"
-            + "(?:小?游戏|应用|详情|更多|下载|安装|试玩|体验|购买|抢购|商城|视频|广告|app|网页|使用)?"
+            "(?:立即|点击|一键|免费|马上|立刻|直接|前往|去|进入|打開|打开|下载|开始|体验|了解|查看|玩|畅玩|预约|抢购|获取|在线){1,3}"
+            + "(?:小?游戏|应用|详情|更多|下载|安装|试玩|体验|购买|抢购|商城|视频|广告|app|网页|使用|福利|领取|更多详情|小程序|商品|获取)?"
             + "|(?:play|install|download|shop|learn|try)(?:now|more|game|app)");
     private static final Pattern CONTENT = Pattern.compile("选集|選集|全屏观看|全屏觀看|第\\d+集|观看正片|继续播放正片|退出播放|剧集列表|评论区|剧评");
     private static final Pattern CONFLICT = Pattern.compile("(?:上[滑划劃]|swipeup).*(?:下载|领[取奖]|跳转|进入|购买|详情|打开|安装|看广告|download|shop|learnmore)"

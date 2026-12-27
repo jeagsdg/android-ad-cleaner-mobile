@@ -24,6 +24,56 @@ public class UiDriverTest {
     AccessibilityNodeInfo row(String label,int y,boolean checked){AccessibilityNodeInfo row=node("","android.widget.LinearLayout",new Rect(0,y,800,y+100));AccessibilityNodeInfo title=node(label,"android.widget.TextView",new Rect(20,y+20,500,y+80));AccessibilityNodeInfo toggle=node("","android.widget.Switch",new Rect(600,y+20,740,y+80));toggle.setCheckable(true);toggle.setClickable(true);toggle.setChecked(checked);shadowOf(row).addChild(title);shadowOf(row).addChild(toggle);shadowOf(service.root).addChild(row);return toggle;}
     @Test public void selectsOnlyUniqueNamedSwitch()throws Exception{row("自动更新",100,true);AccessibilityNodeInfo target=row("个性化推荐",220,true);UiDriver.Found f=driver.find("个性化推荐");assertNotNull(f);assertEquals(target,f.node);assertTrue(f.checked);assertNull(driver.find("不存在"));}
     @Test public void duplicateLabelsStopInsteadOfGuessing()throws Exception{row("个性化推荐",100,true);row("个性化推荐",220,true);try{driver.find("个性化推荐");fail();}catch(UiDriver.Halt e){assertTrue(e.getMessage().contains("不唯一"));}}
+    /** A disappearing child during a window transition is never a trustworthy match. */
+    private AccessibilityNodeInfo partialDestination() {
+        AccessibilityNodeInfo target = row("个性化推荐",100,true);
+        row("其他设置",220,false);
+        java.util.List<AccessibilityNodeInfo> children = ReflectionHelpers.getField(shadowOf(service.root), "children");
+        children.set(1,null);
+        return target;
+    }
+
+    @Test public void transitionWaitsForTheCompleteDestinationBeforeMatching() throws Exception {
+        UiDriver.PageStamp previous = new UiDriver.PageStamp(service.root);
+        AccessibilityNodeInfo early = partialDestination();
+        AccessibilityNodeInfo partial = service.root;
+        service.root = node("","android.widget.LinearLayout",new Rect(0,0,800,1600));
+        AccessibilityNodeInfo finalTarget = row("个性化推荐",300,false);
+        AccessibilityNodeInfo ready = service.root;
+        service.root = partial;
+        int[] reads = {0};
+        service.beforeRead = () -> { if (++reads[0] == 3) service.root = ready; };
+        driver.awaitPage(previous,java.util.Collections.singletonList("个性化推荐"),2500);
+        assertEquals(finalTarget,driver.findExact("个性化推荐").node);
+        assertTrue(shadowOf(early).getPerformedActions().isEmpty());
+        assertTrue(shadowOf(finalTarget).getPerformedActions().isEmpty());
+    }
+
+    @Test public void incompleteDestinationCannotTimeOutIntoAClick() {
+        UiDriver.PageStamp previous = new UiDriver.PageStamp(service.root);
+        AccessibilityNodeInfo early = partialDestination();
+        UiDriver.Halt failure = assertThrows(UiDriver.Halt.class, () ->
+                driver.awaitPage(previous,java.util.Collections.singletonList("个性化推荐"),550));
+        assertEquals("tree_incomplete",failure.reason);
+        assertTrue(failure.retryable);
+        assertTrue(shadowOf(early).getPerformedActions().isEmpty());
+    }
+
+    @Test public void recoveredDestinationStillChecksForConsent() {
+        UiDriver.PageStamp previous = new UiDriver.PageStamp(service.root);
+        AccessibilityNodeInfo early = partialDestination();
+        AccessibilityNodeInfo consent = node("同意","android.widget.Button",new Rect(0,300,600,500));
+        consent.setClickable(true);
+        java.util.List<AccessibilityNodeInfo> children = ReflectionHelpers.getField(shadowOf(service.root), "children");
+        int[] reads = {0};
+        service.beforeRead = () -> { if (++reads[0] == 2) children.set(1,consent); };
+        UiDriver.Halt failure = assertThrows(UiDriver.Halt.class, () ->
+                driver.awaitPage(previous,java.util.Collections.singletonList("个性化推荐"),1500));
+        assertEquals("consent",failure.reason);
+        assertTrue(shadowOf(early).getPerformedActions().isEmpty());
+        assertTrue(shadowOf(consent).getPerformedActions().isEmpty());
+    }
+
     @Test public void missingChildCannotMakeAnotherToggleLookUnique() throws Exception {
         String label = "个性化推荐";
         AccessibilityNodeInfo duplicate = row(label, 100, true);
@@ -57,6 +107,35 @@ public class UiDriverTest {
         try{driver.find("个性化推荐");fail();}catch(UiDriver.Halt e){assertTrue(e.retryable);}
     }
     @Test public void otherForegroundAppStops()throws Exception{service.root.setPackageName("com.example.chat");try{driver.find("个性化推荐");fail();}catch(UiDriver.Halt e){assertTrue(e.getMessage().contains("前台"));}}
+    @Test public void screenOffBetweenSavingAndClickingRequiresANewRun() throws Exception {
+        AccessibilityNodeInfo target=row("个性化推荐",100,true);
+        UiDriver.Found found=driver.find("个性化推荐");
+        android.os.PowerManager power=service.getSystemService(android.os.PowerManager.class);
+        try {
+            UiDriver.Halt halt=assertThrows(UiDriver.Halt.class,()->driver.set(found,false,
+                    ()->shadowOf(power).setIsInteractive(false)));
+            assertTrue(halt.getMessage().contains("熄屏"));
+            assertTrue(shadowOf(target).getPerformedActions().isEmpty());
+        } finally {shadowOf(power).setIsInteractive(true);}
+    }
+
+    @Test public void screenOffDisarmsSelectionAndDoesNotReturnToResultsOnWake() {
+        CleanerService cleaner=Robolectric.buildService(CleanerService.class).create().get();
+        RulePacks.get(cleaner);
+        cleaner.onServiceConnected();
+        try {
+            cleaner.picker.arm(new LaunchTarget(cleaner,"example.video"),CustomSkipRule.POPUP);
+            assertTrue(cleaner.picker.active());
+            cleaner.busy=true;
+            ReflectionHelpers.setField(cleaner,"returnToResults",true);
+            cleaner.sendBroadcast(new android.content.Intent(android.content.Intent.ACTION_SCREEN_OFF));
+            shadowOf(android.os.Looper.getMainLooper()).idle();
+            assertFalse(cleaner.picker.active());
+            assertEquals(Boolean.FALSE,ReflectionHelpers.getField(cleaner,"returnToResults"));
+            assertTrue(((String)ReflectionHelpers.getField(cleaner,"stopReason")).contains("熄屏"));
+        } finally {cleaner.busy=false;CleanerServiceFixture.destroy(cleaner);}
+    }
+
     @Test public void cancellationPreventsAction()throws Exception{driver=new UiDriver(service,()->true);try{driver.current(rule);fail();}catch(UiDriver.Halt e){assertTrue(e.getMessage().contains("停止"));}}
     @Test public void clickIsVerifiedAndRepeatedRunDoesNotToggleBack()throws Exception{
         AccessibilityNodeInfo target=row("个性化推荐",100,true);
@@ -162,6 +241,162 @@ public class UiDriverTest {
         AccessibilityNodeInfo ok=node("确定","android.widget.Button",new Rect(400,400,700,500));ok.setClickable(true);shadowOf(service.root).addChild(ok);shadowOf(ok).setOnPerformActionListener((a,b)->true);
         assertFalse(driver.confirmDisable("其他开关"));assertEquals(0,shadowOf(ok).getPerformedActions().size());assertTrue(driver.confirmDisable("个性化推荐"));
         title.setText("同意新的隐私协议");assertFalse(driver.confirmDisable("个性化推荐"));assertEquals(1,shadowOf(ok).getPerformedActions().size());
+    }
+    @Test public void lastToggleReadCannotLoseAnotherControl() throws Exception {
+        AccessibilityNodeInfo toggle = row("个性化推荐",100,true);
+        row("另一个开关",240,true);
+        UiDriver.Found found = driver.find("个性化推荐");
+        java.util.List<AccessibilityNodeInfo> children = ReflectionHelpers.getField(shadowOf(service.root),"children");
+        int[] reads = {0};
+        UiDriver.Halt failure = assertThrows(UiDriver.BeforeToggleClick.class,
+                () -> driver.set(found,false,() -> service.beforeRead = () -> {
+                    if (++reads[0] == 2) children.set(1,null);
+                }));
+        assertEquals("tree_incomplete",failure.reason);
+        assertTrue(shadowOf(toggle).getPerformedActions().isEmpty());
+    }
+    @Test public void lastToggleReadCannotCrossAConsentPrompt() throws Exception {
+        AccessibilityNodeInfo toggle = row("个性化推荐",100,true);
+        AccessibilityNodeInfo consent = node("同意","android.widget.Button",new Rect(0,300,100,400));
+        consent.setClickable(true);
+        UiDriver.Found found = driver.find("个性化推荐");
+        int[] reads = {0};
+        UiDriver.Halt failure = assertThrows(UiDriver.BeforeToggleClick.class,
+                () -> driver.set(found,false,() -> service.beforeRead = () -> {
+                    if (++reads[0] == 2) shadowOf(service.root).addChild(consent);
+                }));
+        assertEquals("consent",failure.reason);
+        assertTrue(shadowOf(toggle).getPerformedActions().isEmpty());
+        assertTrue(shadowOf(consent).getPerformedActions().isEmpty());
+    }
+    @Test public void lastToggleReadCannotChangeAStateInTheSameWindow() throws Exception {
+        AccessibilityNodeInfo target = row("个性化推荐",100,true);
+        UiDriver.Found found = driver.find("个性化推荐");
+        int[] reads = {0};
+        UiDriver.Halt failure = assertThrows(UiDriver.BeforeToggleClick.class,
+                () -> driver.set(found,false,() -> service.beforeRead = () -> {
+                    if (++reads[0] == 2) target.setChecked(false);
+                }));
+        assertEquals("state_changed",failure.reason);
+        assertTrue(shadowOf(target).getPerformedActions().isEmpty());
+    }
+    @Test public void lastConfirmationReadMustStillReferToTheSameSetting() throws Exception {
+        AccessibilityNodeInfo title = node("确定关闭个性化推荐吗","android.widget.TextView",new Rect(0,100,700,200));
+        AccessibilityNodeInfo ok = node("确定","android.widget.Button",new Rect(0,200,400,300));
+        ok.setClickable(true);
+        shadowOf(service.root).addChild(title);
+        shadowOf(service.root).addChild(ok);
+        int[] reads = {0};
+        service.beforeRead = () -> { if (++reads[0] == 3) title.setText("确定清空所有记录吗"); };
+        assertFalse(driver.confirmDisable("个性化推荐"));
+        assertTrue(shadowOf(ok).getPerformedActions().isEmpty());
+    }
+    @Test public void lastEntryReadMustStillReferToTheSameEntry() throws Exception {
+        AccessibilityNodeInfo link = node("设置","android.widget.Button",new Rect(0,100,700,200));
+        link.setClickable(true);
+        shadowOf(service.root).addChild(link);
+        int[] reads = {0};
+        service.beforeRead = () -> { if (++reads[0] == 3) link.setText("注销账户"); };
+        UiDriver.Halt failure=assertThrows(UiDriver.Halt.class,() -> driver.tap(java.util.Collections.singletonList("设置")));
+        assertEquals("entry_changed",failure.reason);
+        assertTrue(shadowOf(link).getPerformedActions().isEmpty());
+    }
+    @Test public void lastReadCannotIntroduceAnotherEnabledConfirmButton() throws Exception {
+        AccessibilityNodeInfo title=node("确定关闭个性化推荐吗","android.widget.TextView",new Rect(0,100,700,200));
+        AccessibilityNodeInfo ok=node("确定","android.widget.Button",new Rect(0,250,300,350));
+        AccessibilityNodeInfo second=node("确定","android.widget.Button",new Rect(350,250,600,350));
+        ok.setClickable(true);
+        second.setClickable(true);
+        second.setEnabled(false);
+        for(AccessibilityNodeInfo child:java.util.Arrays.asList(title,ok,second))shadowOf(service.root).addChild(child);
+        int[] reads={0};
+        service.beforeRead=()->{if(++reads[0]==3)second.setEnabled(true);};
+        assertFalse(driver.confirmDisable("个性化推荐"));
+        assertTrue(shadowOf(ok).getPerformedActions().isEmpty());
+        assertTrue(shadowOf(second).getPerformedActions().isEmpty());
+    }
+    private void installTarget(String name,long time) {
+        android.content.pm.PackageInfo app=new android.content.pm.PackageInfo();
+        app.packageName=name;
+        app.firstInstallTime=time;
+        app.lastUpdateTime=time;
+        app.versionCode=53;
+        shadowOf(service.getPackageManager()).installPackage(app);
+    }
+    @Test public void sameVersionReinstallInvalidatesApprovalAndJournal() throws Exception {
+        String pkg="example.notification.target";
+        Rule installedRule=new Rule(new JSONObject().put("id","test.target").put("package",pkg)
+                .put("targets",new JSONArray().put("个性化推荐")));
+        installTarget(pkg,100);
+        Store store=new Store(service);
+        row("个性化推荐",100,true);
+        SystemCleanPreview.Entry approval=SystemCleanPreview.Entry.verified(store,installedRule,
+                "个性化推荐",installedRule,driver.find("个性化推荐"),"路径",false);
+        store.prepare(installedRule,"个性化推荐",true,false);
+        JSONObject saved=store.read("journal").getJSONObject(0);
+        JSONObject legacy=new JSONObject(saved.toString()).put("time",125L);
+        legacy.remove("routeInstalls");
+        JSONObject[] observations={approval.approval().getJSONObject("routeStamp"),saved,legacy};
+        for(JSONObject before:observations)CleanerService.validateRecordedRoute(store,installedRule,before);
+        CleanerService cleaner=Robolectric.buildService(CleanerService.class).create().get();
+        JSONObject item=new JSONObject().put("previewApproval",approval.approval());
+        assertEquals(saved.getString("id"),pending(cleaner,store,installedRule,item).getString("id"));
+        installTarget(pkg,150);
+        assertEquals(saved.getLong("packageVersion"),store.packageVersion(pkg));
+        for(JSONObject before:observations){
+            UiDriver.Halt halt=assertThrows(UiDriver.Halt.class,
+                    () -> CleanerService.validateRecordedRoute(store,installedRule,before));
+            assertEquals("package_changed",halt.reason);
+        }
+        SystemCleanPreview.Entry fresh=SystemCleanPreview.Entry.verified(store,installedRule,
+                "个性化推荐",installedRule,driver.find("个性化推荐"),"路径",false);
+        JSONObject oldApproval=new JSONObject(approval.approval().toString());
+        oldApproval.getJSONObject("routeStamp").remove("routeInstalls");
+        oldApproval.getJSONObject("routeStamp").remove("time");
+        SystemCleanPreview.Entry old=SystemCleanPreview.Entry.readApproval(installedRule,"个性化推荐",oldApproval);
+        assertEquals("preview_changed",assertThrows(UiDriver.Halt.class,
+                ()->old.verifyTarget(driver.find("个性化推荐"),false)).reason);
+        assertNotNull(pending(cleaner,store,installedRule,item.put("previewApproval",oldApproval)));
+        CleanerService.validateRecordedRoute(store,installedRule,fresh.routeStamp);
+        item.put("previewApproval",fresh.approval());
+        assertNull(pending(cleaner,store,installedRule,item));
+        assertNotNull(pending(cleaner,store,installedRule,new JSONObject()));
+        assertNotNull(pending(cleaner,store,installedRule,item.put("journalId",saved.getString("id"))));
+        assertEquals("pending",store.read("journal").getJSONObject(0).getString("status"));
+    }
+    private JSONObject pending(CleanerService cleaner,Store store,Rule target,JSONObject item){
+        return ReflectionHelpers.callInstanceMethod(cleaner,"journalToVerify",from(Store.class,store),
+                from(Rule.class,target),from(String.class,"个性化推荐"),from(JSONObject.class,item));
+    }
+    @Test public void disablingBeforeUnbindCannotQueueApplyOrRestore() throws Exception {
+        CleanerService cleaner=Robolectric.buildService(CleanerService.class).create().get();
+        String key=android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES;
+        String previous=android.provider.Settings.Secure.getString(cleaner.getContentResolver(),key);
+        try{
+            android.provider.Settings.Secure.putString(cleaner.getContentResolver(),key,
+                    PermissionAccess.component(cleaner).flattenToString());
+            RulePacks.get(cleaner);
+            cleaner.onServiceConnected();
+            Store store=new Store(cleaner);
+            row("个性化推荐",100,true);
+            SystemCleanPreview.Entry choice=SystemCleanPreview.Entry.verified(store,rule,"个性化推荐",
+                    rule,driver.find("个性化推荐"),"路径",false);
+            SystemCleanPreview preview=new SystemCleanPreview(java.util.Collections.singletonList(choice),0,"");
+            ReflectionHelpers.setField(cleaner,"systemPreview",preview);
+            UiDriver active=ReflectionHelpers.callInstanceMethod(cleaner,"driver",from(UiDriver.Foreground.class,null));
+            active.check();
+            android.provider.Settings.Secure.putString(cleaner.getContentResolver(),key,"");
+            assertSame(cleaner,CleanerService.get());
+            assertFalse(cleaner.applyPreview(preview,preview.entries));
+            assertSame(preview,cleaner.systemPreview());
+            cleaner.restore(new JSONObject().put("id","test"));
+            assertFalse(cleaner.busy);
+            assertTrue(assertThrows(UiDriver.Halt.class,active::check).terminal);
+            assertEquals(0,store.read("scan").length());
+        }finally{
+            android.provider.Settings.Secure.putString(cleaner.getContentResolver(),key,previous);
+            CleanerServiceFixture.destroy(cleaner);
+        }
     }
     @Test public void aospChannelEntityHeaderAndEnglishToggleAreRecognized()throws Exception{
         rule.channelId="promo";rule.channelName="活动优惠";rule.channelApp="测试应用";

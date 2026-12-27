@@ -91,11 +91,19 @@ final class DomainList {
         private final List<DomainList> lists;
         private Collection(List<String> names,List<DomainList> lists){this.names=names;this.lists=lists;}
         static Collection load(Map<String,String> sources)throws IOException{
+            return load(sources,null);
+        }
+        static Collection load(Map<String,String> sources,List<String> unavailable)throws IOException{
             List<String> names=new ArrayList<>();
             List<DomainList> lists=new ArrayList<>();
             for(Map.Entry<String,String> entry:sources.entrySet()){
-                names.add(entry.getKey());
-                lists.add(parse(entry.getValue()));
+                try{
+                    lists.add(parse(entry.getValue()));
+                    names.add(entry.getKey());
+                }catch(IOException invalid){
+                    if(unavailable==null||Thread.currentThread().isInterrupted())throw invalid;
+                    unavailable.add(entry.getKey());
+                }
             }
             return new Collection(names,lists);
         }

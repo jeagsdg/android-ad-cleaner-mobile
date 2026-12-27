@@ -11,7 +11,6 @@ import android.view.*;
 import android.widget.*;
 import org.json.*;
 import java.lang.ref.WeakReference;
-import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -19,7 +18,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public final class MainActivity extends Activity {
     static final int BG = 0xfff4f6f6, INK = 0xff15251f, MUTED = 0xff546660;
     static final int GREEN = 0xff08704f, MINT = 0xffdef4e9, LIME = 0xffc7f48d;
-    static final int PURIFY=19;
+    static final int PURIFY=19, PROFILE=20;
     static final int COMMUNITY_RULES=43;
     static final int COMMUNITY_HUB=44;
     final CommunityHub hub=new CommunityHub(this);
@@ -30,8 +29,7 @@ public final class MainActivity extends Activity {
     static final int TRENDS=18;
     private int primaryTab,trendDays=7,supportParent;
     private int pageHost;
-    private DailyOverview daily;
-    private StatusEmblem emblem;
+    private HomePage homePage;
     boolean dark(){
         return (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
                 ==android.content.res.Configuration.UI_MODE_NIGHT_YES;
@@ -56,7 +54,16 @@ public final class MainActivity extends Activity {
     private static final long UPDATE_RETRY_INTERVAL_MS = 60 * 60 * 1000L;
     private static final AtomicBoolean UPDATE_RUNNING = new AtomicBoolean();
     private static WeakReference<MainActivity> updateScreen = new WeakReference<>(null);
-    private static String pendingDiagnosticReport;
+    private String pendingDiagnosticReport;
+    private static final class Retained {
+        final String report;
+        final CommunityHub.Selection directory;
+        Retained(MainActivity screen){
+            report=screen.pendingDiagnosticReport;
+            directory=new CommunityHub.Selection(screen.hub);
+        }
+    }
+    @Override public Object onRetainNonConfigurationInstance(){return new Retained(this);}
     Store store;
     LinearLayout shell, body;
     int tab = 0;
@@ -69,11 +76,7 @@ public final class MainActivity extends Activity {
     PermissionAccess.State lastPermissionState;
     TextView filterStatus, filterCounter, keepAliveStatus, adState;
     Button filterButton;
-    TextView homeSplashStatus, homeSplashCount, homePopupStatus, homeCleanStatus;
-    Button homeSplashButton, homeOpenApp, homeMissed;
     LocalRuleForm ruleForm;
-    Button homeRecovery;
-    Button homePreviewStatus;
     FilterStore filterStore;
     private AppAdManagement appAdManagement;
     private ReleaseUpdatePage releaseUpdatePage;
@@ -83,7 +86,7 @@ public final class MainActivity extends Activity {
     ScrollView pageScroll;
     int renderedTab=-1;
     boolean shownKeepAliveEnabled;
-    private boolean inForeground, returningFromAuthorization, pendingFilterStart;
+    private boolean inForeground, returningFromAuthorization, pendingFilterStart, resumedOnce;
     private LinearLayout homeUpdateContainer;
     private ReleaseUpdates.Info shownRelease;
     private TextView updateCheckStatus;
@@ -110,6 +113,11 @@ public final class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        Object retained=getLastNonConfigurationInstance();
+        if(retained instanceof Retained){
+            pendingDiagnosticReport=((Retained)retained).report;
+            hub.restore(((Retained)retained).directory);
+        }
         store = new Store(this);
         filterStore = new FilterStore(this);
         appAdManagement = new AppAdManagement(this, state);
@@ -155,7 +163,13 @@ public final class MainActivity extends Activity {
         updateScreen = new WeakReference<>(this);
         lastPermissionState = PermissionAccess.state(this);
         if (store != null) SkipKeepAliveService.onForeground(this);
-        if (store != null && !completeAuthorization(lastPermissionState)) render();
+        // onCreate already built the page. File picker results arrive before onResume.
+        if (!completeAuthorization(lastPermissionState)) {
+            if (resumedOnce && tab!=COMMUNITY_HUB || tab==UPDATE_PAGE) render();
+            else if(tab==COMMUNITY_HUB && resumedOnce) hub.refreshIfIdle();
+            else refreshHome();
+        }
+        resumedOnce=true;
         appAdManagement.restoreSavedListPosition();
         permissionHandler.removeCallbacks(permissionRefresh);
         permissionHandler.postDelayed(permissionRefresh, 1000);
@@ -323,11 +337,12 @@ public final class MainActivity extends Activity {
     }
     void showPage(int page) {
         if(page==8&&tab!=8)supportParent=tab;
+        if(page==0){primaryTab=0;pageHost=0;}
         if(tab==PURIFY&&page!=0&&page!=PURIFY)pageHost=PURIFY;
         tab=page;
         render();
     }
-    private void openAppAds() {
+    void openAppAds() {
         appAdsParent = tab;
         showPage(APP_ADS);
     }
@@ -353,12 +368,14 @@ public final class MainActivity extends Activity {
                 : tab == RULE_DIRECTORY && directoryParent == APP_AD_DETAIL ? "返回应用详情"
                 : tab == RULE_DIRECTORY && directoryParent == APP_ADS ? "返回应用列表"
                 : tab == RULE_DIRECTORY && directoryParent == TRENDS || tab == 8 && supportParent == TRENDS ? "返回处理记录"
-                : tab == UPDATE_PAGE && updateParent == 3 || tab == 8 && supportParent == 3 ? primaryTab==3 ? "返回我的" : "返回使用说明"
-                : tab == TRENDS && primaryTab==3 ? "返回我的"
+                : tab == UPDATE_PAGE && updateParent == 3 || tab == 8 && supportParent == 3 ? "返回使用说明"
+                : tab == UPDATE_PAGE && updateParent == PROFILE || tab == 8 && supportParent == PROFILE ? "返回我的"
+                : (tab == TRENDS || tab == 3) && primaryTab == PROFILE ? "返回我的"
                 : tab == ACCESSIBILITY_RECOVERY && recoveryParent == SKIP_MANAGEMENT ? "返回开屏管理"
                 : tab == ACCESSIBILITY_RECOVERY && recoveryParent == APP_AD_MISS ? "返回漏跳诊断"
                 : tab == 4 && permissionParent != 0 ? "返回上页"
-                : pageHost==PURIFY&&primaryTab==PURIFY?"返回净化":"返回首页";
+                : tab==RULE_DIRECTORY&&directoryParent==PROFILE||tab==PURIFY&&primaryTab==PROFILE?"返回我的"
+                : pageHost==PURIFY?"返回更多工具":"返回首页";
         Button back = button(label, false, this::backToParentPage);
         back.setTextColor(tint(INK));
         back.setTextSize(14);
@@ -382,10 +399,9 @@ public final class MainActivity extends Activity {
         renderedTab=tab;
         syncSystemBack();
         filterStatus=null;filterCounter=null;filterButton=null;keepAliveStatus=null;adState=null;
-        homeSplashStatus=null;homeSplashCount=null;homeSplashButton=null;homeOpenApp=null;homePopupStatus=null;homeCleanStatus=null;homeRecovery=null;
-        homeUpdateContainer=null;shownRelease=null;updateCheckStatus=null;homePreviewStatus=null;homeMissed=null;
+        homePage=null;
+        homeUpdateContainer=null;shownRelease=null;updateCheckStatus=null;
         shell = column();
-        daily=null;emblem=null;
         shell.setBackgroundColor(tint(BG));
         shell.setOnApplyWindowInsetsListener((view, insets) -> {
             if (Build.VERSION.SDK_INT >= 30) {
@@ -411,7 +427,7 @@ public final class MainActivity extends Activity {
         body.setPadding(dp(18),dp(primary?12:4),dp(18),dp(18));
         scroll.addView(body, new FrameLayout.LayoutParams(pageWidth(), -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL));
         shell.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
-        if (tab == 0) home(); else if (tab == 1) checks(); else if (tab == 2) history();
+        if (tab == 0) homePage=new HomePage(this); else if (tab == 1) checks(); else if (tab == 2) history();
         else if(tab==PURIFY)PurifyPage.show(this);
         else if (tab == 4) permissionSetup(); else if (tab == 5) permissionHelp(); else if(tab==6) networkPage();
         else if (tab == SKIP_MANAGEMENT) splashPage(); else if (tab == POPUP_MANAGEMENT) popupPage();
@@ -425,7 +441,9 @@ public final class MainActivity extends Activity {
         else if (tab == ACCESSIBILITY_RECOVERY) recoveryPage.render();
         else if(tab==TRENDS)DailyOverview.detail(this,trendDays,days->{trendDays=days;render();});
         else if (tab == UPDATE_PAGE && networkFilterAvailable()) releaseUpdatePage.render(newerRelease(store.cachedRelease()));
-        else if(tab==8) supportPage(); else about();
+        else if(tab==8) supportPage();
+        else if(tab==PROFILE) profile();
+        else about();
         if(primary)MainNavigation.attach(this,shell,tab,this::selectPrimary);
         if(restoreY>0)scroll.post(()->scroll.scrollTo(0,restoreY));
     }
@@ -434,7 +452,6 @@ public final class MainActivity extends Activity {
         pageHost=0;
         primaryTab=target;
         if(target==APP_ADS)appAdsParent=0;
-        if(target==RULE_DIRECTORY){directoryParent=0;directoryPage.scopeTo("");}
         showPage(target);
         if(Build.VERSION.SDK_INT<26||android.animation.ValueAnimator.areAnimatorsEnabled()){
             body.setTranslationY(dp(6));body.setAlpha(.78f);
@@ -448,8 +465,8 @@ public final class MainActivity extends Activity {
         tab = tab == COMMUNITY_RULES||tab==COMMUNITY_HUB ? RULE_DIRECTORY : tab == 5 ? 4 : tab == 4 ? permissionParent : tab == CUSTOM_RULES ? rulesParent
                 : tab == APP_AD_DETAIL ? APP_ADS : tab == APP_AD_MISS ? appAdManagement.missedParent() : tab == APP_ADS ? appAdsParent : tab == UPDATE_PAGE ? updateParent
                 : tab == ACCESSIBILITY_RECOVERY ? recoveryParent : tab == RULE_DIRECTORY ? directoryParent
-                : tab == 8 ? supportParent : tab == TRENDS && primaryTab == 3 ? 3
-                : tab!=PURIFY&&pageHost==PURIFY&&primaryTab==PURIFY?PURIFY:0;
+                : tab == 8 ? supportParent : (tab == TRENDS || tab == 3 || tab == PURIFY) && primaryTab == PROFILE ? PROFILE
+                : tab!=PURIFY&&pageHost==PURIFY?PURIFY:0;
         if(tab==PURIFY||tab==0)pageHost=0;
         render();
         if (fromAppDetail) appAdManagement.restoreListPosition();
@@ -469,142 +486,12 @@ public final class MainActivity extends Activity {
                     android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, systemBack);
         }
     }
-    void home() {
-        LinearLayout top = new LinearLayout(this);
-        top.setGravity(Gravity.CENTER_VERTICAL);
-        ImageView mark = new ImageView(this);
-        mark.setImageResource(R.drawable.ic_app);
-        mark.setBackground(shape(GREEN, 11));
-        mark.setClipToOutline(true);
-        android.content.res.Configuration config = getResources().getConfiguration();
-        boolean compactHeader = config.screenWidthDp < 355 || config.screenWidthDp < 400 && config.fontScale >= 1.10f;
-        if (!compactHeader) top.addView(mark, new LinearLayout.LayoutParams(dp(35), dp(35)));
-        TextView name = heading("净屏", 25, INK);
-        name.setSingleLine(true);
-        LinearLayout.LayoutParams nameLayout = new LinearLayout.LayoutParams(0, -2, 1);
-        nameLayout.setMarginStart(compactHeader ? 0 : dp(8));
-        top.addView(name, nameLayout);
-        Button help = button("使用说明", false, () -> showPage(3));
-        help.setTextSize(14);
-        help.setMinWidth(0);
-        help.setMinimumWidth(0);
-        help.setPadding(dp(5), dp(8), dp(5), dp(8));
-        help.setBackground(touchBackground(Color.TRANSPARENT, 12, 0x1416624c));
-        top.addView(help, new LinearLayout.LayoutParams(-2, -2));
-        LinearLayout.LayoutParams supportLayout = new LinearLayout.LayoutParams(-2, -2);
-        supportLayout.setMarginStart(dp(8));
-        top.addView(supportButton(), supportLayout);
-        body.addView(top);
-        space(body,16);
-
-        LinearLayout splash = card(body);
-        GradientDrawable backdrop=new GradientDrawable(GradientDrawable.Orientation.BL_TR,
-                new int[]{0xff0a4337,0xff075d46,0xff138258});
-        backdrop.setCornerRadius(dp(27));
-        splash.setBackground(backdrop);
-        splash.setPaddingRelative(dp(20),dp(10),dp(20),dp(9));
-        LinearLayout headline=new LinearLayout(this);
-        headline.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout status=column();
-        TextView category=bold("广告跳过",14,0xffc3f4dc);
-        category.setLetterSpacing(.08f);
-        status.addView(category);space(status,6);
-        homeSplashStatus = heading("",compactHeader?24:30,Color.WHITE);
-        homeSplashStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        status.addView(homeSplashStatus);
-        headline.addView(status,new LinearLayout.LayoutParams(0,-2,1));
-        emblem=new StatusEmblem(this);
-        headline.addView(emblem,new LinearLayout.LayoutParams(dp(compactHeader?84:118),dp(compactHeader?87:103)));
-        splash.addView(headline);
-        homeSplashCount = text("",14,0xffddf3e6);
-        splash.addView(homeSplashCount);
-        space(splash,14);
-        homeOpenApp = button("打开一个常用应用", true, () -> {
-            if(store.splashEnabled()&&!store.popupEnabled())enableRecommended();
-            else chooseInstalledApp(this::openInstalledApp, "请从桌面打开常用应用");
-        });
-        homeOpenApp.setTextColor(INK);
-        homeOpenApp.setBackground(touchBackground(LIME, 14, 0x20162e24));
-        homeSplashButton = button("", true, () -> {
-            if(store.pausedFromWidget()){
-                resumeSelected();
-            }else if(!store.splashEnabled()&&!store.popupEnabled()){
-                enableRecommended();
-            }else if (CleanerService.get() == null
-                    && PermissionAccess.state(this) == PermissionAccess.State.DISCONNECTED
-                    && AccessibilityRecovery.supported()) openRecoveryPage();
-            else if (CleanerService.get() == null) beginAccessibility();
-            else if(store.splashEnabled()&&store.popupEnabled()){
-                store.toggleFromWidget();
-                SkipKeepAliveService.sync(this);
-                render();
-            }
-            else if(!store.splashEnabled())enableAdFeatures(true,false);
-            else toggleSplash();
-        });
-        splash.addView(homeSplashButton, new LinearLayout.LayoutParams(-1, -2));
-        LinearLayout actions = new LinearLayout(this);
-        actions.addView(homeTextButton("管理开屏跳过", () -> showPage(SKIP_MANAGEMENT)),
-                new LinearLayout.LayoutParams(0, -2, 1));
-        homeMissed = homeTextButton("", () -> {
-            if(store.splashEnabled()||store.popupEnabled())openRecentMiss();
-            else if(!store.pausedFromWidget())enableAdFeatures(true,false);
-        });
-        actions.addView(homeMissed, new LinearLayout.LayoutParams(0, -2, 1));
-        splash.addView(actions);
-        if (AccessibilityRecovery.supported()) {
-            homeRecovery = button("", false, this::openRecoveryPage);
-            homeRecovery.setTextColor(0xffe5f1e8);
-            homeRecovery.setTextSize(14);
-            homeRecovery.setBackground(touchBackground(Color.TRANSPARENT, 12, 0x28ffffff));
-            splash.addView(homeRecovery, new LinearLayout.LayoutParams(-1, -2));
-        }
-        splash.addView(homeOpenApp, new LinearLayout.LayoutParams(-1, -2));
-
-        homeUpdateContainer = column();
+    void attachHomeNotices(){
+        homeUpdateContainer=column();
         body.addView(homeUpdateContainer);
         refreshUpdateNotice();
-        homePreviewStatus = button("规则试运行中 · 查看结果", false, this::showRulePreview);
-        LinearLayout.LayoutParams previewLayout = new LinearLayout.LayoutParams(-1, -2);
-        previewLayout.bottomMargin = dp(12);
-        body.addView(homePreviewStatus, previewLayout);
-
-        daily=new DailyOverview(this,body);
-        Milestones.banner(this);
-
-        sectionTitle("常用功能");
-        LinearLayout features = card(body);
-        features.setPadding(dp(9), dp(4), dp(9), dp(4));
-        homePopupStatus = featureRow(features, R.drawable.ic_popup, "使用中广告", () -> showPage(POPUP_MANAGEMENT));
-        featureRow(features,R.drawable.ic_add_rule,"新增规则",()->addRuleForApp(""))
-                .setText("按广告上的文字创建");
-        featureRow(features, R.drawable.ic_apps, "应用广告管理", this::openAppAds)
-                .setText("指定应用或暂停处理");
-        sectionTitle("更多工具");
-        LinearLayout tools = card(body);
-        tools.setPadding(dp(9), dp(4), dp(9), dp(4));
-        featureRow(tools,R.drawable.ic_focus,"识别方式",()->new RecognitionPage(this).open())
-                .setText(getString(R.string.recognition_mode_description,RecognitionPage.modeName(new RecognitionSettings(this).mode())));
-        featureRow(tools, R.drawable.ic_rules, "精选规则", this::openRuleDirectory)
-                .setText("查看来源与适配版本");
-        if (networkFilterAvailable())
-            filterStatus = featureRow(tools, R.drawable.ic_network, "网络广告过滤", () -> showPage(6));
-        homeCleanStatus = featureRow(tools, R.drawable.ic_settings, "系统广告设置", () -> {
-            CleanerService service = CleanerService.get();
-            if (service != null && service.busy) service.stop();
-            else if (service != null && service.systemPreview() != null) showPage(SYSTEM_CLEAN_PREVIEW);
-            else chooseClean();
-        });
-        refreshFilter();
-        refreshHome();
-
-        LinearLayout more = card(body);
-        more.setPadding(dp(16), dp(4), dp(16), dp(4));
-        linkAction(more, "查看清理结果", () -> { onlyUnfinished = false; showPage(1); });
-        linkAction(more, "改动记录与恢复", () -> showPage(2));
     }
-
-    private Button supportButton() {
+    Button supportButton() {
         Button support = button("赞赏作者", false, () -> showPage(8));
         support.setTextColor(dark()?0xffffc793:0xff863910);
         support.setTextSize(14);
@@ -618,15 +505,6 @@ public final class MainActivity extends Activity {
         return support;
     }
 
-    private Button homeTextButton(String label, Runnable action) {
-        Button button = button(label, false, action);
-        button.setTextColor(0xffe5f1e8);
-        button.setTextSize(14);
-        button.setPadding(dp(2), dp(8), dp(2), dp(8));
-        button.setBackground(touchBackground(Color.TRANSPARENT, 12, 0x28ffffff));
-        return button;
-    }
-
     void sectionTitle(String label) {
         space(body, 6);
         TextView heading = heading(label,17,INK);
@@ -636,13 +514,16 @@ public final class MainActivity extends Activity {
     }
 
     TextView featureRow(LinearLayout parent, int icon, String title, Runnable action) {
-        return featureRow(parent, getDrawable(icon), title, action, false);
+        return featureRow(parent, getDrawable(icon), title, action, false,null);
+    }
+    TextView settingRow(LinearLayout parent,int icon,String title,Runnable action,Switch toggle){
+        return featureRow(parent,getDrawable(icon),title,action,false,toggle);
     }
     TextView featureRow(LinearLayout parent, android.graphics.drawable.Drawable icon, String title, Runnable action) {
-        return featureRow(parent, icon, title, action, true);
+        return featureRow(parent, icon, title, action, true,null);
     }
     private TextView featureRow(LinearLayout parent, android.graphics.drawable.Drawable icon, String title,
-                                Runnable action, boolean appIcon) {
+                                Runnable action, boolean appIcon,Switch toggle) {
         if (parent.getChildCount() > 0) {
             View divider = new View(this);
             divider.setBackgroundColor(dark()?0xff2e3c35:0xffebefec);
@@ -674,10 +555,13 @@ public final class MainActivity extends Activity {
         TextView status = text("", 13, MUTED);
         copy.addView(status);
         row.addView(copy, copyLayout);
-        ImageView arrow = new ImageView(this);
-        arrow.setImageResource(R.drawable.ic_next);
-        arrow.setColorFilter(tint(MUTED));
-        row.addView(arrow, new LinearLayout.LayoutParams(dp(18), dp(18)));
+        if(toggle==null){
+            ImageView arrow = new ImageView(this);
+            arrow.setImageResource(R.drawable.ic_next);
+            arrow.setColorFilter(tint(MUTED));
+            arrow.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            row.addView(arrow, new LinearLayout.LayoutParams(dp(18), dp(18)));
+        }else row.addView(toggle,new LinearLayout.LayoutParams(-2,dp(48)));
         row.setFocusable(true);
         row.setOnClickListener(view -> action.run());
         row.setAccessibilityDelegate(new View.AccessibilityDelegate() {
@@ -687,67 +571,15 @@ public final class MainActivity extends Activity {
                 info.setContentDescription(title + "，" + status.getText());
             }
         });
-        for (View child : new View[]{symbol, copy, arrow}) child.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        for (View child : new View[]{symbol,copy}) child.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         parent.addView(row, new LinearLayout.LayoutParams(-1, -2));
         return status;
     }
 
     void refreshHome() {
-        if (homeSplashStatus == null) return;
-        CleanerService service = CleanerService.get();
-        boolean connected = service != null;
-        boolean busy = connected && service.busy;
-        boolean splash = store.splashEnabled();
-        boolean active = splash && connected;
-        PermissionAccess.State access = connected ? PermissionAccess.State.READY : PermissionAccess.state(this);
-        boolean popup=store.popupEnabled();
-        boolean anyMode=splash||popup;
-        if(daily!=null)daily.refresh();
-        if(emblem!=null)emblem.connected(connected&&anyMode&&!busy);
-        boolean unbound = anyMode && access == PermissionAccess.State.DISCONNECTED;
-        boolean unknown = anyMode && access == PermissionAccess.State.UNKNOWN;
-        updateText(homeSplashStatus, store.pausedFromWidget()?"已暂停":!anyMode ? connected?"无障碍已连接":"尚未开启" : unbound ? "开关已开启，服务未连接"
-                : unknown ? "暂时无法读取系统开关" : !connected ? "无障碍开关已关闭"
-                : busy ? "清理期间暂停" : "正在运行");
-        String buttonLabel = store.pausedFromWidget()?"恢复广告处理":!anyMode ? "一键开启" : unbound && AccessibilityRecovery.supported() ? "检查并重新连接"
-                : !connected ? "打开手机设置" : !splash ? "开启开屏跳过" : popup?"一键暂停":"暂停开屏跳过";
-        if (!buttonLabel.contentEquals(homeSplashButton.getText())) {
-            homeSplashButton.setText(buttonLabel);
-            homeSplashButton.setTextColor(active ? 0xffe5f1e8 : INK);
-            homeSplashButton.setBackground(active ? touchBackground(0x24ffffff,16,0x28ffffff)
-                    : touchBackground(LIME,16,0x20162e24));
-        }
-        long count = store.splashCount();
-        String guidance;
-        if(store.pausedFromWidget())guidance="将按暂停前的选择恢复。";
-        else if(unbound)guidance="等待系统重新连接。连接前不能跳过广告。";
-        else if(unknown)guidance="可在手机的无障碍设置中查看净屏的开关。";
-        else if(!connected&&anyMode)guidance="请在手机的无障碍设置中重新开启净屏。";
-        else if(!anyMode)guidance=recommendedSummary()+(connected?"":"\n下一步，在系统中开启「净屏」无障碍。");
-        else if(busy)guidance="系统设置清理结束后会继续。";
-        else {
-            guidance=splash&&popup?(store.swipeAdsEnabled()?"已开启开屏跳过、弹窗关闭和视频上滑":"已开启开屏跳过和弹窗关闭，视频上滑已关")
-                    :splash?"仅跳过开屏广告":"使用中广告已开启";
-            String last=service.latestConfirmed();
-            if(!last.isEmpty())guidance+="\n刚刚关闭了"+last;
-            String recovery=recentRecoveryNote();if(!recovery.isEmpty())guidance+=" "+recovery;
-        }
-        updateText(homeSplashCount, guidance);
-        updateText(homeMissed,anyMode?"刚才没跳过":"只跳开屏");
-        homeMissed.setVisibility(store.pausedFromWidget()?View.GONE:View.VISIBLE);
-        updateText(homeOpenApp,popup?"打开一个常用应用":store.swipeAdsEnabled()?"同时开启弹窗和视频上滑":"开启使用中广告");
-        homeOpenApp.setVisibility(active&&!busy&&(!popup||count==0)?View.VISIBLE:View.GONE);
-        if (homeRecovery != null) updateText(homeRecovery, SkipKeepAliveService.recoveryRunning()
-                ? "无障碍连接守护已开启" : "无障碍连接守护");
-        updateText(homePopupStatus, !store.popupEnabled() ? "未开启"
-                : !connected ? "待连接无障碍" : busy ? "清理期间暂停" : "运行中 · 已确认 " + store.popupCount() + " 次");
-        updateText(homeCleanStatus, busy ? "任务进行中 · 点此停止"
-                : connected && service.systemPreview() != null ? "查看上次预览" : store.lastRun().isEmpty()
-                ? "检查推荐 · 可恢复" : "上次清理结果可查看");
-        if (homePreviewStatus != null) homePreviewStatus.setVisibility(RulePreview.LOCAL.hasSession() ? View.VISIBLE : View.GONE);
+        if(homePage!=null)homePage.refresh();
     }
-
-    private String recentRecoveryNote() {
+    String recentRecoveryNote() {
         AccessibilityReliability.Event event = AccessibilityReliability.recentRecovery(this);
         long age = System.currentTimeMillis() - event.timeMillis;
         if (age < 0 || age >= 24 * 60 * 60_000L || event.timeMillis == 0) return "";
@@ -1063,6 +895,7 @@ public final class MainActivity extends Activity {
     private void saveDiagnosticFile(String report,String type,String title) {
         Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT).setType(type)
                 .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE, title);
+        if(pendingDiagnosticReport!=null){toast("请先完成上一次保存");return;}
         try {
             pendingDiagnosticReport = report;
             startActivityForResult(intent, 20);
@@ -1072,6 +905,9 @@ public final class MainActivity extends Activity {
         }
     }
     void copyDiagnosticText(String title, String report) {
+        copyPrivateText(title,report,"已复制诊断");
+    }
+    private void copyPrivateText(String title, String report,String success) {
         ClipboardManager clipboard = getSystemService(ClipboardManager.class);
         if (clipboard == null) { toast("剪贴板暂不可用"); return; }
         ClipData clip = ClipData.newPlainText(title, report);
@@ -1082,8 +918,8 @@ public final class MainActivity extends Activity {
         }
         try {
             clipboard.setPrimaryClip(clip);
-            toast("已复制诊断");
-        } catch (RuntimeException failure) { toast("暂时无法复制此报告"); }
+            toast(success);
+        } catch (RuntimeException failure) { toast("剪贴板暂不可用，可长按文字选择复制"); }
     }
     void launchDiagnostics() {
         launchDiagnostics(null, "");
@@ -1107,8 +943,8 @@ public final class MainActivity extends Activity {
                 .setTitle(pkg == null ? "开屏诊断结果" : appName + " · 开屏诊断")
                 .setMessage(report)
                 .setPositiveButton("复制摘要", (d, w) -> {
-                    if (pkg == null ? !session.hasSession() : !session.targets(pkg)) {
-                        toast("诊断已过期，请重新开始");
+                    if (!report.equals(session.summary(CleanerService.get() != null, store.splashEnabled()))) {
+                        toast("诊断已变化或过期，请重新查看");
                         return;
                     }
                     copyDiagnosticText("净屏开屏诊断", report);
@@ -1127,16 +963,24 @@ public final class MainActivity extends Activity {
                 "找不到可供诊断的应用");
     }
     private void startAppDiagnostic(String pkg, String appName) {
-        Runnable start = () -> SkipDiagnostics.startLocal(pkg, store.packageVersion(pkg));
+        LaunchTarget target = new LaunchTarget(this, pkg);
         new AlertDialog.Builder(this).setTitle(appName + " · 开屏漏跳诊断")
                 .setMessage("打开应用，等开屏结束后回到这里查看结果。诊断结果保留 5 分钟。")
-                .setPositiveButton("开始并打开", (d, w) -> { start.run(); openInstalledApp(pkg); })
-                .setNeutralButton("稍后打开", (d, w) -> start.run())
+                .setPositiveButton("开始并打开", (d, w) -> {
+                    if (!target.current(this)) return;
+                    SkipDiagnostics.startLocal(target, store.packageVersion(pkg));
+                    openInstalledApp(target.launch);
+                })
+                .setNeutralButton("稍后打开", (d, w) -> {
+                    if (target.current(this)) SkipDiagnostics.startLocal(target, store.packageVersion(pkg));
+                })
                 .setNegativeButton("取消", null).show();
     }
     void openInstalledApp(String pkg) {
+        openInstalledApp(new LaunchTarget(this, pkg).launch);
+    }
+    void openInstalledApp(Intent launch) {
         try {
-            Intent launch = getPackageManager().getLaunchIntentForPackage(pkg);
             if (launch != null) { startActivity(launch); return; }
         } catch (ActivityNotFoundException | SecurityException ignored) { }
         toast("请从桌面打开应用");
@@ -1169,12 +1013,11 @@ public final class MainActivity extends Activity {
         toggle.setOnCheckedChangeListener((button, checked) -> save.accept(checked));
         card.addView(toggle, new LinearLayout.LayoutParams(-1, -2));
     }
-    void about() {
-        boolean network = networkFilterAvailable();
-        boolean channels = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O;
-        String edition="净屏 "+store.appVersion()+(network?" · 完整版":" · 纯离线版");
-        header("",primaryTab==3?"我的":"使用说明",primaryTab==3?"":edition);
-        if(primaryTab==3){
+    private String editionName(){
+        return "净屏 "+store.appVersion()+(networkFilterAvailable()?" · 完整版":" · 纯离线版");
+    }
+    private void profile(){
+            header("","我的","");
             LinearLayout intro=card(body);
             intro.setBackground(touchBackground(dark()?0xff193e31:0xffdef4e9,22,0x25188162));
             intro.setOnClickListener(v->showPage(8));intro.setFocusable(true);
@@ -1183,18 +1026,29 @@ public final class MainActivity extends Activity {
             logo.setBackground(shape(GREEN,15));logo.setClipToOutline(true);
             row.addView(logo,new LinearLayout.LayoutParams(dp(52),dp(52)));
             LinearLayout brand=column();brand.setPaddingRelative(dp(14),0,0,0);
-            brand.addView(bold(edition,17,INK));space(brand,5);
-            brand.addView(text("免费开源  ·  支持维护  ›",14,GREEN));
+            brand.addView(bold(editionName(),17,INK));space(brand,5);
+            brand.addView(text("免费开源  ·  赞赏作者  ›",14,GREEN));
             row.addView(brand,new LinearLayout.LayoutParams(0,-2,1));intro.addView(row);
             LinearLayout essentials=card(body);
             linkAction(essentials,"开启指南",()->QuickStartGuide.show(this,false));
+            linkAction(essentials,"选择识别方式",()->new RecognitionPage(this).open());
+            linkAction(essentials,"精选规则与订阅",this::openRuleDirectory);
             linkAction(essentials,"处理记录与趋势",()->showPage(TRENDS));
             linkAction(essentials,"运行诊断与耗电",()->ServiceHealth.open(this));
-            linkAction(essentials,"添加桌面小组件",()->ScreenWidget.pin(this));
-            linkAction(essentials,"选择识别方式",()->new RecognitionPage(this).open());
-            linkAction(essentials,"赞赏作者",()->showPage(8));
-            linkAction(essentials,"查看源码与更新记录",()->openUpdateLink(ReleaseUpdates.repositoryUri()));
-        }
+            linkAction(essentials,"更多工具",()->showPage(PURIFY));
+            LinearLayout settings=card(body);
+            linkAction(settings,"添加桌面小组件",()->ScreenWidget.pin(this));
+            linkAction(settings,"使用说明与隐私设置",()->showPage(3));
+            if(networkFilterAvailable()){
+                if(newerRelease(store.cachedRelease())!=null)linkAction(settings,"查看更新",this::showAvailableRelease);
+                else linkAction(settings,"检查更新",()->checkForUpdates(true));
+            }
+            linkAction(settings,"查看源码与更新记录",()->openUpdateLink(ReleaseUpdates.repositoryUri()));
+    }
+    void about() {
+        boolean network = networkFilterAvailable();
+        boolean channels = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O;
+        header("","使用说明",editionName());
         LinearLayout visibility=card(body);
         historyToggle(visibility,"在最近任务中隐藏",store.hideRecents(),hidden->{
             if(setRecentVisibility(hidden))store.setHideRecents(hidden);
@@ -1240,14 +1094,17 @@ public final class MainActivity extends Activity {
                 .setPositiveButton("知道了", null).show());
         LinearLayout help = card(body);
         help.addView(bold("权限与工具", 18, INK));
-        if(primaryTab!=3)linkAction(help,"运行诊断与耗电",()->ServiceHealth.open(this));
+        linkAction(help,"运行诊断与耗电",()->ServiceHealth.open(this));
         linkAction(help, "权限与帮助", this::accessibility);
         if (channels) linkAction(help, "通知渠道检查", this::notificationPermission);
         linkAction(help, "开屏漏跳诊断", this::launchDiagnostics);
         linkAction(help, "诊断报告", this::diagnostics);
         if (channels) linkAction(help, "清除通知渠道缓存", () -> new AlertDialog.Builder(this)
                 .setTitle("清除渠道缓存？").setMessage("不会改变任何通知设置。通知访问权限仍开启时，后续出现的渠道会重新记录。")
-                .setPositiveButton("清除", (d,w) -> { store.save("channels", new JSONArray()); toast("已清除渠道缓存"); })
+                .setPositiveButton("清除", (d,w) -> {
+                    try{store.save("channels",new JSONArray());toast("已清除渠道缓存");}
+                    catch(IllegalStateException failure){toast("清除失败，请检查可用存储空间后重试");}
+                })
                 .setNegativeButton("取消", null).show());
 
         LinearLayout updates = card(body);
@@ -1352,7 +1209,7 @@ public final class MainActivity extends Activity {
         if (!isAccessibilityPermissionPage()) permissionParent = tab;
         showPage(4);
     }
-    private void beginAccessibility() {
+    void beginAccessibility() {
         accessibility();
         openAccessibilitySettings();
     }
@@ -1378,12 +1235,15 @@ public final class MainActivity extends Activity {
         if (networkFilterAvailable()) paragraph(body, "只使用网络过滤时，无需此权限。");
     }
     void openAccessibilitySettings() {
-        boolean waiting = PermissionAccess.state(this) != PermissionAccess.State.READY;
+        PermissionAccess.State state = PermissionAccess.state(this);
+        boolean waiting = state != PermissionAccess.State.READY;
         PermissionAccess.Destination destination = PermissionAccess.openAccessibility(this, this::startActivity);
         returningFromAuthorization = isAccessibilityPermissionPage() && waiting
                 && destination != PermissionAccess.Destination.UNAVAILABLE;
-        if (destination == PermissionAccess.Destination.ACCESSIBILITY)
-            toast(waiting ? "请找到「净屏」并开启服务，完成后返回" : "请找到「净屏」管理服务");
+        if (destination == PermissionAccess.Destination.ACCESSIBILITY) {
+            if (state == PermissionAccess.State.DISCONNECTED) toast("若仍未连接，请把「净屏」关掉再打开，然后返回");
+            else toast(waiting ? "请找到「净屏」并开启服务，完成后返回" : "请找到「净屏」管理服务");
+        }
         else if (destination == PermissionAccess.Destination.SETTINGS)
             toast("此系统未提供直达入口，请在设置中搜索「无障碍」，找到净屏");
         else if (destination == PermissionAccess.Destination.UNAVAILABLE)
@@ -1476,9 +1336,7 @@ public final class MainActivity extends Activity {
     private void refreshUpdateNotice() {
         if (homeUpdateContainer == null) return;
         ReleaseUpdates.Info release = store.updateChecksEnabled() ? newerRelease(store.cachedRelease()) : null;
-        if ((release == null && shownRelease == null) || (release != null && shownRelease != null
-                && release.versionCode == shownRelease.versionCode && release.versionName.equals(shownRelease.versionName)
-                && release.notes.equals(shownRelease.notes))) return;
+        if (release == null ? shownRelease == null : release.sameNotice(shownRelease)) return;
         shownRelease = release;
         homeUpdateContainer.removeAllViews();
         if (release == null) return;
@@ -1509,7 +1367,9 @@ public final class MainActivity extends Activity {
         new Thread(() -> {
             ReleaseUpdates.Info release = null;
             try {
-                release = ReleaseUpdates.fetch();
+                ReleaseUpdates.Info known = updateStore.cachedRelease();
+                long installed = updateStore.packageVersion(getPackageName());
+                release = ReleaseUpdates.fetch(known == null ? installed : Math.max(installed, known.versionCode), manual);
                 updateStore.cacheRelease(release);
                 updateStore.noteUpdateCheck(System.currentTimeMillis());
             }
@@ -1524,7 +1384,8 @@ public final class MainActivity extends Activity {
         if (active != null) {
             active.refreshUpdateCheckStatus();
             active.refreshUpdateNotice();
-            if (active.tab == UPDATE_PAGE && result != null) active.render();
+            if (active.tab == UPDATE_PAGE && result != null
+                    && !active.releaseUpdatePage.keepNotice(active.newerRelease(result))) active.render();
         }
         if (manualRequestPage == null || manualRequestPage != body || !inForeground || isFinishing() || isDestroyed()) return;
         if (result == null) toast("暂时无法读取 GitHub 版本，请稍后重试");
@@ -1576,7 +1437,7 @@ public final class MainActivity extends Activity {
         linkAction(recovery,"最近拦截与放行",this::blockedDomains);linkAction(recovery,"管理放行列表",this::allowedDomains);
         linkAction(recovery, "自定义拦截域名（" + filterStore.customHosts().size() + "）", this::customBlockDomains);
         linkAction(recovery,"管理域名来源",domainSources::open);
-        linkAction(recovery, "绕过网络过滤的应用（" + filterStore.bypassedApps().size() + "）", this::filterAppExceptions);
+        linkAction(recovery, "绕过网络过滤的应用（" + AdFilterService.selectedBypassedApps(this).size() + "）", this::filterAppExceptions);
         linkAction(recovery,"手动添加放行域名",this::addAllowedDomain);
         linkAction(recovery,"清除最近域名记录",()->{new FilterStore(this).clearHistory();toast("已清除最近域名，不影响累计统计");});
         LinearLayout scope=card(body);scope.addView(bold("覆盖范围",17,INK));space(scope,8);
@@ -1711,14 +1572,11 @@ public final class MainActivity extends Activity {
     }
     private void filterAppExceptions() {
         if (!networkFilterAvailable()) return;
-        chooseAppExclusions("绕过网络过滤的应用", filterStore.bypassedApps(), AdFilterService.running()
+        chooseAppExclusions("绕过网络过滤的应用", AdFilterService.selectedBypassedApps(this), AdFilterService.running()
                 ?"保存后自动应用，已有连接可能需要重新连接。":"网络过滤未开启；下次开启时使用这份名单。",
-                this::saveFilterAppExceptions);
-    }
-    void saveFilterAppExceptions(Set<String> packages) {
-        AdFilterService.saveBypassedApps(this,packages,message->{
-            if(!isDestroyed()){render();toast(message);}
-        });
+                (added,removed)->AdFilterService.changeBypass(this,latest->{
+                    latest.removeAll(removed);latest.addAll(added);
+                },message->{if(!isDestroyed()){render();toast(message);}}));
     }
     void addAllowedDomain(){
         EditText field=new EditText(this);field.setSingleLine(true);field.setHint("例如 ads.example.com");field.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_URI);
@@ -1824,8 +1682,14 @@ public final class MainActivity extends Activity {
         rulesParent = tab;
         showPage(CUSTOM_RULES);
     }
+    void draftRuleForApp(String pkg,String note){
+        List<CustomSkipRule> rules;
+        try{rules=store.customSkipRules();}
+        catch(IllegalArgumentException|IllegalStateException unreadable){openCustomRules();return;}
+        AiRuleDraft.open(this,rules,pkg,note);
+    }
     void popupPage() {
-        header("自动处理", "使用中广告", "匹配广告标识和关闭按钮，或使用应用专用规则。");
+        header("自动处理", "应用内广告", "匹配广告标识和关闭按钮，或使用应用专用规则。");
         boolean enabled = store.popupEnabled();
         boolean connected = CleanerService.get() != null;
         LinearLayout state = card(body);
@@ -1842,11 +1706,7 @@ public final class MainActivity extends Activity {
         if(Build.VERSION.SDK_INT>=30)linkAction(videos,"识别画面里的上滑提示",()->new RecognitionPage(this).open());
         new QuietPrompts(this).controls(this);
 
-        LinearLayout feedback=card(body);
-        historyToggle(feedback,"允许用「不感兴趣」收起微博广告",store.allowAdDislike(),store::setAllowAdDislike);
-        paragraph(feedback,"仅限净屏刚打开的微博广告菜单。开启会向微博提交不感兴趣，并影响推荐；不会举报或屏蔽博主。");
-        historyToggle(feedback,"允许用反馈收起哔哩哔哩广告",store.allowBiliFeedback(),store::setAllowBiliFeedback);
-        paragraph(feedback,"只处理净屏自己打开的广告菜单。选择不感兴趣会影响推荐；不会投诉或屏蔽 UP 主。");
+        adFeedbackOptions(body,null);
         LinearLayout options = card(body);
         options.addView(bold("记录与规则", 17, INK));
         linkAction(options, "最近弹窗处理记录", () -> skipHistory(true));
@@ -1869,9 +1729,25 @@ public final class MainActivity extends Activity {
     }
     void chooseMissedApp(){ chooseInstalledApp(appAdManagement::openMissedFromHome,"暂未找到可诊断的应用"); }
     void openRecentMiss(){
-        CleanerService service=CleanerService.get();String recent=service==null?"":service.recentAdApp();
-        if(!recent.isEmpty()&&launcherApps().containsKey(recent))appAdManagement.openMissedFromHome(recent);
-        else chooseMissedApp();
+        CleanerService service=CleanerService.get();
+        if(service!=null)for(String pkg:service.recentAdApps()){
+            if(store.packageVersion(pkg)>=0){appAdManagement.openMissedFromHome(pkg);return;}
+        }
+        chooseMissedApp();
+    }
+    void switchMissedApp(String current){
+        CleanerService service=CleanerService.get();
+        List<String> apps=service==null?new ArrayList<>():new ArrayList<>(service.recentAdApps());
+        apps.remove(current);
+        if(apps.isEmpty()){chooseMissedApp();return;}
+        Map<String,String> labels=launcherApps();
+        String[] choices=new String[apps.size()+1];
+        for(int i=0;i<apps.size();i++)choices[i]=labels.getOrDefault(apps.get(i),apps.get(i));
+        choices[apps.size()]="从全部应用中选择";
+        new AlertDialog.Builder(this).setTitle("最近 5 分钟使用过的应用")
+                .setItems(choices,(d,i)->{
+                    if(i==apps.size())chooseMissedApp();else appAdManagement.openMissedFromHome(apps.get(i));
+                }).setNegativeButton("取消",null).show();
     }
     void toggleSplash(){
         if (store.splashEnabled()) {
@@ -1885,6 +1761,19 @@ public final class MainActivity extends Activity {
                 .setPositiveButton("开启",(dialog,which)->enableAdFeatures(true,false))
                 .setNegativeButton("取消",null).show();
     }
+    void adFeedbackOptions(LinearLayout parent,String pkg){
+        boolean all=pkg==null;
+        boolean weibo=all||"com.sina.weibo".equals(pkg),bili=all||BiliAd.PKG.equals(pkg);
+        boolean coolapk=all||AdMenuEntry.COOLAPK.equals(pkg);
+        if(!weibo&&!bili&&!coolapk)return;
+        LinearLayout section=card(parent);
+        section.addView(bold("用「不感兴趣」收起广告",17,INK));
+        space(section,7);
+        paragraph(section,"仅在净屏打开的广告菜单中提交反馈，会影响该应用的推荐。不会举报、投诉或屏蔽作者。");
+        if(weibo)historyToggle(section,"允许微博广告反馈",store.allowAdDislike(),store::setAllowAdDislike);
+        if(bili)historyToggle(section,"允许哔哩哔哩广告反馈",store.allowBiliFeedback(),store::setAllowBiliFeedback);
+        if(coolapk)historyToggle(section,"允许酷安广告反馈",store.allowCoolapkFeedback(),store::setAllowCoolapkFeedback);
+    }
     void togglePopup() {
         if (store.popupEnabled()) {
             store.setPopupEnabled(false);
@@ -1892,7 +1781,7 @@ public final class MainActivity extends Activity {
             render();
             return;
         }
-        new AlertDialog.Builder(this).setTitle("开启使用中广告处理？")
+        new AlertDialog.Builder(this).setTitle("开启应用内广告处理？")
                 .setMessage("净屏通过无障碍服务识别广告、点击关闭控件，并按规则处理弹窗。视频广告允许上滑时可自动翻页，已有兼容规则也可能执行返回。可单独关闭上滑，或排除某个应用。")
                 .setPositiveButton("开启", (dialog, which) -> enableAdFeatures(false, true))
                 .setNegativeButton("取消", null).show();
@@ -1901,19 +1790,19 @@ public final class MainActivity extends Activity {
         return store.swipeAdsEnabled()?"自动跳开屏、关弹窗，视频广告允许时上滑。":"自动跳开屏、关弹窗，视频上滑保持关闭。";
     }
     void enableRecommended(){
-        if(store.pausedFromWidget()){resumeSelected();return;}
+        if(store.pausedFromWidget()){render();return;}
         enableAdFeatures(true,true);
     }
-    private void resumeSelected(){
+    void resumeSelected(){
         if(!store.pausedFromWidget())return;
         store.toggleFromWidget();
         SkipKeepAliveService.sync(this);
-        if(CleanerService.get()==null)beginAccessibility();else render();
+        if(PermissionAccess.state(this)!=PermissionAccess.State.READY)beginAccessibility();else render();
     }
-    private void enableAdFeatures(boolean splash, boolean popup) {
+    void enableAdFeatures(boolean splash, boolean popup) {
         store.enableAdFeatures(splash, popup);
         SkipKeepAliveService.sync(this);
-        if (CleanerService.get() == null) beginAccessibility(); else render();
+        if (PermissionAccess.state(this)!=PermissionAccess.State.READY) beginAccessibility(); else render();
     }
     void mediaAssistSettings() {
         String[] keys = {"wechat-view", "wechat-original", "qq-view", "qq-original"};
@@ -2010,7 +1899,7 @@ public final class MainActivity extends Activity {
             if (rule.sequenceIndex > 0) continue;
             String name = apps.getOrDefault(rule.pkg, rule.pkg);
             LinearLayout entry = card(body);
-            entry.setTag("local-rule:"+CommunityRules.key(rule));
+            entry.setTag("local-rule:"+CommunityRules.rowKey(rule));
             entry.addView(bold(name, 17, INK));
             space(entry, 8);
             paragraph(entry, skipRuleDetails(rule));
@@ -2041,25 +1930,26 @@ public final class MainActivity extends Activity {
     }
     void beginRulePreview(List<CustomSkipRule> drafts) {
         CleanerService current = CleanerService.get();
-        if (current == null) {
+        if (current == null || PermissionAccess.state(this) != PermissionAccess.State.READY) {
             new AlertDialog.Builder(this).setTitle("试运行需要连接无障碍")
                     .setMessage("开启净屏服务后回到此页，重新点试运行。")
                     .setPositiveButton("前往系统设置", (dialog, which) -> openAccessibilitySettings())
                     .setNegativeButton("返回", null).show();
             return;
         }
-        String pkg = drafts.get(0).pkg;
+        LaunchTarget target = new LaunchTarget(this, drafts.get(0).pkg);
         new AlertDialog.Builder(this).setTitle("试运行此规则")
                 .setMessage("打开目标应用后，净屏会观察可读控件，并临时暂停此应用的自动处理。"
                         + (drafts.size() > 1 ? "请手动切换到各步骤对应的页面。" : "")
                         + "回到这里查看匹配结果。")
                 .setPositiveButton("开始并打开应用", (dialog, which) -> {
                     CleanerService service = CleanerService.get();
-                    if (service == null || !service.startRulePreview(drafts)) {
+                    if (!target.current(this)) return;
+                    if (service != current || !service.startRulePreview(drafts, target)) {
                         toast("暂时无法开始试运行，请在清理或点击完成后重试");
                         return;
                     }
-                    openInstalledApp(pkg);
+                    openInstalledApp(target.launch);
                 }).setNegativeButton("取消", null).show();
     }
     void showRulePreview() {
@@ -2145,12 +2035,12 @@ public final class MainActivity extends Activity {
                 : skipRuleDetails(rule);
         new AlertDialog.Builder(this).setTitle(title).setMessage(message)
                 .setPositiveButton(grouped ? "删除整组" : "删除", (confirm, which) -> {
-                    if (saveSkipRules(next, grouped ? "整组规则已删除" : "规则已删除") && editor != null) editor.dismiss();
+                    if (saveSkipRules(rules,next, grouped ? "整组规则已删除" : "规则已删除") && editor != null) editor.dismiss();
                 }).setNegativeButton("取消", null).show();
     }
-    boolean saveSkipRules(List<CustomSkipRule> rules, String success) {
+    boolean saveSkipRules(List<CustomSkipRule> expected,List<CustomSkipRule> rules, String success) {
         try {
-            store.saveCustomSkipRules(rules);
+            store.saveCustomSkipRules(expected,rules);
         } catch (IllegalArgumentException | IllegalStateException failure) {
             toast(failure.getMessage());
             return false;
@@ -2266,6 +2156,7 @@ public final class MainActivity extends Activity {
     }
     void previewSkipImport(List<CustomSkipRule> incoming, AlertDialog paste) {
         LinearLayout content = skipDialogContent();
+        String before=store.ruleBackupSnapshot();
         String existing;
         try { existing = "现有 " + store.customSkipRules().size() + " 条自定义规则"; }
         catch (IllegalArgumentException | IllegalStateException failure) { existing = "当前无法读取的自定义规则"; }
@@ -2280,7 +2171,10 @@ public final class MainActivity extends Activity {
                 .setNeutralButton("替换全部", (d,w)->new AlertDialog.Builder(this).setTitle("从备份替换全部规则？")
                         .setMessage("本机自定义规则将替换为这 "+incoming.size()+" 条。")
                         .setPositiveButton("确认替换",(confirm,button)->{
-                            if(saveSkipRules(incoming,"已从备份恢复 "+incoming.size()+" 条规则"))paste.dismiss();
+                            try{
+                                store.restoreCustomSkipRules(before,incoming);
+                                paste.dismiss();render();toast("已从备份恢复 "+incoming.size()+" 条规则");
+                            }catch(IllegalArgumentException|IllegalStateException invalid){toast(invalid.getMessage());}
                         }).setNegativeButton("取消",null).show());
         if(!incoming.isEmpty())choice.setPositiveButton("只添加新规则",(d,w)->{
             try{
@@ -2288,7 +2182,7 @@ public final class MainActivity extends Activity {
                 List<CustomSkipRule> merged=CustomSkipRule.appendNew(current,incoming);
                 int added=merged.size()-current.size();
                 if(added==0){toast("这些规则已经在本机了");return;}
-                if(saveSkipRules(merged,"已添加 "+added+" 条新规则"))paste.dismiss();
+                if(saveSkipRules(current,merged,"已添加 "+added+" 条新规则"))paste.dismiss();
             }catch(IllegalArgumentException|IllegalStateException invalid){toast(invalid.getMessage());}
         });
         choice.show();
@@ -2301,12 +2195,8 @@ public final class MainActivity extends Activity {
         preview.setTextIsSelectable(true);
         content.addView(preview);
         new AlertDialog.Builder(this).setTitle("导出规则 JSON").setView(scrollDialogContent(content))
-                .setPositiveButton("复制", (d, w) -> {
-                    ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-                    if (clipboard == null) { toast("剪贴板暂不可用"); return; }
-                    clipboard.setPrimaryClip(ClipData.newPlainText("净屏规则 JSON", json));
-                    toast("规则 JSON 已复制");
-                }).setNeutralButton("分享", (d, w) -> {
+                .setPositiveButton("复制", (d, w) -> copyPrivateText("净屏规则 JSON",json,"规则 JSON 已复制"))
+                .setNeutralButton("分享", (d, w) -> {
                     Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain")
                             .putExtra(Intent.EXTRA_SUBJECT, "净屏规则 JSON").putExtra(Intent.EXTRA_TEXT, json);
                     try { startActivity(Intent.createChooser(send, "分享净屏规则")); }
@@ -2335,14 +2225,11 @@ public final class MainActivity extends Activity {
     }
     void saveSupportCode(){
         if(Build.VERSION.SDK_INT<29){try{startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/jpeg").putExtra(Intent.EXTRA_TITLE,"净屏-赞赏码.jpg"),22);}catch(Exception e){toast("此系统没有可用的图片保存窗口");}return;}
-        android.net.Uri uri=null;
-        try{ContentValues values=new ContentValues();values.put(android.provider.MediaStore.Images.Media.DISPLAY_NAME,"净屏-赞赏码.jpg");values.put(android.provider.MediaStore.Images.Media.MIME_TYPE,"image/jpeg");values.put(android.provider.MediaStore.Images.Media.RELATIVE_PATH,Environment.DIRECTORY_PICTURES+"/净屏");values.put(android.provider.MediaStore.Images.Media.IS_PENDING,1);
-            uri=getContentResolver().insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI,values);if(uri==null)throw new java.io.IOException();
-            try(java.io.OutputStream output=getContentResolver().openOutputStream(uri)){copySupportCode(output);}
-            ContentValues ready=new ContentValues();ready.put(android.provider.MediaStore.Images.Media.IS_PENDING,0);if(getContentResolver().update(uri,ready,null,null)!=1)throw new java.io.IOException("相册未确认保存");toast("已保存到相册，可在微信扫一扫中选择图片");
-        }catch(Exception e){if(uri!=null)try{getContentResolver().delete(uri,null,null);}catch(Exception ignored){}toast("图片保存未完成，请检查可用存储空间后重试");}
+        DocumentExports.saveToPhotos(this);
     }
-    void copySupportCode(java.io.OutputStream output)throws java.io.IOException{if(output==null)throw new java.io.IOException("没有可用的保存位置");try(java.io.InputStream input=getAssets().open("support-code.jpg")){byte[] bytes=new byte[8192];int n;while((n=input.read(bytes))!=-1)output.write(bytes,0,n);}output.flush();}
+    void copySupportCode(java.io.OutputStream output)throws java.io.IOException{
+        DocumentExports.copySupportCode(this,output);
+    }
     Map<String, String> launcherApps() {
         Map<String, String> apps = new TreeMap<>();
         android.content.pm.PackageManager manager = getPackageManager();
@@ -2363,14 +2250,17 @@ public final class MainActivity extends Activity {
     }
     void skipExclusions(String mode) {
         String title = mode == null ? "排除应用 · 开屏与弹窗" : CustomSkipRule.SPLASH.equals(mode) ? "排除应用 · 开屏跳过" : "排除应用 · 弹窗处理";
-        chooseAppExclusions(title, mode == null ? store.splashExcluded() : store.skipExcluded(mode), "", excluded -> {
+        chooseAppExclusions(title, mode == null ? store.splashExcluded() : store.skipExcluded(mode), "", (added,removed) -> {
+            Set<String> excluded=mode==null?store.splashExcluded():store.skipExcluded(mode);
+            excluded.removeAll(removed);excluded.addAll(added);
             if (mode == null) store.setSplashExcluded(excluded); else store.setSkipExcluded(mode, excluded);
             render();
             toast("排除列表已保存");
         });
     }
-    private void chooseAppExclusions(String title, Set<String> excluded, String help,
-                                     java.util.function.Consumer<Set<String>> save) {
+    private void chooseAppExclusions(String title, Set<String> initial, String help,
+                                     java.util.function.BiConsumer<Set<String>,Set<String>> save) {
+        Set<String> excluded=new HashSet<>(initial);
         Map<String, String> applications = launcherApps();
         for (String pkg : excluded) applications.putIfAbsent(pkg, pkg);
         List<String> packages = new ArrayList<>(applications.keySet()), shown = new ArrayList<>();
@@ -2382,7 +2272,13 @@ public final class MainActivity extends Activity {
         list.setOnItemClickListener((p,v,position,id)->{String pkg=shown.get(position);if(list.isItemChecked(position))excluded.add(pkg);else excluded.remove(pkg);});
         watchSkipSearch(search, refresh);refresh.run();
         new AlertDialog.Builder(this).setTitle(title).setView(content)
-                .setPositiveButton("保存", (d, w) -> save.accept(excluded))
+                .setPositiveButton("保存", (d,w)->{
+                    Set<String> removed=new HashSet<>(initial);
+                    removed.removeAll(excluded);
+                    excluded.removeAll(initial);
+                    if(!removed.isEmpty()||!excluded.isEmpty())save.accept(excluded,removed);
+                    else render();
+                })
                 .setNegativeButton("取消", null).show();
     }
     void skipHistory(boolean popup) {
@@ -2437,11 +2333,13 @@ public final class MainActivity extends Activity {
         toast("已排除此应用");
     }
     private java.util.function.Consumer<RuleSample> comparison;
-    void clearComparison(){comparison=null;}
+    private int comparisonRequest;
+    void clearComparison(){comparison=null;comparisonRequest++;}
     void pickComparison(java.util.function.Consumer<RuleSample> selected){
+        comparisonRequest++;
         comparison=selected;
         try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),48);}
-        catch(ActivityNotFoundException e){comparison=null;toast("未找到文件选择器");}
+        catch(ActivityNotFoundException|SecurityException e){clearComparison();toast("未找到文件选择器");}
     }
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
@@ -2458,15 +2356,25 @@ public final class MainActivity extends Activity {
             return;
         }
         if(request==49){if(result==RESULT_OK&&data!=null&&data.getData()!=null)CommunityRulesPage.readFile(this,data.getData());return;}
-        if(request==48&&result!=RESULT_OK){clearComparison();return;}
+        if(request==48&&(result!=RESULT_OK||data==null||data.getData()==null)){clearComparison();return;}
         if((request==47||request==48)&&result==RESULT_OK&&data!=null&&data.getData()!=null){
+            int ticket=comparisonRequest;
+            java.util.function.Consumer<RuleSample> target=comparison;
+            if(request==48){
+                if(target==null)return;
+                comparison=null;
+            }
             android.net.Uri uri=data.getData();new Thread(()->{
                 try(java.io.InputStream in=getContentResolver().openInputStream(uri)){
                     RuleSample sample=SnapshotImport.read(in);runOnUiThread(()->{
-                        if(request==48){java.util.function.Consumer<RuleSample> use=comparison;clearComparison();if(use!=null&&!isDestroyed())use.accept(sample);return;}
-                        if(!isDestroyed())new AlertDialog.Builder(this).setTitle("回放哪种规则？")
+                        if(isDestroyed()||isFinishing())return;
+                        if(request==48){if(comparisonRequest==ticket)target.accept(sample);return;}
+                        new AlertDialog.Builder(this).setTitle("回放哪种规则？")
                             .setItems(new String[]{"开屏规则","弹窗规则"},(d,i)->SampleInspector.show(this,sample,i==0?"splash":"popup",null)).show();});
-                }catch(Exception failure){runOnUiThread(()->toast("未能读取样本：请选择净屏 JSON 或不含输入控件的 GKD 快照 JSON / ZIP"));}
+                }catch(Exception failure){runOnUiThread(()->{
+                    if(!isFinishing()&&!isDestroyed()&&(request!=48||ticket==comparisonRequest))
+                        toast("未能读取样本，请选择净屏 JSON 或不含输入控件的 GKD 快照 JSON / ZIP");
+                });}
             },"sample-read").start();return;
         }
         if (request == VPN_CONSENT) {
@@ -2481,21 +2389,6 @@ public final class MainActivity extends Activity {
         if (request == 20) pendingDiagnosticReport = null;
         if ((request != 19 && request != 20 && request != 21 && request!=22) || result != RESULT_OK || data == null || data.getData() == null) return;
         if (request == 20 && report == null) { toast("报告预览已失效，请重新生成"); return; }
-        try (java.io.OutputStream out = getContentResolver().openOutputStream(data.getData())) {
-            if (out == null) throw new IllegalStateException();
-            if(request==22){copySupportCode(out);toast("赞赏码已保存");return;}
-            if (request == 21) {
-                try (java.io.InputStream in = new java.io.FileInputStream(getApplicationInfo().sourceDir)) {
-                    byte[] buffer = new byte[8192];
-                    int length;
-                    while ((length = in.read(buffer)) != -1) out.write(buffer, 0, length);
-                }
-                out.flush();
-                toast("安装包已保存。请用手机自带文件管理找到它并覆盖安装，无需卸载");
-                return;
-            }
-            out.write((request == 20 ? report : store.export()).getBytes(StandardCharsets.UTF_8));
-            toast("报告已导出");
-        } catch (Exception e) { toast(request == 21 ? "安装包保存未完成，请重试" : request==22?"图片保存未完成，请重试":"导出未完成，请重试"); }
+        DocumentExports.write(this,data.getData(),request,report);
     }
 }

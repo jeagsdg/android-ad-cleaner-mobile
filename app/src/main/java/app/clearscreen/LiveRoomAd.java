@@ -24,6 +24,8 @@ final class LiveRoomAd {
         return false;
     }
     static boolean launchExit(String pkg,String act,AccessibilityNodeInfo root,AccessibilityNodeInfo n,Rect rect){
+        if(HUYA.equals(pkg)&&"com.duowan.kiwi.homepage.Homepage".equals(act))
+            return huyaLaunch(root,n,rect);
         if(!DOUYU.equals(pkg)||!("com.douyu.module.home.pages.main.MainActivity".equals(act)||"com.douyu.module.ad.launch.HotStartSplashActivity".equals(act)))return false;
         if(!on(root,n,rect)||!n.isClickable()||!n.isEnabled()||!childType(n,"TextView")||n.getChildCount()!=0
                 ||!SplashSkipper.skipLabel(label(n))||TimedAd.locked(n))return false;
@@ -35,6 +37,28 @@ final class LiveRoomAd {
             if("跳转详情页面".equals(label(c)))jump=true;
         }
         return art&&jump;
+    }
+    // Huya leaves its normal home controls visible behind a full-screen ad.
+    // Use the action on the labelled child, never the overlapping screen point.
+    private static boolean huyaLaunch(AccessibilityNodeInfo root,AccessibilityNodeInfo button,Rect screen){
+        if(!id(button,HUYA,"skip_time")||!on(root,button,screen)||!childType(button,"TextView")
+                ||!button.isClickable()||!button.isEnabled()||button.getChildCount()!=0||button.isLongClickable()
+                ||!SplashSkipper.skipLabel(label(button))||TimedAd.lockedControl(button))return false;
+        Rect box=PlayerAd.bounds(button);
+        if(!screen.contains(box)||box.left<screen.left+screen.width()*.62||box.bottom>screen.top+screen.height()*.22)return false;
+        AccessibilityNodeInfo panel=button.getParent();
+        if(id(panel,HUYA,"ad_widget_container"))panel=panel.getParent();
+        if(!id(panel,HUYA,"ad_container_layout")||!on(root,panel,screen)
+                ||!screen.equals(PlayerAd.bounds(panel)))return false;
+        boolean art=false,link=false;
+        for(AccessibilityNodeInfo child:UiDriver.walkComplete(panel)){
+            if(!on(root,child,screen))continue;
+            Rect b=PlayerAd.bounds(child);
+            if((id(child,HUYA,"splash_fake_bg")||id(child,HUYA,"container_ad_splash"))&&screen.equals(b))art=true;
+            if(id(child,HUYA,"click_area")&&child.isClickable()&&b.top>=screen.centerY())link=true;
+            if(id(child,HUYA,"skip_time")&&!child.equals(button))return false;
+        }
+        return art&&link;
     }
     static Hit find(AccessibilityNodeInfo root,String host,Rect screen,List<AccessibilityNodeInfo> nodes){
         String pkg=String.valueOf(root.getPackageName());

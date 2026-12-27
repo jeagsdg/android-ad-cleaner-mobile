@@ -114,7 +114,7 @@ public class ScreenTest {
     }
     @Test public void popupRulesAndPermissionReturnToPopupManagement() {
         MainActivity activity = Robolectric.buildActivity(MainActivity.class).setup().get();
-        clickFeature(activity, "使用中广告");
+        clickFeature(activity, "应用内广告");
         assertEquals(MainActivity.POPUP_MANAGEMENT, activity.tab);
         find(activity.getWindow().getDecorView(), "管理自定义规则").performClick();
         assertEquals(MainActivity.CUSTOM_RULES, activity.tab);
@@ -157,7 +157,7 @@ public class ScreenTest {
         ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class).setup();
         try {
             MainActivity activity = controller.get();
-            clickFeature(activity, "管理开屏跳过");
+            clickFeature(activity, "开屏跳过");
             clickFeature(activity, "关闭开屏跳过");
             assertFalse(store.splashEnabled());
             assertTrue(store.popupEnabled());
@@ -165,10 +165,22 @@ public class ScreenTest {
             assertNotNull(find(activity.body, "开启开屏跳过"));
         } finally {
             controller.pause().stop().destroy();
-            service.onDestroy();
+            CleanerServiceFixture.destroy(service);
         }
     }
-    @Test public void oneTapWorksAfterAccessibilityWasEnabledFirstAndPausesAndResumesBoth(){
+    private static void awaitRunning(MainActivity a,CleanerService service) throws Exception {
+        // Binding no longer parses the bundled rules on the UI thread.
+        if(!service.readyToSkip())assertNotNull(find(a.body,"正在准备规则"));
+        java.util.concurrent.ExecutorService loader=ReflectionHelpers.getField(service,"worker");
+        loader.submit(()->{}).get(20,java.util.concurrent.TimeUnit.SECONDS);
+        shadowOf(Looper.getMainLooper()).idle();
+        assertTrue(service.readyToSkip());
+        a.refreshHome();
+        assertEquals(0,a.tab);
+        assertNotNull(find(a.body,"正在运行"));
+    }
+
+    @Test public void oneTapWorksAfterAccessibilityWasEnabledFirstAndPausesAndResumesBoth() throws Exception {
         Context context=RuntimeEnvironment.getApplication();
         Store store=new Store(context);
         store.noteUpdateCheck(System.currentTimeMillis());
@@ -180,7 +192,7 @@ public class ScreenTest {
             assertNotNull(find(a.body,"无障碍已连接"));
             clickFeature(a,"一键开启");
             assertTrue(store.splashEnabled());assertTrue(store.popupEnabled());assertTrue(store.swipeAdsEnabled());
-            assertEquals(0,a.tab);assertNotNull(find(a.body,"正在运行"));
+            awaitRunning(a,service);
             assertFalse(store.allowBiliFeedback());assertFalse(store.allowAdDislike());
             assertFalse(new QuietPrompts(context).any());
             assertEquals(RecognitionSettings.Mode.BALANCED,new RecognitionSettings(context).mode());
@@ -188,9 +200,9 @@ public class ScreenTest {
             assertFalse(store.splashEnabled());assertFalse(store.popupEnabled());assertTrue(store.pausedFromWidget());
             clickFeature(a,"恢复广告处理");
             assertTrue(store.splashEnabled());assertTrue(store.popupEnabled());assertFalse(store.pausedFromWidget());
-        }finally{controller.pause().stop().destroy();service.onDestroy();}
+        }finally{controller.pause().stop().destroy();CleanerServiceFixture.destroy(service);}
     }
-    @Test public void oneTapBeforePermissionNeedsOnlyASystemGrantEvenAfterRecreation(){
+    @Test public void oneTapBeforePermissionNeedsOnlyASystemGrantEvenAfterRecreation() throws Exception {
         Store store=new Store(RuntimeEnvironment.getApplication());
         store.noteUpdateCheck(System.currentTimeMillis());
         ActivityController<MainActivity> controller=Robolectric.buildActivity(MainActivity.class).setup();
@@ -204,8 +216,8 @@ public class ScreenTest {
             assertNull(find(a.body,"正在运行"));
             controller.recreate();a=controller.get();
             service.onServiceConnected();a.permissionRefresh.run();
-            assertNotNull(find(a.body,"正在运行"));assertEquals(0,a.tab);
-        }finally{controller.pause().stop().destroy();service.onDestroy();}
+            awaitRunning(a,service);
+        }finally{controller.pause().stop().destroy();CleanerServiceFixture.destroy(service);}
     }
     @Test public void splashOnlyAndExistingOptOutsSurviveOneTapAndResume(){
         Context context=RuntimeEnvironment.getApplication();Store store=new Store(context);
@@ -217,12 +229,14 @@ public class ScreenTest {
             MainActivity a=controller.get();
             clickFeature(a,"只跳开屏");assertTrue(store.splashEnabled());assertFalse(store.popupEnabled());
             clickFeature(a,"暂停开屏跳过");assertFalse(store.splashEnabled());assertFalse(store.popupEnabled());
+            assertTrue(store.pausedFromWidget());
+            clickFeature(a,"恢复广告处理");assertTrue(store.splashEnabled());assertFalse(store.popupEnabled());
             a.showPage(MainActivity.PURIFY);clickFeature(a,"一键开启");
             assertTrue(store.splashEnabled());assertTrue(store.popupEnabled());
             assertFalse(store.swipeAdsEnabled());assertTrue(store.splashExcluded().contains("example.film"));
             store.setPopupEnabled(false);assertTrue(store.toggleFromWidget());a.showPage(0);
             clickFeature(a,"恢复广告处理");assertTrue(store.splashEnabled());assertFalse(store.popupEnabled());
-        }finally{controller.pause().stop().destroy();service.onDestroy();}
+        }finally{controller.pause().stop().destroy();CleanerServiceFixture.destroy(service);}
     }
     @Test public void historyShowsAnUnsentChangeWithoutARecoveryAction() {
         ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class).setup();
@@ -266,7 +280,7 @@ public class ScreenTest {
         ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class).setup();
         try {
             MainActivity activity = controller.get();
-            clickFeature(activity, "管理开屏跳过");
+            clickFeature(activity, "开屏跳过");
             assertEquals(MainActivity.SKIP_MANAGEMENT, activity.tab);
             clickFeature(activity, "管理应用与排除项");
             assertEquals(MainActivity.APP_ADS, activity.tab);
@@ -279,9 +293,9 @@ public class ScreenTest {
             assertEquals(MainActivity.SKIP_MANAGEMENT, recreated.tab);
 
             recreated.onBackPressed();
-            clickFeature(recreated, "应用广告管理");
+            clickFeature(recreated, "应用");
             assertEquals(MainActivity.APP_ADS, recreated.tab);
-            clickFeature(recreated, "返回首页");
+            clickFeature(recreated, "首页");
             assertEquals(0, recreated.tab);
         } finally {
             controller.pause().stop().destroy();
@@ -291,7 +305,7 @@ public class ScreenTest {
         ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class).setup();
         try {
             MainActivity activity = controller.get();
-            clickFeature(activity, "应用广告管理");
+            clickFeature(activity, "应用");
             int entries = new JSONArray(activity.store.asset("app-ad-coverage.json")).length();
             String catalogTitle = activity.getString(R.string.app_coverage_show_catalog, entries);
             Switch catalog = (Switch) find(activity.getWindow().getDecorView(), catalogTitle);
@@ -320,6 +334,7 @@ public class ScreenTest {
     }
     @Test public void appDetailOnlyShowsItsOwnDiagnosticAndCloseKeepsIt() {
         PackageInfo installed = new PackageInfo();
+        installed.firstInstallTime = installed.lastUpdateTime = 100;
         installed.packageName = "tv.danmaku.bili";
         shadowOf(RuntimeEnvironment.getApplication().getPackageManager()).installPackage(installed);
         Bundle state = new Bundle();
@@ -327,7 +342,7 @@ public class ScreenTest {
         state.putString("appAdSelected", installed.packageName);
         ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class).setup(state);
         String other = "com.example.other";
-        SkipDiagnostics.startLocal(other, 42);
+        SkipDiagnostics.LOCAL.start(other, 42);
         try {
             MainActivity activity = controller.get();
             clickFeature(activity, "开屏漏跳诊断");
@@ -527,6 +542,9 @@ public class ScreenTest {
             activity.applyUpdateCheckResult(currentPage, release);
             assertEquals(MainActivity.UPDATE_PAGE, activity.tab);
             assertNotNull(find(activity.body, "下载更新"));
+            View downloadPage=activity.body;
+            activity.applyUpdateCheckResult(null,store.cachedRelease());
+            assertSame(downloadPage,activity.body);
         } finally {
             controller.pause().stop().destroy();
         }

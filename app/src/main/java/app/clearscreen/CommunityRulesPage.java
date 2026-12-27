@@ -6,6 +6,16 @@ import org.json.*;
 import java.util.*;
 
 final class CommunityRulesPage {
+    // Older sources may contain the same condition in different field orders.
+    // A single stored choice must have just one switch in the editor.
+    static List<CustomSkipRule> choices(String raw){
+        Map<String,CustomSkipRule> unique=new LinkedHashMap<>();
+        for(CustomSkipRule r:CustomSkipRule.subscriptionRules(raw)){
+            String key=CommunityRules.key(r);
+            if(!r.paused||!unique.containsKey(key))unique.put(key,r);
+        }
+        return new ArrayList<>(unique.values());
+    }
     static void show(MainActivity a){
         a.header("规则工具","我的订阅","每个来源单独管理。先看将启用的规则，再决定是否应用。");
         LinearLayout actions=a.card(a.body);
@@ -22,67 +32,86 @@ final class CommunityRulesPage {
         if(sources.length()==0)a.paragraph(actions,"还没有订阅。可以使用净屏规则备份，或兼容的 GKD 应用开屏规则。");
         List<String> keys=new ArrayList<>();sources.keys().forEachRemaining(keys::add);Collections.sort(keys);
         for(String key:keys){
+            Object snapshot=sources.opt(key);
             JSONObject row=sources.optJSONObject(key);LinearLayout c=a.card(a.body);
             List<CustomSkipRule> imported;
             try{
                 if(row==null)throw new IllegalArgumentException();
-                imported=CustomSkipRule.subscriptionRules(row.optString("rules"));
+                imported=choices(row.optString("rules"));
             }catch(IllegalArgumentException unreadable){
                 a.paragraph(c,key+"\n这份订阅的本机副本无法读取，已跳过。");
                 a.linkAction(c,"移除这份订阅",()->new AlertDialog.Builder(a).setTitle("移除这个来源？")
-                        .setNegativeButton("取消",null).setPositiveButton("移除",(d,v)->change(a,key,"remove")).show());
+                        .setNegativeButton("取消",null).setPositiveButton("移除",(d,v)->change(a,key,snapshot,"remove")).show());
                 continue;
             }
             a.paragraph(c,row.optBoolean("enabled")?"已启用":"已暂停");c.addView(a.heading(row.optString("name"),20,MainActivity.INK));
             Set<String> disabled=CommunityRules.disabled(row);int selected=0;
-            for(CustomSkipRule rule:imported)if(!disabled.contains(CommunityRules.key(rule)))selected++;
+            int paused=0;
+            for(CustomSkipRule rule:imported){
+                if(rule.paused)paused++;
+                else if(!disabled.contains(CommunityRules.key(rule)))selected++;
+            }
             a.paragraph(c,key+"\n已选 "+selected+" / "+imported.size()+" 条规则 · 来源版本 "+row.optInt("version"));
-            a.linkAction(c,"管理单条规则",()->manage(a,key));
-            if(row.has("previous"))a.linkAction(c,"恢复上一版",()->restore(a,key));
-            a.linkAction(c,row.optBoolean("enabled")?"暂停此订阅":"启用此订阅",()->change(a,key,row.optBoolean("enabled")?"off":"on"));
+            if(paused>0)a.paragraph(c,"其中 "+paused+" 条由来源暂停，恢复后才可选用。");
+            if(paused<imported.size())a.linkAction(c,"管理单条规则",()->manage(a,key,row));
+            if(row.has("previous"))a.linkAction(c,"恢复上一版",()->restore(a,key,row));
+            a.linkAction(c,row.optBoolean("enabled")?"暂停此订阅":"启用此订阅",()->change(a,key,snapshot,row.optBoolean("enabled")?"off":"on"));
             if(key.startsWith("https://")&&a.networkFilterAvailable()){
                 int pending=row.optInt("available",-1);a.linkAction(c,pending>row.optInt("version")?"查看新版 "+pending+" 的变更":"检查更新",()->fetch(a,key));
                 a.historyToggle(c,"每天检查这个来源",row.optBoolean("checkUpdates"),on->{
-                    try{JSONObject all=CommunityRules.all(a),r=all.getJSONObject(key);r.put("checkUpdates",on);
-                        CommunityRules.save(a,all);if(on)SourceChecks.onForeground(a);}
-                    catch(Exception e){a.toast("检查偏好未保存");}
+                    try{JSONObject all=CommunityRules.all(a);
+                        if(!current(a,all,key,snapshot))return;
+                        all.getJSONObject(key).put("checkUpdates",on);
+                        CommunityRules.save(a,all);if(on)SourceChecks.onForeground(a);a.render();}
+                    catch(Exception e){a.toast("检查偏好未保存");a.render();}
                 });
             }
-            a.linkAction(c,"移除此来源",()->new AlertDialog.Builder(a).setMessage("移除订阅及其规则？本地手写规则会保留。").setNegativeButton("取消",null).setPositiveButton("移除",(d,v)->change(a,key,"remove")).show());
+            a.linkAction(c,"移除此来源",()->new AlertDialog.Builder(a).setMessage("移除订阅及其规则？本地手写规则会保留。").setNegativeButton("取消",null).setPositiveButton("移除",(d,v)->change(a,key,snapshot,"remove")).show());
         }
     }
-    private static void manage(MainActivity a,String key){
+    private static void manage(MainActivity a,String key,JSONObject src){
         try{
-            JSONObject src=CommunityRules.all(a).getJSONObject(key);
-            List<CustomSkipRule> rules=CustomSkipRule.subscriptionRules(src.getString("rules"));
+            List<CustomSkipRule> rules=choices(src.getString("rules"));
+            rules.removeIf(rule->rule.paused);
+            if(rules.isEmpty()){a.toast("来源暂无可启用的规则");a.render();return;}
             String[] labels=new String[rules.size()];boolean[] checked=new boolean[labels.length];
             Set<String> off=CommunityRules.disabled(src);
             for(int i=0;i<labels.length;i++){CustomSkipRule r=rules.get(i);
                 labels[i]=r.pkg+"\n"+(r.label.isEmpty()?r.viewId:r.label);checked[i]=!off.contains(CommunityRules.key(r));}
             new AlertDialog.Builder(a).setTitle("管理单条规则").setMultiChoiceItems(labels,checked,(d,i,b)->checked[i]=b)
                     .setNegativeButton("取消",null).setPositiveButton("保存",(d,v)->{
-                        try{JSONObject all=CommunityRules.all(a),current=all.getJSONObject(key);
-                            if(!current.getString("rules").equals(src.getString("rules"))){a.toast("订阅已变更，请重新选择");return;}
+                        try{JSONObject all=CommunityRules.all(a);
+                            if(!current(a,all,key,src))return;
+                            JSONObject current=all.getJSONObject(key);
                             for(int i=0;i<checked.length;i++){String k=CommunityRules.key(rules.get(i));if(checked[i])off.remove(k);else off.add(k);}
                             current.put("disabled",new JSONArray(off));CommunityRules.save(a,all);a.render();
                         }catch(Exception failed){a.toast("单条规则未保存");}
                     }).show();
         }catch(Exception e){a.toast("无法读取订阅规则");}
     }
-    private static void restore(MainActivity a,String key){
-        JSONObject src=CommunityRules.all(a).optJSONObject(key);if(src==null)return;
+    private static void restore(MainActivity a,String key,JSONObject src){
         JSONObject previous=src.optJSONObject("previous");if(previous==null)return;
         new AlertDialog.Builder(a).setTitle("恢复上一版？")
                 .setMessage("将使用来源版本 "+previous.optInt("version")+" 的规则，保留你现在的暂停和单条启停选择。")
                 .setNegativeButton("取消",null).setPositiveButton("恢复",(d,v)->{
-                    try{JSONObject all=CommunityRules.all(a),current=all.getJSONObject(key);
-                        if(!current.getJSONObject("previous").toString().equals(previous.toString())){a.toast("订阅已变更，请重新查看");return;}
+                    try{JSONObject all=CommunityRules.all(a);
+                        if(!current(a,all,key,src))return;
+                        JSONObject current=all.getJSONObject(key);
                         all.put(key,CommunityRules.restore(current));CommunityRules.save(a,all);a.render();
                     }catch(Exception e){a.toast("没有可恢复的版本");}
                 }).show();
     }
-    private static void change(MainActivity a,String key,String action){
-        try{JSONObject all=CommunityRules.all(a);if(action.equals("remove"))all.remove(key);else all.getJSONObject(key).put("enabled",action.equals("on"));
+    // Pair the action with the snapshot the user saw, not just a reusable URL.
+    private static boolean current(MainActivity a,JSONObject all,String key,Object expected){
+        Object actual=all.opt(key);
+        if(actual!=null&&expected!=null&&actual.getClass()==expected.getClass()
+                &&actual.toString().equals(expected.toString()))return true;
+        a.toast("订阅已变更，请重新查看");a.render();return false;
+    }
+    private static void change(MainActivity a,String key,Object expected,String action){
+        try{JSONObject all=CommunityRules.all(a);
+            if(!current(a,all,key,expected))return;
+            if(action.equals("remove"))all.remove(key);else all.getJSONObject(key).put("enabled",action.equals("on"));
             CommunityRules.save(a,all);a.render();}catch(Exception e){a.toast("未能修改订阅");}
     }
     static void readFile(MainActivity a,android.net.Uri uri){
@@ -131,7 +160,8 @@ final class CommunityRulesPage {
                 msg.append("\n• ").append(r.pkg).append("　").append(r.label.isEmpty()?r.viewId:r.label);
                 if(r.scope!=null)msg.append("\n  ").append(r.scope.describe());
             }
-            if(!p.omitted.isEmpty())msg.append("\n\n跳过的条件（未启用）：\n").append(android.text.TextUtils.join("\n",new LinkedHashSet<>(p.omitted)));
+            if(!p.omitted.isEmpty())msg.append("\n\n有 ").append(p.omittedCount).append(" 个条件未启用，按原因列出示例\n")
+                    .append(android.text.TextUtils.join("\n",p.omitted));
             if(prev!=null&&prev.has("id")&&(p.subscriptionId==null||prev.getLong("id")!=p.subscriptionId)){
                 throw new IllegalArgumentException("来源的订阅 ID 已变化；请核对来源，原有规则已保留。");
             }

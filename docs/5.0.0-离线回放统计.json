@@ -1,0 +1,485 @@
+{
+  "membership": {
+    "positive_checks": 623,
+    "control_and_wait_checks": 249,
+    "positive_only_trees": 598,
+    "control_only_trees": 248,
+    "both_types_trees": 1,
+    "overlapping_checks": 25,
+    "distinct_trees": 847,
+    "clock_already_scored": 12,
+    "clock_prior_review": 2,
+    "clock_added_to_review": 20
+  },
+  "versions": {
+    "baseline": {
+      "all": {
+        "trees": 2518,
+        "complete": 2517,
+        "selected": 876
+      },
+      "formal": {
+        "trees": 847,
+        "complete": 847,
+        "selected": 573
+      },
+      "remaining": {
+        "trees": 1671,
+        "complete": 1670,
+        "selected": 303
+      },
+      "previous_review_only": {
+        "trees": 74,
+        "complete": 74,
+        "selected": 4
+      },
+      "candidates": {
+        "trees": 25,
+        "complete": 25,
+        "selected": 12
+      },
+      "clock_outside_previous": {
+        "trees": 20,
+        "complete": 20,
+        "selected": 5
+      },
+      "untagged": {
+        "trees": 1552,
+        "complete": 1551,
+        "selected": 282
+      },
+      "clock_all": {
+        "trees": 34,
+        "complete": 34,
+        "selected": 11
+      },
+      "changes_to_candidate": {
+        "added": 28,
+        "removed": 1,
+        "same_node": 18,
+        "retargeted": 0,
+        "guard_only": 0,
+        "added_formal": 22,
+        "added_candidates": 4,
+        "added_clock_outside_previous": 2,
+        "added_untagged": 0
+      }
+    },
+    "previous": {
+      "all": {
+        "trees": 2518,
+        "complete": 2517,
+        "selected": 901
+      },
+      "formal": {
+        "trees": 847,
+        "complete": 847,
+        "selected": 594
+      },
+      "remaining": {
+        "trees": 1671,
+        "complete": 1670,
+        "selected": 307
+      },
+      "previous_review_only": {
+        "trees": 74,
+        "complete": 74,
+        "selected": 4
+      },
+      "candidates": {
+        "trees": 25,
+        "complete": 25,
+        "selected": 16
+      },
+      "clock_outside_previous": {
+        "trees": 20,
+        "complete": 20,
+        "selected": 5
+      },
+      "untagged": {
+        "trees": 1552,
+        "complete": 1551,
+        "selected": 282
+      },
+      "clock_all": {
+        "trees": 34,
+        "complete": 34,
+        "selected": 12
+      },
+      "changes_to_candidate": {
+        "added": 2,
+        "removed": 0,
+        "same_node": 0,
+        "retargeted": 0,
+        "guard_only": 0,
+        "added_formal": 0,
+        "added_candidates": 0,
+        "added_clock_outside_previous": 2,
+        "added_untagged": 0
+      }
+    },
+    "interim": {
+      "all": {
+        "trees": 2518,
+        "complete": 2517,
+        "selected": 903
+      },
+      "formal": {
+        "trees": 847,
+        "complete": 847,
+        "selected": 594
+      },
+      "remaining": {
+        "trees": 1671,
+        "complete": 1670,
+        "selected": 309
+      },
+      "previous_review_only": {
+        "trees": 74,
+        "complete": 74,
+        "selected": 4
+      },
+      "candidates": {
+        "trees": 25,
+        "complete": 25,
+        "selected": 16
+      },
+      "clock_outside_previous": {
+        "trees": 20,
+        "complete": 20,
+        "selected": 7
+      },
+      "untagged": {
+        "trees": 1552,
+        "complete": 1551,
+        "selected": 282
+      },
+      "clock_all": {
+        "trees": 34,
+        "complete": 34,
+        "selected": 14
+      },
+      "changes_to_candidate": {
+        "added": 0,
+        "removed": 0,
+        "same_node": 0,
+        "retargeted": 0,
+        "guard_only": 0,
+        "added_formal": 0,
+        "added_candidates": 0,
+        "added_clock_outside_previous": 0,
+        "added_untagged": 0
+      }
+    },
+    "candidate": {
+      "all": {
+        "trees": 2518,
+        "complete": 2517,
+        "selected": 903
+      },
+      "formal": {
+        "trees": 847,
+        "complete": 847,
+        "selected": 594
+      },
+      "remaining": {
+        "trees": 1671,
+        "complete": 1670,
+        "selected": 309
+      },
+      "previous_review_only": {
+        "trees": 74,
+        "complete": 74,
+        "selected": 4
+      },
+      "candidates": {
+        "trees": 25,
+        "complete": 25,
+        "selected": 16
+      },
+      "clock_outside_previous": {
+        "trees": 20,
+        "complete": 20,
+        "selected": 7
+      },
+      "untagged": {
+        "trees": 1552,
+        "complete": 1551,
+        "selected": 282
+      },
+      "clock_all": {
+        "trees": 34,
+        "complete": 34,
+        "selected": 14
+      }
+    }
+  },
+  "formal_checks": {
+    "history_positive": {
+      "total": 296,
+      "passed": 295
+    },
+    "history_negative": {
+      "total": 156,
+      "passed": 156
+    },
+    "targeted_splash": {
+      "total": 164,
+      "passed": 164
+    },
+    "targeted_popup": {
+      "total": 87,
+      "passed": 87
+    },
+    "independent_splash": {
+      "total": 6,
+      "passed": 6
+    },
+    "independent_panel": {
+      "total": 7,
+      "passed": 7
+    },
+    "independent_update_control": {
+      "total": 3,
+      "passed": 3
+    },
+    "independent_offscreen_control": {
+      "total": 1,
+      "passed": 1
+    },
+    "supplement_positive": {
+      "total": 31,
+      "passed": 29
+    },
+    "supplement_negative": {
+      "total": 28,
+      "passed": 28
+    },
+    "supplement_parcel_positive": {
+      "total": 3,
+      "passed": 3
+    },
+    "supplement_video_control": {
+      "total": 4,
+      "passed": 4
+    },
+    "lookalike_controls": {
+      "total": 20,
+      "passed": 20
+    },
+    "holdout_positive": {
+      "total": 17,
+      "passed": 17
+    },
+    "holdout_wait": {
+      "total": 2,
+      "passed": 2
+    },
+    "holdout_no_selection": {
+      "total": 17,
+      "passed": 16
+    },
+    "feedback_entry": {
+      "total": 6,
+      "passed": 6
+    },
+    "feedback_row": {
+      "total": 6,
+      "passed": 6
+    },
+    "feedback_control": {
+      "total": 18,
+      "passed": 18
+    }
+  },
+  "observations": {
+    "independent_unscored": 64,
+    "independent_unscored_selected": 0,
+    "inferred_only": 1,
+    "inferred_matched": 1,
+    "holdout_recheck": 1,
+    "holdout_review": 8
+  },
+  "holdout_audit": {
+    "all_trees": 45,
+    "explicit_control_trees": 15,
+    "explicit_control_nodes": 23,
+    "explicit_control_nodes_selected": 0,
+    "new_annotations": 32,
+    "timeline_checks": 12,
+    "reviewed_after_redaction": 1
+  },
+  "feedback_audit": {
+    "all_trees": 30,
+    "passed": 30,
+    "setting_states": 4,
+    "forbidden_selected": 0,
+    "node_actions": 0
+  },
+  "archive": {
+    "source_files": 3543,
+    "unique_trees": 2525,
+    "apps": 825,
+    "eligible": 2518,
+    "excluded_missing_attributes": 7,
+    "complete": 2517,
+    "formal_apps": 497,
+    "previously_scored": 847,
+    "without_previous_branch_truth": 1671,
+    "direct_rows": 2216,
+    "additional_trees": 308,
+    "additional_trees_selected": 240,
+    "additional_incomplete": 0
+  },
+  "candidate_review": {
+    "targets": {
+      "total": 8,
+      "passed": 7
+    },
+    "protected": {
+      "total": 6,
+      "passed": 5
+    },
+    "unscored": 11
+  },
+  "clock_review": {
+    "nearby_trees": 85,
+    "nearby_changed_from_interim": 0,
+    "total": 34,
+    "avoid_overlaps": 0,
+    "locked": {
+      "trees": 6,
+      "focus_selected": 0
+    },
+    "released": {
+      "trees": 1,
+      "focus_selected": 1
+    },
+    "nominated": {
+      "trees": 2,
+      "focus_selected": 2
+    },
+    "protected": {
+      "trees": 6,
+      "focus_selected": 0
+    },
+    "counter_only": {
+      "trees": 4,
+      "focus_selected": 4
+    },
+    "paired": {
+      "trees": 6,
+      "focus_selected": 5
+    },
+    "uncertain": {
+      "trees": 7,
+      "focus_selected": 0
+    },
+    "swipe": {
+      "trees": 1,
+      "focus_selected": 0
+    },
+    "host_difference": {
+      "trees": 1,
+      "focus_selected": 0
+    }
+  },
+  "priority": {
+    "apps": 8,
+    "archived": 191,
+    "complete": 188,
+    "history_positive": 30,
+    "history_negative": 27,
+    "history_regressed": 0,
+    "paired_captures": 19
+  },
+  "synthetic_and_original_controls": {
+    "neighbor_positive": {
+      "total": 4,
+      "passed": 4
+    },
+    "neighbor_control": {
+      "total": 82,
+      "passed": 82
+    },
+    "neighbor_unscored": 20,
+    "neighbor_unscored_selected": 11,
+    "safety": {
+      "total": 31,
+      "passed": 31
+    },
+    "safety_modified": 28,
+    "boundary": {
+      "total": 32,
+      "passed": 32
+    },
+    "window_checks": 11,
+    "clock_checks": 11,
+    "overlap_checks": 10
+  },
+  "swipe": {
+    "complete": 2517,
+    "simulated": 859,
+    "simulated_base_trees": 538,
+    "historical_negative": 156,
+    "historical_negative_ready": 0,
+    "historical_negative_simulated": 43,
+    "crash_recheck_raw": 35,
+    "crash_recheck_simulated": 17,
+    "crash_recheck_ready": 0,
+    "ready_without_simulation": 0,
+    "ready_with_simulation": 1,
+    "changed_fields_rows_against_baseline": 9,
+    "changed_trees_against_baseline": 5,
+    "ready_trees_with_any_condition": 1,
+    "locked_trees_with_any_condition": 1
+  },
+  "mock_service": {
+    "scenarios": 5,
+    "events": 7,
+    "with_node_action": 3,
+    "gestures": 0,
+    "raw_actions": 0
+  },
+  "mobileviews": {
+    "checked": 12435,
+    "rotated": 12164,
+    "selected": 0,
+    "incomplete": 0
+  },
+  "previous_comparison": {
+    "tables": 13,
+    "identical": 11,
+    "rows": 18398,
+    "changes": 2
+  },
+  "host_observations": {
+    "store": {
+      "trees": 18,
+      "selected": 12,
+      "changed_from_interim": 0,
+      "keyword_flags": 0
+    },
+    "login": {
+      "trees": 6,
+      "selected": 2,
+      "changed_from_interim": 0,
+      "keyword_flags": 0
+    },
+    "pay": {
+      "trees": 1,
+      "selected": 0,
+      "changed_from_interim": 0,
+      "keyword_flags": 0
+    }
+  },
+  "bundled_replay": {
+    "tables": 7,
+    "recorded_rows": 396,
+    "identical_to_baseline": 5,
+    "added_rows": 2,
+    "same_node_rows": 7,
+    "added_trees": 2,
+    "same_node_trees": 6
+  }
+}

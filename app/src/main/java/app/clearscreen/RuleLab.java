@@ -146,7 +146,7 @@ final class RuleLab {
                     String text=replacement.text!=null?replacement.text:replacement.desc==null?"":replacement.desc;
                     String message=(rule.mode.equals("splash")?"开屏":"弹窗")+"按钮写着「"+text+"」。"
                             +(data.containsKey("prompt")?"独立提示是「"+data.getString("prompt")+"」。":"");
-                    AiRuleDraft.open(a,a.store.customSkipRules(),rule.pkg,message);
+                    a.draftRuleForApp(rule.pkg,message);
                 });
             }
             box.show();

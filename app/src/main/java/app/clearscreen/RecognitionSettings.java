@@ -32,7 +32,11 @@ final class RecognitionSettings {
         String name=prefs.getString("mode",Mode.BALANCED.name());
         try{return Mode.valueOf(name);}catch(IllegalArgumentException unknown){return Mode.BALANCED;}
     }
-    void mode(Mode value){prefs.edit().putString("mode",value.name()).apply();}
+    void mode(Mode value){
+        SharedPreferences.Editor edit=prefs.edit().putString("mode",value.name());
+        if(value==Mode.ENHANCED)edit.remove("disabled-bundle");
+        edit.apply();
+    }
     Mode mode(String pkg){
         Mode global=mode();
         if(global==Mode.CAREFUL)return global;
@@ -64,7 +68,7 @@ final class RecognitionSettings {
     void allowSwipe(String pkg,boolean enabled){
         prefs.edit().putBoolean(SWIPE+pkg,enabled&&allowed(pkg)&&neural()).apply();
     }
-    private long installation(String pkg){
+    long installation(String pkg){
         try{return context.getPackageManager().getPackageInfo(pkg,0).firstInstallTime;}
         catch(android.content.pm.PackageManager.NameNotFoundException|SecurityException e){return -1L;}
     }
@@ -72,6 +76,28 @@ final class RecognitionSettings {
         Set<String> apps=new HashSet<>(prefs.getStringSet(APPROVED,Collections.emptySet()));
         apps.removeIf(pkg->installation(pkg)!=prefs.getLong("install:"+pkg,-2L));
         return apps;
+    }
+    /** All selections come from one visible confirmation. An uninstall while
+     * the picker is open must not transfer permission to a replacement app. */
+    int grant(java.util.Map<String,Long> selected,boolean draw,boolean swipe){
+        if(Build.VERSION.SDK_INT<30||selected.isEmpty())return 0;
+        Set<String> approved=new HashSet<>(prefs.getStringSet(APPROVED,Collections.emptySet()));
+        SharedPreferences.Editor edit=prefs.edit();
+        int count=0;
+        for(java.util.Map.Entry<String,Long> item:selected.entrySet()){
+            String pkg=item.getKey();
+            long stamp=item.getValue();
+            if(stamp<=0||CustomSkipRule.protectedPackage(pkg)||pkg.equals(context.getPackageName())
+                    ||stamp!=installation(pkg))continue;
+            boolean same=approved.contains(pkg)&&prefs.getLong("install:"+pkg,-2L)==stamp;
+            approved.add(pkg);count++;
+            edit.putLong("install:"+pkg,stamp).remove("mode:"+pkg)
+                    .putBoolean(DRAWN+pkg,draw||same&&prefs.getBoolean(DRAWN+pkg,false))
+                    .putBoolean(SWIPE+pkg,swipe||same&&prefs.getBoolean(SWIPE+pkg,false));
+        }
+        if(count!=0)edit.putStringSet(APPROVED,approved).putString("mode",Mode.ENHANCED.name())
+                .remove("disabled-bundle").remove("legacy-template").apply();
+        return count;
     }
     void approve(String pkg,boolean allow){
         Set<String> apps=approved();
@@ -88,8 +114,11 @@ final class RecognitionSettings {
     private AtomicFile file(boolean neural){
         return new AtomicFile(new File(context.getNoBackupFilesDir(),neural?"exit-vision-v2.json":"exit-vision-v1.json"));
     }
-    boolean installed(){return neural()||file(false).getBaseFile().isFile();}
-    boolean neural(){return file(true).getBaseFile().isFile();}
+    boolean installed(){return !prefs.getBoolean("disabled-bundle",false);}
+    boolean neural(){return installed()&&!prefs.getBoolean("legacy-template",false);}
+    void useBundle(){
+        prefs.edit().remove("disabled-bundle").remove("legacy-template").apply();
+    }
     private static byte[] read(InputStream stream)throws IOException{
         if(stream==null)throw new IOException("无法读取识别包");
         try(InputStream input=stream;ByteArrayOutputStream out=new ByteArrayOutputStream()){
@@ -129,6 +158,7 @@ final class RecognitionSettings {
                 for(String key:prefs.getAll().keySet())if(key.startsWith(DRAWN)||key.startsWith(SWIPE))edit.remove(key);
                 edit.apply();
             }
+            prefs.edit().remove("disabled-bundle").putBoolean("legacy-template",!upgraded).apply();
             file(!upgraded).delete();
             loadedPath=update.getBaseFile().getAbsolutePath();
             loaded=model;
@@ -136,10 +166,14 @@ final class RecognitionSettings {
     }
     ExitReader reader()throws IOException{
         synchronized(RecognitionSettings.class){
-            AtomicFile stored=file(neural());
-            String path=stored.getBaseFile().getAbsolutePath();
+            if(!installed())throw new IOException("视觉辅助已关闭");
+            boolean bundled=neural();
+            AtomicFile stored=file(false);
+            String path=bundled?"asset:"+ExitNetwork.PATH:stored.getBaseFile().getAbsolutePath();
             if(loaded==null||!path.equals(loadedPath)){
-                loaded=new ExitReader(read(stored.openRead()));
+                // The same pinned v2 model ships in both APKs. Decode only on the
+                // recognition worker after a permitted ad surface is observed.
+                loaded=new ExitReader(read(bundled?context.getAssets().open("exit-vision-v2.json"):stored.openRead()));
                 loadedPath=path;
             }
             return loaded;
@@ -148,7 +182,8 @@ final class RecognitionSettings {
     void uninstall(){
         synchronized(RecognitionSettings.class){
             file(true).delete();file(false).delete();loaded=null;loadedPath=null;
-            SharedPreferences.Editor edit=prefs.edit().putString("mode",Mode.BALANCED.name()).remove(APPROVED);
+            SharedPreferences.Editor edit=prefs.edit().putString("mode",Mode.BALANCED.name()).remove(APPROVED)
+                    .putBoolean("disabled-bundle",true).remove("legacy-template");
             for(String key:prefs.getAll().keySet())if(key.startsWith("install:")||key.startsWith(DRAWN)||key.startsWith(SWIPE))edit.remove(key);
             edit.apply();
         }

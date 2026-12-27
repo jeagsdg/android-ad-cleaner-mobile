@@ -3,4 +3,12 @@
     <item type="id" name="layout_logo" />
     <item type="id" name="tv_ad_logo" />
     <item type="id" name="icon_close" />
+    <item type="id" name="fl_third_splash_container" />
+    <item type="id" name="ksad_splash_root_container" />
+    <item type="id" name="btn_splash_skip" />
+    <item type="id" name="badge_glyph" />
+    <item type="id" name="unknown_control" />
+    <item type="id" name="main_adv_background" />
+    <item type="id" name="adver_image_view" />
+    <item type="id" name="skip_ad_text_view" />
 </resources>

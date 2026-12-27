@@ -76,7 +76,7 @@ final class ServiceHealth {
         a.linkAction(form,"调整检查频率",()->{dialog.dismiss();new RecognitionPage(a).open();});
         String report="净屏 "+a.store.appVersion()+" · Android "+Build.VERSION.RELEASE+"\n机型 "+Build.MANUFACTURER+" "+Build.MODEL
                 +"\n"+state+"\n已记录断连 "+lost+" 次\n省电模式 "+(saver?"开":"关")+"\n开屏跳过 "+(a.store.splashEnabled()?"开":"关")
-                +"\n使用中广告 "+(a.store.popupEnabled()?"开":"关")+"\n识别方式 "+RecognitionPage.modeName(new RecognitionSettings(a).mode());
+                +"\n应用内广告 "+(a.store.popupEnabled()?"开":"关")+"\n识别方式 "+RecognitionPage.modeName(new RecognitionSettings(a).mode());
         a.linkAction(form,"生成脱敏诊断",()->new AlertDialog.Builder(a).setTitle("核对诊断内容").setMessage(report)
                 .setPositiveButton("复制",(box,i)->a.copyDiagnosticText("净屏运行诊断",report)).setNegativeButton("返回",null).show());
         dialog.show();

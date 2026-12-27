@@ -24,6 +24,18 @@ public final class CleanerService extends AccessibilityService {
     private int resultTab=1;
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private final Handler main=new Handler(Looper.getMainLooper());
+    private boolean watchingScreen;
+    private final BroadcastReceiver screenOff=new BroadcastReceiver(){
+        @Override public void onReceive(Context context,Intent intent){
+            if(!Intent.ACTION_SCREEN_OFF.equals(intent.getAction()))return;
+            if(busy){
+                returnToResults=false;
+                stopFor("手机已熄屏，任务已暂停");
+            }
+            if(picker!=null)picker.close();
+            if(skipper!=null)skipper.screenOff();
+        }
+    };
     private LinearLayout overlay;private TextView overlayText;
     private SplashSkipper skipper;
     RulePicker picker;
@@ -33,9 +45,13 @@ public final class CleanerService extends AccessibilityService {
     }
     String latestConfirmed(){return skipper==null?"":skipper.latestConfirmed();}
     String lastAdOutcome(String pkg,boolean splash){return skipper==null?"":skipper.lastOutcome(pkg,splash);}
+    String lastAdOutcome(String pkg){return skipper==null?"":skipper.lastOutcome(pkg);}
     String recentAdApp(){return skipper==null?"":skipper.recentApp();}
-    boolean startRulePreview(List<CustomSkipRule> drafts) {
-        return skipper != null && skipper.startRulePreview(drafts);
+    List<String> recentAdApps(){return skipper==null?Collections.emptyList():skipper.recentApps();}
+    LearnedExit learning(){return skipper==null?null:skipper.learned;}
+    boolean readyToSkip(){return skipper!=null&&skipper.readyToSkip();}
+    boolean startRulePreview(List<CustomSkipRule> drafts, LaunchTarget target) {
+        return skipper != null && skipper.startRulePreview(drafts, target);
     }
     @Override protected void onServiceConnected(){
         if(picker!=null)picker.close();
@@ -49,6 +65,12 @@ public final class CleanerService extends AccessibilityService {
         RulePacks loaded=RulePacks.cached(this);
         SplashSkipper current=new SplashSkipper(this,loaded);
         skipper=current;
+        if(!watchingScreen){
+            IntentFilter filter=new IntentFilter(Intent.ACTION_SCREEN_OFF);
+            if(Build.VERSION.SDK_INT>=33)registerReceiver(screenOff,filter,Context.RECEIVER_NOT_EXPORTED);
+            else registerReceiver(screenOff,filter);
+            watchingScreen=true;
+        }
         if(loaded==null){
             Context app=getApplicationContext();
             worker.execute(()->{
@@ -72,6 +94,10 @@ public final class CleanerService extends AccessibilityService {
     @Override public boolean onUnbind(Intent intent){returnToResults=false;stopFor("无障碍连接已断开，任务已暂停");if(skipper!=null)skipper.close();noteDisconnected();SkipKeepAliveService.sync(this);hideOverlay();return super.onUnbind(intent);}
     @Override public void onDestroy(){returnToResults=false;stopFor("无障碍服务已关闭，任务已暂停");if(skipper!=null)skipper.close();worker.shutdownNow();noteDisconnected();SkipKeepAliveService.sync(this);hideOverlay();super.onDestroy();}
     private void noteDisconnected(){
+        if(watchingScreen){
+            unregisterReceiver(screenOff);
+            watchingScreen=false;
+        }
         if(picker!=null){picker.close();picker=null;}
         if(get()!=this)return;
         reference.clear();
@@ -94,9 +120,7 @@ public final class CleanerService extends AccessibilityService {
     synchronized void previewClean(List<Rule> rules) {
         if (busy || rules.isEmpty()) return;
         List<Rule> selected = new ArrayList<>(rules);
-        systemPreview = null;
-        resultTab = MainActivity.SYSTEM_CLEAN_PREVIEW;
-        start(() -> runPreview(selected));
+        start(MainActivity.SYSTEM_CLEAN_PREVIEW,() -> runPreview(selected));
     }
 
     private void runPreview(List<Rule> rules) {
@@ -150,17 +174,13 @@ public final class CleanerService extends AccessibilityService {
         }
         List<Rule> selected = new ArrayList<>();
         targetsByRule.forEach((rule, targets) -> selected.add(rule.onlyTargets(targets)));
-        systemPreview = null;
-        resultTab = 1;
-        start(() -> runClean(selected, RunMode.NEW, approvals));
-        return true;
+        return start(1,() -> runClean(selected, RunMode.NEW, approvals));
     }
 
     private void startClean(List<Rule> rules,RunMode mode){
         if(busy||rules.isEmpty())return;
         List<Rule> selected=new ArrayList<>(rules);
-        resultTab=1;
-        start(()->runClean(selected,mode,Collections.emptyMap()));
+        start(1,()->runClean(selected,mode,Collections.emptyMap()));
     }
     private void runClean(List<Rule> rules,RunMode mode,Map<String, SystemCleanPreview.Entry> approvals)throws JSONException{
         Store store=new Store(this);
@@ -211,7 +231,14 @@ public final class CleanerService extends AccessibilityService {
         note(store.lastRun());
     }
     private UiDriver driver(UiDriver.Foreground foreground){
-        return new UiDriver(this,()->stopReason,TARGET_CHECK_BUDGET_MS,foreground);
+        return new UiDriver(this,this::taskStopReason,TARGET_CHECK_BUDGET_MS,foreground);
+    }
+    private String accessStopReason(){
+        return get()==this&&PermissionAccess.stillSelected(this)?null:"无障碍已关闭或断开，任务已暂停";
+    }
+    private String taskStopReason(){
+        String requested=stopReason;
+        return requested!=null?requested:accessStopReason();
     }
     private int cleanRule(Store store,Policy policy,Rule rule,int pass,JSONArray results,
                           UiDriver.Foreground foreground,String prefix,boolean continuation)throws JSONException{
@@ -270,7 +297,10 @@ public final class CleanerService extends AccessibilityService {
                     found=ui.find(label);
                 }
                 if(found==null)throw new UiDriver.Halt("未识别目标开关，未操作",false,true,"target_missing");
-                if (approved != null) approved.verifyTarget(found, policy.desired(found.label));
+                if(approved!=null){
+                    approved.verifyTarget(found,policy.desired(found.label));
+                    validateRecordedRoute(store,approved.pinnedRule,approved.routeStamp);
+                }
                 inspectTarget(store,policy,ui,found,pass,item,results);
             }catch(UiDriver.Halt e){
                 if(e.reason.equals("consent"))groupBlock=e;
@@ -302,11 +332,19 @@ public final class CleanerService extends AccessibilityService {
         put(item,"matchedLabel",actual);
         boolean desired=policy.desired(actual);
         if(found.checked!=desired&&!ui.set(found,desired,()->{
-            put(item,"before",found.checked);
-            put(item,"journalId",store.prepare(ui.pinnedRule(),actual,found.checked,desired));
-            status(item,"verify","write_prepared","原值已保存，等待操作后回读",false);
-            recordRoute(item,ui);
-            store.save("scan",results);
+            try{
+                store.prepare(ui.pinnedRule(),actual,found.checked,desired,results,id->{
+                    put(item,"before",found.checked);
+                    put(item,"journalId",id);
+                    status(item,"verify","write_prepared","原值已保存，等待操作后回读",false);
+                    recordRoute(item,ui);
+                });
+            }catch(RuntimeException failed){
+                // cleanRule saves the scan again in finally. Never publish an uncommitted ID.
+                clearPreparedWrite(item);
+                status(item,"checking","checking","原值保存失败，未操作",false);
+                throw failed;
+            }
         }))throw new UiDriver.Halt("未确认改变结果，请核对原设置",false,false,"write_unconfirmed");
         String record=item.optString("journalId");
         if(record.isEmpty())status(item,"already","already","已经是目标状态",false);
@@ -379,8 +417,12 @@ public final class CleanerService extends AccessibilityService {
         for(JSONObject entry:store.restorable()){
             if(!rule.id.equals(scanRuleId(entry))||!labels.contains(entry.optString("label")))continue;
             String state=entry.optString("status");
-            if(expectedId.equals(entry.optString("id"))||state.equals("pending")||state.equals("unknown")||
-                    state.equals("restoring")||state.equals("restore_failed"))possible.add(entry);
+            if(!expectedId.equals(entry.optString("id"))&&!state.equals("pending")&&!state.equals("unknown")
+                    &&!state.equals("restoring")&&!state.equals("restore_failed"))continue;
+            // Only a newly verified preview can supersede an unresolved observation
+            // from another installation. Never redirect a resume or a restore.
+            if(expectedId.isEmpty()&&hasInstalledPreview(item)&&outdatedObservation(store,entry))continue;
+            possible.add(entry);
         }
         if(possible.size()>1)throw new UiDriver.Halt("此开关有多条待核对记录，请先查看改动记录",false,false,"journal_ambiguous");
         if(possible.size()==1&&(expectedId.isEmpty()||expectedId.equals(possible.get(0).optString("id"))))return possible.get(0);
@@ -389,6 +431,21 @@ public final class CleanerService extends AccessibilityService {
             return null;
         }
         throw new UiDriver.Halt("无法对应上次的原值记录，请在改动记录中手动核对",false,false,"journal_ambiguous");
+    }
+    private static boolean hasInstalledPreview(JSONObject item){
+        JSONObject approval=item.optJSONObject("previewApproval");
+        JSONObject stamp=approval==null?null:approval.optJSONObject("routeStamp");
+        return stamp!=null&&stamp.optJSONObject("routeInstalls")!=null;
+    }
+    private static boolean outdatedObservation(Store store,JSONObject entry){
+        try{
+            validateRecordedRoute(store,new Rule(entry.getJSONObject("rule")),entry);
+        }catch(UiDriver.Halt failure){
+            return failure.reason.equals("package_changed")||failure.reason.equals("build_changed");
+        }catch(JSONException unreadable){
+            return false;
+        }
+        return false;
     }
     private static void clearPreparedWrite(JSONObject item){
         item.remove("journalId");
@@ -566,8 +623,7 @@ public final class CleanerService extends AccessibilityService {
         if(busy||entries.isEmpty())return;
         Set<String> requested=new LinkedHashSet<>();
         for(JSONObject entry:entries)requested.add(entry.optString("id"));
-        resultTab=2;
-        start(()->{
+        start(2,()->{
             Store store=new Store(this);
             Map<String,JSONObject> available=new HashMap<>();
             for(JSONObject entry:store.restorable())available.put(entry.optString("id"),entry);
@@ -599,6 +655,7 @@ public final class CleanerService extends AccessibilityService {
                 f=ui.findExact(label);
             }
             if(f==null)throw new UiDriver.Halt("找不到原开关，未操作");
+            validateRecordedRoute(store,r,entry);
             boolean before=entry.getBoolean("before"),after=entry.getBoolean("after");
             if(f.checked==before){store.finish(id,"restored","原始状态已确认");note("已经是原始状态");return;}
             if(f.checked!=after)throw new UiDriver.Halt("当前状态与记录不同，未覆盖");
@@ -615,38 +672,58 @@ public final class CleanerService extends AccessibilityService {
             note("恢复未完成，请查看记录");
         }
     }
-    private static void validateRecordedRoute(Store store,Rule rule,JSONObject entry)throws JSONException,UiDriver.Halt{
+    static void validateRecordedRoute(Store store,Rule rule,JSONObject entry)throws JSONException,UiDriver.Halt{
         if(!Build.FINGERPRINT.equals(entry.optString("build")))
             throw new UiDriver.Halt("系统版本已变化，请按原路径手动核对",false,false,"build_changed");
+        JSONObject current=store.routeStamp(rule);
         long previousVersion=entry.optLong("packageVersion",-1);
-        if(previousVersion>=0&&previousVersion!=store.packageVersion(rule.pkg))
+        if(previousVersion>=0&&previousVersion!=current.optLong("packageVersion",-1))
             throw new UiDriver.Halt("目标应用版本已变化，请按原路径手动核对",false,false,"package_changed");
         JSONObject versions=entry.optJSONObject("routeVersions");
         if(versions==null)return;
+        JSONObject installs=entry.optJSONObject("routeInstalls");
+        JSONObject currentVersions=current.getJSONObject("routeVersions");
+        JSONObject currentInstalls=current.getJSONObject("routeInstalls");
+        long recorded=entry.optLong("time",0);
         Iterator<String> packages=versions.keys();
         while(packages.hasNext()){
             String pkg=packages.next();
-            if(versions.getLong(pkg)!=store.packageVersion(pkg))
+            if(versions.getLong(pkg)!=currentVersions.optLong(pkg,-1))
                 throw new UiDriver.Halt("设置入口涉及的应用版本已变化，请手动核对",false,false,"package_changed");
+            long installed=currentInstalls.optLong(pkg,0);
+            long previous=installs==null?0:installs.optLong(pkg,0);
+            // Old records only have the time the setting was saved.
+            if(previous>0?installed!=previous:recorded>0&&installed>recorded)
+                throw new UiDriver.Halt("相关应用已重新安装或无法确认，请手动核对",false,false,"package_changed");
         }
     }
     static void put(JSONObject j,String key,Object value){try{j.put(key,value);}catch(JSONException e){throw new IllegalStateException(e);}}
     private interface Work{void run()throws Exception;}
-    private void start(Work work){
-        if(get()!=this||worker.isShutdown())return;
+    private boolean start(int tab,Work work){
+        if(worker.isShutdown()||accessStopReason()!=null)return false;
+        systemPreview=null;
+        resultTab=tab;
         busy=true;
         stopReason=null;
         returnToResults=true;
         taskForeground=new UiDriver.Foreground(getPackageName());
         showOverlay();
         worker.execute(()->{
-            try{work.run();}
+            try{
+                // A detached service must not replace the current service's records.
+                // A stop on this service still needs runClean to save every queued
+                // target. Each task checks stopReason before touching the first UI.
+                String stopped=accessStopReason();
+                if(stopped!=null){stopFor(stopped);return;}
+                work.run();
+            }
             catch(Exception failure){
                 String reason="任务未完整结束，已保存的改动可在记录中核对";
                 if(resultTab==1)try{new Store(this).setLastRun(reason);}catch(IllegalStateException ignored){}
                 note(reason);
             }finally{main.post(this::finishWork);}
         });
+        return true;
     }
     private void finishWork(){
         hideOverlay();

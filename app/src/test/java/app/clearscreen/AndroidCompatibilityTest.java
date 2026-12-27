@@ -122,7 +122,7 @@ public class AndroidCompatibilityTest {
             assertTrue(store.skipKeepAliveEnabled());
         } finally {
             keepAlive.onDestroy();
-            cleaner.onDestroy();
+            CleanerServiceFixture.destroy(cleaner);
         }
     }
 

@@ -5,6 +5,7 @@ import android.app.KeyguardManager;
 import android.content.*;
 import android.graphics.Rect;
 import android.os.Build;
+import android.os.PowerManager;
 import android.provider.Settings;
 import android.text.TextUtils;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -84,6 +85,8 @@ public final class UiDriver {
         if(reason!=null)throw new Halt(reason,true);
         if(Thread.currentThread().isInterrupted())throw new Halt("清理任务被中断，已完成的改动仍保存在记录中",true);
         if(rule!=null&&rule.notification()&&Build.VERSION.SDK_INT<Build.VERSION_CODES.O)throw channelsUnavailable();
+        PowerManager power=service.getSystemService(PowerManager.class);
+        if(power!=null&&!power.isInteractive())throw new Halt("手机已熄屏，本次操作已暂停",true,false,"screen_locked");
         KeyguardManager k=(KeyguardManager)service.getSystemService(Context.KEYGUARD_SERVICE);
         if(k!=null&&k.isKeyguardLocked())throw new Halt("手机已锁屏，本次操作已暂停",true,false,"screen_locked");
         if(expired())throw new Halt("本组检查超时，可在清理结果中单独重试",false,false,"timeout");
@@ -91,22 +94,21 @@ public final class UiDriver {
     void pause(long ms)throws Halt{long end=System.nanoTime()+ms*1_000_000L;while(System.nanoTime()<end){check();try{Thread.sleep(100);}catch(InterruptedException e){Thread.currentThread().interrupt();check();}}}
     boolean allowed(String pkg){return rule.notification()?Arrays.asList("com.android.settings","com.oplus.notificationmanager","com.coloros.notificationmanager").contains(pkg):Objects.equals(expectedPackage,pkg);}
     private static Halt foregroundLost(){return new Halt("目标页面已离开前台，任务已暂停",true,false,"foreground_lost");}
-    private AccessibilityNodeInfo activeRoot()throws Halt{
+    // The first node and all descendants come from one complete traversal.
+    private List<AccessibilityNodeInfo> readPage(boolean requireMatchedWindow)throws Halt{
         check();AccessibilityNodeInfo r=service.getRootInActiveWindow();if(r==null)throw new Halt("暂时无法读取页面，请保持手机亮屏重试",false,true);
         String pkg=String.valueOf(r.getPackageName());
         if(!allowed(pkg)||(!matchedPackage.isEmpty()&&!matchedPackage.equals(pkg)))throw foregroundLost();
+        if(requireMatchedWindow&&matchedWindow>=0&&r.getWindowId()!=matchedWindow)throw windowChanged();
         if(foreground!=null)foreground.claim(r);
-        requireNoConsent(r);
-        return r;
+        List<AccessibilityNodeInfo> nodes=complete(r);
+        requireNoConsent(nodes);
+        return nodes;
     }
-    AccessibilityNodeInfo root()throws Halt{
-        AccessibilityNodeInfo r=activeRoot();
-        if(matchedWindow>=0&&r.getWindowId()!=matchedWindow)throw windowChanged();
-        return r;
-    }
+    AccessibilityNodeInfo root()throws Halt{return readPage(true).get(0);}
     private static Halt windowChanged(){return new Halt("设置页面已切换，任务已暂停",true,false,"window_changed");}
-    private static void requireNoConsent(AccessibilityNodeInfo root)throws Halt{
-        for(AccessibilityNodeInfo n:complete(root))if(n.isVisibleToUser()&&n.isClickable()&&text(n).matches("同意|同意并继续|同意并使用|允许|允许所有|立即授权"))throw new ConsentRequired();
+    private static void requireNoConsent(List<AccessibilityNodeInfo> nodes)throws Halt{
+        for(AccessibilityNodeInfo n:nodes)if(n.isVisibleToUser()&&n.isClickable()&&text(n).matches("同意|同意并继续|同意并使用|允许|允许所有|立即授权"))throw new ConsentRequired();
     }
     public void open(Rule r)throws Halt{open(r,null,false,null);}
     void openForTarget(Rule r,String label,JSONArray previous)throws Halt{
@@ -194,7 +196,10 @@ public final class UiDriver {
         return value.toString();
     }
     static boolean loading(AccessibilityNodeInfo root){
-        List<AccessibilityNodeInfo> nodes=walk(root);if(nodes.size()<2)return true;
+        return loading(root,walk(root));
+    }
+    private static boolean loading(AccessibilityNodeInfo root,List<AccessibilityNodeInfo> nodes){
+        if(nodes.size()<2)return true;
         boolean honorMarket="com.hihonor.appmarket".equals(String.valueOf(root.getPackageName()));
         for(AccessibilityNodeInfo n:nodes){
             if(!n.isVisibleToUser())continue;
@@ -221,23 +226,48 @@ public final class UiDriver {
     private void awaitPage(PageStamp previous,List<String> expected,long timeout,String declaredLauncher,boolean allowExisting)throws Halt{
         String source=previous.pkg,before=previous.value,last="";
         long deadline=System.nanoTime()+timeout*1_000_000L,stableSince=System.nanoTime(),began=stableSince;
-        boolean visitedDestination=false;
+        boolean visitedDestination=false,incomplete=false;
+        String pending=null;
         while(System.nanoTime()<deadline){
+            String confirmation=pending;
+            pending=null;
             check();AccessibilityNodeInfo current=service.getRootInActiveWindow();
+            incomplete=false;
             if(current!=null){String pkg=String.valueOf(current.getPackageName());
                 if(!allowed(pkg)&&!pkg.equals(source)&&!pkg.equals(declaredLauncher))throw foregroundLost();
                 if(allowed(pkg)){
                     if(foreground!=null)foreground.claim(current);
-                    String value=fingerprint(current);long now=System.nanoTime();
+                    // A window transition can invalidate a child halfway through a read.
+                    // Only one complete snapshot can contribute to the stability interval.
+                    List<AccessibilityNodeInfo> nodes=walkComplete(current);
+                    if(nodes.isEmpty()){
+                        incomplete=true;
+                        visitedDestination|=!pkg.equals(source);
+                        last="";
+                        pause(100);
+                        continue;
+                    }
+                    String value=fingerprint(current,nodes);long now=System.nanoTime();
                     if(!value.equals(last)){last=value;stableSince=now;}
-                    boolean known=walk(current).stream().anyMatch(n->n.isVisibleToUser()&&expected.stream().anyMatch(name->entryMatches(n,name)));
+                    boolean known=nodes.stream().anyMatch(n->n.isVisibleToUser()&&expected.stream().anyMatch(name->entryMatches(n,name)));
                     boolean changed=!value.equals(before);
                     visitedDestination|=changed;
                     // A consent page left by the preceding group is not the newly opened route.
-                    if(changed)requireNoConsent(current);
+                    if(changed)requireNoConsent(nodes);
                     boolean expectedPage=known&&(changed||(allowExisting&&now-began>=900_000_000L));
                     long stableNanos=expectedPage?400_000_000L:1_200_000_000L;
-                    if(!loading(current)&&now-stableSince>=stableNanos&&(changed||expectedPage)){root();return;}
+                    if(!loading(current,nodes)&&now-stableSince>=stableNanos&&(changed||expectedPage)){
+                        // The final observation is subject to the same window, consent and
+                        // stability checks. A partial read consumes only the remaining budget.
+                        if(value.equals(confirmation)){
+                            if(!changed)requireNoConsent(nodes);
+                            if(matchedWindow>=0&&current.getWindowId()!=matchedWindow)throw windowChanged();
+                            check();
+                            return;
+                        }
+                        pending=value;
+                        continue;
+                    }
                 }else{
                     if(visitedDestination&&pkg.equals(source))throw foregroundLost();
                     if(foreground!=null)foreground.claim(current);
@@ -246,6 +276,7 @@ public final class UiDriver {
             }else{last="";stableSince=System.nanoTime();}
             pause(100);
         }
+        if(incomplete)throw incompleteTree();
         throw new Halt("等待目标页面超时，未操作开关",false,true,"navigation_timeout");
     }
     private void openRoute(Rule r,Route candidate,List<String> targets)throws Halt{
@@ -293,7 +324,7 @@ public final class UiDriver {
     }
     private void verifyAnchors(Route candidate)throws Halt{
         if(candidate.anchors.isEmpty())return;
-        List<AccessibilityNodeInfo> nodes=complete(root());
+        List<AccessibilityNodeInfo> nodes=readPage(true);
         for(String anchor:candidate.anchors)
             if(nodes.stream().noneMatch(n->n.isVisibleToUser()&&text(n).equals(anchor)))
                 throw new Halt("页面标识不匹配，未操作",false,true,"anchor_missing");
@@ -304,10 +335,11 @@ public final class UiDriver {
         matchedWindow=current.getWindowId();matchedPackage=String.valueOf(current.getPackageName());
         if(r.notification())verifyChannel();
     }
-    void verifyChannel()throws Halt{
-        AccessibilityNodeInfo r=root();boolean title=false,app=false,entityPair=false;
+    void verifyChannel()throws Halt{verifyChannel(readPage(true));}
+    private void verifyChannel(List<AccessibilityNodeInfo> nodes)throws Halt{
+        AccessibilityNodeInfo r=nodes.get(0);boolean title=false,app=false,entityPair=false;
         Rect screen=new Rect();r.getBoundsInScreen(screen);
-        for(AccessibilityNodeInfo n:complete(r)){if(!n.isVisibleToUser())continue;String t=text(n);Rect b=new Rect();n.getBoundsInScreen(b);
+        for(AccessibilityNodeInfo n:nodes){if(!n.isVisibleToUser())continue;String t=text(n);Rect b=new Rect();n.getBoundsInScreen(b);
             String rid=n.getViewIdResourceName();boolean header=rid!=null&&(rid.endsWith("/title")||rid.endsWith("/action_bar_title")||rid.endsWith("/toolbar_title"));
             title|=t.equals(rule.channelName)&&header&&b.bottom<screen.top+screen.height()*.22;
             app|=t.equals(rule.channelApp);
@@ -330,8 +362,11 @@ public final class UiDriver {
     }
     private static List<AccessibilityNodeInfo> complete(AccessibilityNodeInfo root)throws Halt{
         List<AccessibilityNodeInfo> nodes=walkComplete(root);
-        if(nodes.isEmpty())throw new Halt("无法完整读取页面控件，未操作",false,true,"tree_incomplete");
+        if(nodes.isEmpty())throw incompleteTree();
         return nodes;
+    }
+    private static Halt incompleteTree(){
+        return new Halt("无法完整读取页面控件，未操作",false,true,"tree_incomplete");
     }
     private static List<AccessibilityNodeInfo> walk(AccessibilityNodeInfo root,boolean requireComplete){
         final int limit=1800;
@@ -358,8 +393,8 @@ public final class UiDriver {
     boolean tap(List<String> names)throws Halt{
         Set<String> visited=new HashSet<>();
         for(int page=0;page<12;page++){
-            AccessibilityNodeInfo r=root();List<AccessibilityNodeInfo> hits=new ArrayList<>();
-            List<AccessibilityNodeInfo> nodes=complete(r);
+            List<AccessibilityNodeInfo> nodes=readPage(true);
+            AccessibilityNodeInfo r=nodes.get(0);List<AccessibilityNodeInfo> hits=new ArrayList<>();
             for(String name:names){
                 for(AccessibilityNodeInfo n:nodes)if(n.isVisibleToUser()&&n.isEnabled()&&!n.isEditable()&&entryMatches(n,name)){
                     AccessibilityNodeInfo click=n;for(int i=0;i<3&&!click.isClickable();i++){AccessibilityNodeInfo p=click.getParent();if(p==null)break;click=p;}
@@ -377,12 +412,8 @@ public final class UiDriver {
             }
             if(hits.size()>1)throw new Halt("入口有多个匹配，未操作",false,false,"ambiguous");
             if(hits.size()==1){
-                String before=fingerprint(r,nodes);
-                AccessibilityNodeInfo current=root();
-                if(!before.equals(fingerprint(current,complete(current))))
-                    throw new Halt("入口已变化，可重新检查",false,true,"entry_changed");
-                AccessibilityNodeInfo entry=hits.get(0);
-                requireActionWindow(entry);
+                AccessibilityNodeInfo entry=stableButton(nodes,hits.get(0),true);
+                if(entry==null)throw new Halt("入口已变化，可重新检查",false,true,"entry_changed");
                 return entry.performAction(AccessibilityNodeInfo.ACTION_CLICK);
             }
             if(!visited.add(viewport(r,nodes))||!scroll(nodes,false))return false;pause(350);
@@ -392,12 +423,12 @@ public final class UiDriver {
     public Found find(String label)throws Halt{return findLabels(rule.labels(label),12);}
     public Found findExact(String label)throws Halt{return findLabels(Collections.singletonList(label),12);}
     private Found findLabels(List<String> labels,int pageLimit)throws Halt{
-        if(rule.notification())verifyChannel();
         int layoutChecks=0;
         Set<String> visited=new HashSet<>();
         pages: for(int page=0;page<pageLimit;page++){
-            AccessibilityNodeInfo r=root();List<Found> found=new ArrayList<>();Rect screen=new Rect();r.getBoundsInScreen(screen);
-            List<AccessibilityNodeInfo> nodes=complete(r);
+            List<AccessibilityNodeInfo> nodes=readPage(true);
+            if(rule.notification())verifyChannel(nodes);
+            AccessibilityNodeInfo r=nodes.get(0);List<Found> found=new ArrayList<>();Rect screen=new Rect();r.getBoundsInScreen(screen);
             for(AccessibilityNodeInfo n:nodes)if(n.isVisibleToUser()&&labels.contains(text(n))){
                 AccessibilityNodeInfo row=n;
                 for(int depth=0;depth<4&&row!=null;depth++,row=row.getParent()){
@@ -427,7 +458,8 @@ public final class UiDriver {
     public void top()throws Halt{
         Set<String> visited=new HashSet<>();
         for(int i=0;i<12;i++){
-            AccessibilityNodeInfo r=root();List<AccessibilityNodeInfo> nodes=complete(r);
+            List<AccessibilityNodeInfo> nodes=readPage(true);
+            AccessibilityNodeInfo r=nodes.get(0);
             if(!visited.add(viewport(r,nodes))||!scroll(nodes,true))break;
             pause(200);
         }
@@ -436,22 +468,55 @@ public final class UiDriver {
         AccessibilityNodeInfo best=null;long area=0;
         for(AccessibilityNodeInfo n:nodes)if(n.isScrollable()&&n.isVisibleToUser()){Rect b=new Rect();n.getBoundsInScreen(b);long a=(long)b.width()*b.height();if(a>area){best=n;area=a;}}
         if(best==null)return false;
-        requireActionWindow(best);
-        return best.performAction(back?AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD:AccessibilityNodeInfo.ACTION_SCROLL_FORWARD);
+        List<AccessibilityNodeInfo> latest=readPage(true);
+        if(latest.get(0).getWindowId()!=best.getWindowId())throw windowChanged();
+        for(AccessibilityNodeInfo node:latest){
+            if(node.equals(best)&&node.isScrollable()&&node.isVisibleToUser()){
+                check();
+                return node.performAction(back?AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD:AccessibilityNodeInfo.ACTION_SCROLL_FORWARD);
+            }
+        }
+        return false;
     }
     private void requireWindow(int window)throws Halt{
         if(root().getWindowId()!=window)throw windowChanged();
     }
-    private void requireActionWindow(AccessibilityNodeInfo action)throws Halt{
+    private static String actionStamp(List<AccessibilityNodeInfo> nodes){
+        StringBuilder stamp=new StringBuilder(fingerprint(nodes.get(0),nodes));
+        for(AccessibilityNodeInfo node:nodes)if(node.isVisibleToUser()){
+            stamp.append('|').append(node.getClassName()).append(':')
+                    .append(node.isEnabled()).append(node.isClickable()).append(node.isCheckable())
+                    .append(node.isEditable());
+        }
+        return stamp.toString();
+    }
+    // Confirm that the same button is still on the same page, then act on the
+    // freshly resolved node. A disable dialog can have its own window.
+    private AccessibilityNodeInfo stableButton(List<AccessibilityNodeInfo> first,
+                                                AccessibilityNodeInfo button,boolean inRoute)throws Halt{
+        String before=actionStamp(first);
+        for(int read=0;read<2;read++){
+            List<AccessibilityNodeInfo> latest=readPage(inRoute);
+            AccessibilityNodeInfo root=latest.get(0);
+            if(root.getWindowId()!=button.getWindowId())throw windowChanged();
+            if(!before.equals(actionStamp(latest)))return null;
+            int index=latest.indexOf(button);
+            if(index<0)return null;
+            button=latest.get(index);
+            if(!button.isEnabled()||!button.isClickable()||!button.isVisibleToUser()||button.isEditable())return null;
+        }
         check();
-        AccessibilityNodeInfo page=service.getRootInActiveWindow();
-        if(page==null)throw new Halt("暂时无法确认操作窗口，未点击",false,true,"page_unavailable");
-        String pkg=String.valueOf(page.getPackageName());
-        if(!allowed(pkg)||(!matchedPackage.isEmpty()&&!matchedPackage.equals(pkg)))throw foregroundLost();
-        if(page.getWindowId()!=action.getWindowId())throw windowChanged();
+        return button;
     }
     private static boolean sameControl(Found expected,Found current){
         return current!=null&&current.node.equals(expected.node)&&current.click.equals(expected.click);
+    }
+    private Found verifyUnchanged(Found observed,List<String> labels)throws Halt{
+        Found current=findLabels(labels,1);
+        if(!sameControl(observed,current)||current.checked!=observed.checked)
+            throw new Halt("保存原值后目标开关发生变化，未点击",false,false,"state_changed");
+        if(current.click.getWindowId()!=matchedWindow)throw windowChanged();
+        return current;
     }
     public boolean set(Found observed,boolean desired,Runnable beforeClick)throws Halt{
         requireWindow(matchedWindow);
@@ -467,10 +532,11 @@ public final class UiDriver {
         beforeClick.run();
         Found current;
         try{
-            current=findLabels(exactLabel,1);
-            if(!sameControl(before,current)||current.checked!=before.checked)
-                throw new Halt("保存原值后目标开关发生变化，未点击",false,false,"state_changed");
-            requireActionWindow(current.click);
+            // Saving the journal can outlive the page. Confirm the label, the
+            // unique control and the observed value even on the last read.
+            current=verifyUnchanged(before,exactLabel);
+            current=verifyUnchanged(current,exactLabel);
+            check();
         }catch(Halt failure){throw new BeforeToggleClick(failure);}
         if(!current.click.performAction(AccessibilityNodeInfo.ACTION_CLICK))throw new Halt("系统拒绝此次点击",false,false,"click_rejected");
         long groupDeadline=deadlineNanos;
@@ -480,7 +546,7 @@ public final class UiDriver {
         try{
             pause(550);
             if(!desired&&confirmDisable(label))pause(550);
-            if(activeRoot().getWindowId()!=window)throw new Halt("点击后出现未识别的新窗口，请回读核对",true,false,"window_changed");
+            if(readPage(false).get(0).getWindowId()!=window)throw new Halt("点击后出现未识别的新窗口，请回读核对",true,false,"window_changed");
             for(int i=0;i<3;i++){
                 Found after=findLabels(exactLabel,1);
                 if(sameControl(current,after)&&after.checked==desired){
@@ -497,20 +563,17 @@ public final class UiDriver {
     }
     /** Only the upstream's explicit disable-confirmation shape; never general consent or permission dialogs. */
     boolean confirmDisable(String label)throws Halt{
-        AccessibilityNodeInfo r=activeRoot();boolean title=false;List<AccessibilityNodeInfo> buttons=new ArrayList<>();
+        boolean title=false;List<AccessibilityNodeInfo> buttons=new ArrayList<>();
         String wanted="确定关闭"+label;
-        List<AccessibilityNodeInfo> nodes=complete(r);
+        List<AccessibilityNodeInfo> nodes=readPage(false);
         for(AccessibilityNodeInfo n:nodes){if(!n.isVisibleToUser())continue;if(toggle(n))return false;
             String t=text(n).replaceAll("[「」“”\"？?\\s]","");
             if(t.equals(wanted)||t.equals(wanted+"吗"))title=true;
             if(text(n).equals("确定")&&String.valueOf(n.getClassName()).endsWith("Button")&&n.isClickable()&&n.isEnabled())buttons.add(n);
         }
         if(!title||buttons.size()!=1)return false;
-        String before=fingerprint(r,nodes);
-        AccessibilityNodeInfo current=activeRoot();
-        if(!before.equals(fingerprint(current,complete(current))))return false;
-        AccessibilityNodeInfo button=buttons.get(0);
-        requireActionWindow(button);
-        return button.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+        AccessibilityNodeInfo button=stableButton(nodes,buttons.get(0),false);
+        return button!=null&&String.valueOf(button.getClassName()).endsWith("Button")
+                &&button.performAction(AccessibilityNodeInfo.ACTION_CLICK);
     }
 }

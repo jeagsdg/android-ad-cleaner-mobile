@@ -58,7 +58,7 @@ final class AppAdManagement {
     }
 
     void list() {
-        screen.header("", "应用广告管理", "搜索应用，设置它的广告处理方式。");
+        screen.header("", "应用广告管理", "按应用调整跳过方式，或暂停个别应用。");
         Map<String, Coverage> coverage = coverage();
         if (coverage == null) return;
 
@@ -84,7 +84,18 @@ final class AppAdManagement {
             listScroll = 0;
             refresh.run();
         });
-        screen.linkAction(controls, "批量排除应用", screen::chooseExclusionMode);
+        if(android.os.Build.VERSION.SDK_INT>=30){
+            LinearLayout actions=new LinearLayout(screen);
+            android.widget.Button visual=screen.button("批量增强",false,()->new RecognitionPage(screen).batch());
+            android.widget.Button exclusions=screen.button("批量排除应用",false,screen::chooseExclusionMode);
+            for(android.widget.Button button:new android.widget.Button[]{visual,exclusions}){
+                button.setTextSize(14);button.setPadding(screen.dp(4),0,screen.dp(4),0);
+                LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(0,-2,1);
+                if(button==exclusions)params.setMarginStart(screen.dp(8));
+                actions.addView(button,params);
+            }
+            screen.space(controls,6);controls.addView(actions);
+        }else screen.linkAction(controls, "批量排除应用", screen::chooseExclusionMode);
         screen.watchSkipSearch(search, () -> {
             query = search.getText().toString();
             limit = PAGE_SIZE;
@@ -104,7 +115,20 @@ final class AppAdManagement {
                     || label(coverage, installed, pkg).toLowerCase(Locale.ROOT).contains(term)) packages.add(pkg);
         }
         Collator labels = Collator.getInstance(Locale.SIMPLIFIED_CHINESE);
+        CleanerService live=CleanerService.get();
+        List<String> recent=live==null?Collections.emptyList():live.recentAdApps();
+        Set<String> paused=screen.store.splashExcluded();
+        Map<String,Integer> order=new HashMap<>();
+        Map<String,Integer> labelCount=new HashMap<>();
+        for(String pkg:packages){
+            labelCount.merge(label(coverage,installed,pkg),1,Integer::sum);
+            int at=recent.indexOf(pkg);
+            order.put(pkg,CustomSkipRule.protectedPackage(pkg)?50:!installed.containsKey(pkg)?40:
+                    at>=0?at:paused.contains(pkg)?10:20);
+        }
         packages.sort((left, right) -> {
+            int group=Integer.compare(order.get(left),order.get(right));
+            if(group!=0)return group;
             int byName = labels.compare(label(coverage, installed, left), label(coverage, installed, right));
             return byName == 0 ? left.compareTo(right) : byName;
         });
@@ -128,6 +152,9 @@ final class AppAdManagement {
             TextView status = icon == null ? screen.featureRow(card, R.drawable.ic_popup, name, open)
                     : screen.featureRow(card, icon, name, open);
             String scope = shortCoverage(pkg, coverage.get(pkg));
+            if(paused.contains(pkg))scope="已暂停 · 进入设置恢复";
+            else if(recent.contains(pkg))scope="最近使用 · "+scope;
+            if(labelCount.getOrDefault(name,0)>1)scope+="\n"+pkg;
             status.setText(canLaunch ? scope : screen.getString(R.string.app_coverage_missing_launcher, scope));
         }
         if (limit < packages.size()) screen.action(results, "查看更多", false, () -> {
@@ -220,15 +247,19 @@ final class AppAdManagement {
             if (!screen.store.splashEnabled()) screen.linkAction(controls, "开启开屏跳过", screen::toggleSplash);
             if (!screen.store.popupEnabled()) screen.linkAction(controls, "开启弹窗处理", screen::togglePopup);
             if (CleanerService.get() == null) screen.linkAction(controls, "连接无障碍服务", screen::accessibility);
+            screen.adFeedbackOptions(screen.body,selected);
         } else {
             screen.paragraph(controls, "关闭暂停开关即可恢复此应用的广告处理。");
         }
         if (screen.networkFilterAvailable()) {
-            Set<String> bypass = screen.filterStore.bypassedApps();
-            screen.historyToggle(controls, "绕过网络过滤", bypass.contains(selected), checked -> {
-                if (checked) bypass.add(selected); else bypass.remove(selected);
-                screen.saveFilterAppExceptions(bypass);
-            });
+            String pkg=selected;
+            boolean bypass=AdFilterService.selectedBypassedApps(screen).contains(pkg);
+            screen.historyToggle(controls, "绕过网络过滤", bypass, checked ->
+                    AdFilterService.setAppBypass(screen,pkg,checked,message->{
+                        if(screen.isFinishing()||screen.isDestroyed())return;
+                        screen.toast(message);
+                        if(screen.tab==MainActivity.APP_AD_DETAIL&&pkg.equals(selected))screen.render();
+                    }));
             screen.space(controls, 4);
             screen.paragraph(controls, AdFilterService.active == null
                     ? "网络过滤未开启。此设置将在下次开启时生效。"
@@ -244,30 +275,18 @@ final class AppAdManagement {
             String usage=service==null?"":service.health.usage(selected);
             if(!usage.isEmpty())screen.paragraph(controls,"本次连接　"+usage);
         }
-        if(screen.networkFilterAvailable()){
-            java.util.Set<String> bypass=new FilterStore(screen).bypassedApps();
-            String pkg=selected;
-            screen.historyToggle(controls,"绕过网络过滤",bypass.contains(pkg),on->{
-                java.util.Set<String> next=new FilterStore(screen).bypassedApps();
-                if(on)next.add(pkg);else next.remove(pkg);
-                AdFilterService.saveBypassedApps(screen,next,result->{
-                    if(!screen.isFinishing()&&!screen.isDestroyed()){
-                        screen.toast(result);
-                        if(screen.tab==MainActivity.APP_AD_DETAIL&&selected.equals(pkg))screen.render();
-                    }
-                });
-            });
-        }
         LinearLayout tools = screen.card(screen.body);
         tools.addView(screen.bold("诊断与规则", 18, MainActivity.INK));
         screen.linkAction(tools, "开屏漏跳诊断", () -> screen.launchDiagnostics(selected, appName));
         screen.linkAction(tools, "为此应用添加规则", () -> screen.addRuleForApp(selected));
+        if(launchable)TeachingPage.controls(screen,tools,selected);
         if(launchable)screen.linkAction(tools,"进入应用选按钮",()->RulePicker.begin(screen,selected));
         screen.linkAction(tools, "管理自定义规则", screen::openCustomRules);
         if (launchable) screen.linkAction(tools, "打开应用", () -> screen.openInstalledApp(selected));
     }
 
     void openMissedFromHome(String pkg) {
+        if(!selected.equals(pkg))MissedAdCapture.LOCAL.stop(selected,false);
         selected = pkg;
         missedFromHome = true;
         screen.showPage(MainActivity.APP_AD_MISS);

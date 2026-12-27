@@ -26,14 +26,27 @@ final class CommunityHub {
     private static final ExecutorService IO=Executors.newSingleThreadExecutor();
     private final MainActivity a;
     private CommunityCatalog file;
+    private Uri opening;
     private String query="";
     private int filter,request;
     private List<CommunityCatalog.Preview> rows=Collections.emptyList();
     private LinearLayout results,controls;
     private TextView info;
-    private boolean working;
+    private boolean working, loadingLocal;
 
     CommunityHub(MainActivity activity){a=activity;}
+    static final class Selection {
+        final CommunityCatalog file;
+        final Uri opening;
+        final String query;
+        final int filter;
+        Selection(CommunityHub hub){
+            file=hub.file;opening=hub.opening;query=hub.query;filter=hub.filter;
+        }
+    }
+    void restore(Selection selection){
+        file=selection.file;opening=selection.opening;query=selection.query;filter=selection.filter;
+    }
     private boolean visible(){return !a.isFinishing()&&!a.isDestroyed()&&a.tab==MainActivity.COMMUNITY_HUB;}
     void show(){
         a.header("","社区规则","先看条件，试过再添加。每条规则都可以单独停用。");
@@ -53,7 +66,12 @@ final class CommunityHub {
         tool(tools,"投稿",this::contribute);
         a.body.addView(tools);a.space(a.body,10);
         results=a.column();a.body.addView(results);
-        rows=Collections.emptyList();tabs();load(false,null);
+        rows=Collections.emptyList();tabs();
+        if(!working&&opening!=null)load(false,opening);
+        else refreshIfIdle();
+    }
+    void refreshIfIdle(){
+        if(!working&&visible())load(false,null);
     }
     private void tool(LinearLayout host,String title,Runnable use){
         Button b=a.button(title,false,use);
@@ -74,8 +92,12 @@ final class CommunityHub {
         }
     }
     private void load(boolean remote,Uri uri){
-        if(working&&(remote||uri!=null)){a.toast("正在读取目录");return;}
+        // A recreated activity may still be loading its default directory
+        // when Android delivers the document the user already selected.
+        if(working&&!(loadingLocal&&uri!=null)){a.toast("正在读取目录");return;}
         int ticket=++request;
+        loadingLocal=!remote&&uri==null;
+        opening=uri;
         working=true;
         info.setText(remote?"正在检查社区更新…":"正在核对条目…");
         CommunityCatalog selected=file;
@@ -86,7 +108,7 @@ final class CommunityHub {
                 List<CommunityCatalog.Preview> snapshots=catalog.previews(a);
                 a.runOnUiThread(()->{
                     if(ticket!=request)return;
-                    working=false;
+                    working=false;loadingLocal=false;opening=null;
                     if(!visible())return;
                     if(uri!=null||remote){
                         file=uri!=null?catalog:null;
@@ -101,7 +123,7 @@ final class CommunityHub {
             }catch(IOException|SecurityException|IllegalStateException|IllegalArgumentException failure){
                 a.runOnUiThread(()->{
                     if(ticket!=request)return;
-                    working=false;
+                    working=false;loadingLocal=false;opening=null;
                     if(!visible())return;
                     info.setText("目录读取失败，已保留本机规则");
                     if(rows.isEmpty())draw();
@@ -141,6 +163,7 @@ final class CommunityHub {
         }
     }
     private void pickFile(){
+        if(working){a.toast("正在读取目录");return;}
         try{a.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                 .setType("*/*"),FILE_REQUEST);}
         catch(ActivityNotFoundException|SecurityException e){a.toast("找不到文件选择器");}

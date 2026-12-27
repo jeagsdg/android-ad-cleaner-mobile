@@ -52,7 +52,12 @@ final class AccessibilityRecovery {
         if (!watching(context)) {
             editor.putBoolean("enabled-ordinary-keepalive", !new Store(context).skipKeepAliveEnabled());
         }
-        if (!editor.commit()) throw new IllegalStateException("Could not save accessibility recovery session");
+        // A failed commit still changes SharedPreferences in memory. Never let
+        // onForeground resume a session whose start just reported failure.
+        if (!editor.commit()) {
+            clearSession(context, StopReason.STOPPED);
+            throw new IllegalStateException("连接守护保存失败");
+        }
     }
 
     static Resume resumeDisposition(Context context) {

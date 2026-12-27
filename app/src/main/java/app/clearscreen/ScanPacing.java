@@ -3,7 +3,9 @@ package app.clearscreen;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.PowerManager;
+import android.view.accessibility.AccessibilityNodeInfo;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /** Caps the cost of probing an unchanged window. An actual content change
@@ -49,6 +51,32 @@ final class ScanPacing {
         arrival.put(pkg,old==null?age:(old*3+age)/4);
     }
     void changed(){quiet=0;}
+    /** No meaningful change and no advertising signals. Events still shorten
+     * this fallback immediately, even when a late ad replaces an ordinary page. */
+    int quietGap(long age){
+        if(quiet<3||age<380||speed==Speed.FAST&&!saving)return 0;
+        if(expected>=0&&expected>=age-220&&expected<=age+1450)return (int)Math.max(0,expected-age-180);
+        if(saving||speed==Speed.SAVER)return age<1250?480:age<3400?1000:1900;
+        return age<1000?250:age<2700?520:age<5000?880:1450;
+    }
+    boolean hasAdHints(List<AccessibilityNodeInfo> nodes){
+        if(quiet<3||speed==Speed.FAST&&!saving)return true;
+        for(AccessibilityNodeInfo n:nodes){
+            if(!n.isVisibleToUser())continue;
+            String id=n.getViewIdResourceName();
+            if(id!=null&&(id.contains("splash")||id.contains("_ad_")||id.contains(":id/ad_")
+                    ||id.contains("skip")||id.contains("countdown")||id.contains("interstitial")))return true;
+            if(hint(n.getText())||hint(n.getContentDescription()))return true;
+        }
+        return false;
+    }
+    private static boolean hint(CharSequence label){
+        if(label==null||label.length()==0||label.length()>96)return false;
+        String text=label.toString();
+        return text.contains("广告")||text.contains("廣告")||text.contains("跳过")||text.contains("跳過")
+                ||text.contains("推广")||text.contains("秒后")||text.contains("倒计时")||text.equalsIgnoreCase("ad")
+                ||text.contains("Skip")||text.contains("skip");
+    }
     int eventGap(long age){
         if(speed==Speed.SAVER||saving)return age<1200?64:140;
         if(speed==Speed.FAST)return age<1200?18:55;

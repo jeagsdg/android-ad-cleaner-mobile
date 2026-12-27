@@ -15,15 +15,18 @@ final class RulePreview {
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable expiry = this::clear;
     private List<CustomSkipRule> drafts = Collections.emptyList();
+    private LaunchTarget target;
     private SkipDiagnostics.Phase[] latest;
     private boolean[] matched;
     private long expiresAt;
 
-    boolean start(List<CustomSkipRule> rules) {
+    boolean start(List<CustomSkipRule> rules, LaunchTarget selected) {
         if (rules.isEmpty() || rules.size() > CustomSkipRule.MAX_SEQUENCE_STEPS) return false;
         String pkg = rules.get(0).pkg;
+        if (!selected.pkg.equals(pkg) || !selected.installed()) return false;
         for (CustomSkipRule rule : rules) if (!rule.pkg.equals(pkg)) return false;
         clear();
+        target = selected;
         drafts = Collections.unmodifiableList(new ArrayList<>(rules));
         latest = new SkipDiagnostics.Phase[drafts.size()];
         matched = new boolean[drafts.size()];
@@ -34,6 +37,7 @@ final class RulePreview {
 
     void clear() {
         main.removeCallbacks(expiry);
+        target = null;
         drafts = Collections.emptyList();
         latest = null;
         matched = null;
@@ -50,7 +54,9 @@ final class RulePreview {
     boolean observes(String pkg) { return hasSession() && drafts.get(0).pkg.equals(pkg); }
 
     List<CustomSkipRule> rulesFor(String pkg) {
-        return observes(pkg) ? drafts : Collections.emptyList();
+        if (!observes(pkg)) return Collections.emptyList();
+        if (!target.installed()) clear();
+        return drafts;
     }
 
     void note(List<CustomSkipRule> inspected, int index, SkipDiagnostics.Phase reason) {
@@ -60,6 +66,7 @@ final class RulePreview {
     }
 
     String summary(boolean connected) {
+        if (target != null && !target.installed()) clear();
         if (!hasSession()) return "";
         StringBuilder report = new StringBuilder(drafts.get(0).pkg);
         if (!connected) report.append("\n无障碍服务未连接");

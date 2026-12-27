@@ -1,15 +1,71 @@
 package app.clearscreen;
 
+import android.provider.Settings;
 import org.json.*;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
+import org.robolectric.util.ReflectionHelpers;
 import java.util.*;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.TimeUnit;
 import static org.junit.Assert.*;
 
 @RunWith(RobolectricTestRunner.class) @Config(sdk=28)
 public class CleanRetryTest {
+    @Test public void stopBeforeWorkerStartsPreservesAcceptedQueue() throws Exception {
+        queuedStart(false);
+    }
+
+    @Test public void deselectedWorkerCannotReplaceExistingQueue() throws Exception {
+        queuedStart(true);
+    }
+
+    private void queuedStart(boolean revoke) throws Exception {
+        CleanerService service=Robolectric.buildService(CleanerService.class).create().get();
+        String setting=Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES;
+        String old=Settings.Secure.getString(service.getContentResolver(),setting);
+        CountDownLatch release=new CountDownLatch(1);
+        try {
+            Settings.Secure.putString(service.getContentResolver(),setting,
+                    PermissionAccess.component(service).flattenToShortString());
+            service.onServiceConnected();
+            Store store=new Store(service);
+            JSONArray previous=new JSONArray().put(result(rule(),"之前的任务","queued",false));
+            store.save("scan",previous);
+            ExecutorService worker=ReflectionHelpers.getField(service,"worker");
+            // Hold the single worker exactly as a pending catalog read would.
+            worker.submit(()->release.await(20,TimeUnit.SECONDS));
+            Rule selected=rule();
+            service.clean(Collections.singletonList(selected));
+            assertTrue(service.busy);
+            if(revoke)Settings.Secure.putString(service.getContentResolver(),setting,"");
+            else service.stop();
+            release.countDown();
+            worker.submit(()->{}).get(20,TimeUnit.SECONDS);
+            assertEquals(0,store.read("journal").length());
+            JSONArray stored=store.read("scan");
+            if(revoke) {
+                assertEquals(previous.toString(),stored.toString());
+                return;
+            }
+            assertEquals(selected.targets.size(),stored.length());
+            for(int i=0;i<stored.length();i++) {
+                assertEquals(selected.targets.get(i),stored.getJSONObject(i).getString("label"));
+                assertEquals("queued",stored.getJSONObject(i).getString("status"));
+            }
+            assertEquals(selected.targets,CleanerService.resumableTargets(
+                    Collections.singletonList(selected),stored).get(0).targets);
+        } finally {
+            release.countDown();
+            CleanerServiceFixture.destroy(service);
+            Settings.Secure.putString(service.getContentResolver(),setting,old);
+        }
+    }
+
     Rule rule() throws Exception { return new Rule(new JSONObject("{\"id\":\"test\",\"package\":\"com.example.fixture\",\"targets\":[\"已成功\",\"暂未出现\",\"歧义开关\"]}")); }
     JSONObject result(Rule rule,String label,String status,boolean retry) throws Exception {
         return new JSONObject().put("rule",rule.json()).put("label",label).put("key",rule.id+":"+label).put("status",status).put("retryable",retry);

@@ -75,11 +75,17 @@ public class RulePacksTest {
         }
         if (code == 32) assertEquals("0-update/rules-delta-v32.json", RulePack.DELTA_PATH);
         if (code == 37) assertEquals("0-update/rules-delta-v37.json", RulePack.DELTA_PATH);
+        if (code == 39) {
+            assertEquals("0-update/rules-delta-v39.json", RulePack.DELTA_PATH);
+            byte[] old = Files.readAllBytes(new File(project,"0-update/rules-delta-v38.json").toPath());
+            assertThrows(IOException.class, () -> RulePacks.verify(old,current,code,RulePack.CERTIFICATE_SHA256));
+        }
         byte[] envelope = Files.readAllBytes(new File(project, RulePack.DELTA_PATH).toPath());
         RulePack verified = RulePacks.verify(envelope, current, code, RulePack.CERTIFICATE_SHA256);
         if (code == HISTORICAL_CLIENT) assertEquals(6,verified.version);
         else if (code == 32) assertEquals(7,verified.version);
         else if (code == 37) assertEquals(8,verified.version);
+        else if (code == 39) assertEquals(10,verified.version);
         else assertTrue(verified.version >= 8);
         assertEquals(current.baseHash, verified.baseHash);
         assertFalse(verified.entries.isEmpty());

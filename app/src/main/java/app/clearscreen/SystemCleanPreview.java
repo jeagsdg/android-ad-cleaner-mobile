@@ -1,6 +1,5 @@
 package app.clearscreen;
 
-import android.os.Build;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -46,10 +45,7 @@ final class SystemCleanPreview {
 
         static Entry verified(Store store, Rule rule, String target, Rule pinnedRule, UiDriver.Found found,
                               String routeName, boolean desired) {
-            JSONObject stamp = new JSONObject();
-            CleanerService.put(stamp, "build", Build.FINGERPRINT);
-            CleanerService.put(stamp, "packageVersion", store.packageVersion(pinnedRule.pkg));
-            CleanerService.put(stamp, "routeVersions", store.routeVersions(pinnedRule));
+            JSONObject stamp = store.routeStamp(pinnedRule);
             return new Entry(rule, target, pinnedRule, found.label, routeName, found.checked, desired, "", stamp);
         }
 
@@ -73,6 +69,9 @@ final class SystemCleanPreview {
         }
 
         void verifyTarget(UiDriver.Found current, boolean currentDesired) throws UiDriver.Halt {
+            if (routeStamp.optJSONObject("routeInstalls") == null) {
+                throw new UiDriver.Halt("旧版预览未记录应用安装信息，请重新检查", false, false, "preview_changed");
+            }
             if (!needsChange() || !observedLabel.equals(current.label) || desired != currentDesired) {
                 throw new UiDriver.Halt("设置与预览时不同，请重新检查", false, false, "preview_changed");
             }

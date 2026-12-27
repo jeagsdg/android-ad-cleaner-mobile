@@ -25,6 +25,7 @@ import android.view.View;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.Test;
@@ -136,16 +137,16 @@ public class ReleaseApkDownloadTest {
         long id = downloadId();
         ShadowDownloadManager manager = shadowOf(app.getSystemService(DownloadManager.class));
         shadowOf(manager.getRequest(id)).setStatus(DownloadManager.STATUS_SUCCESSFUL);
-        File apk = UpdateApkProvider.apkFile(app, id);
-        assertTrue(apk.getParentFile().isDirectory() || apk.getParentFile().mkdirs());
-        assertTrue(apk.createNewFile());
+        File apk = stageValidDownload(app, id, release);
         shadowOf(app.getPackageManager()).setCanRequestPackageInstalls(false);
 
         ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class).setup();
         try {
             MainActivity activity = controller.get();
             ScreenTest.clickFeature(activity, "查看更新");
+            finishDownloadOperation();
             ScreenTest.clickFeature(activity, "安装更新");
+            finishDownloadOperation();
             AlertDialog authorization = ShadowAlertDialog.getLatestAlertDialog();
             assertNotNull(authorization);
             assertTrue(authorization.isShowing());
@@ -155,7 +156,7 @@ public class ReleaseApkDownloadTest {
             users.setUserRestriction(Process.myUserHandle(), restriction, true);
             shadowOf(app.getPackageManager()).setCanRequestPackageInstalls(true);
             authorization.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
-            shadowOf(Looper.getMainLooper()).idle();
+            finishDownloadOperation();
             assertNull(shadowOf(activity).getNextStartedActivity());
 
             View page = activity.getWindow().getDecorView();
@@ -168,12 +169,16 @@ public class ReleaseApkDownloadTest {
             users.setUserRestriction(Process.myUserHandle(), restriction, false);
             shadowOf(app.getPackageManager()).setCanRequestPackageInstalls(false);
             controller.pause().resume();
+            finishDownloadOperation();
             assertTrue(ScreenTest.find(page, "安装更新").isEnabled());
             ScreenTest.clickFeature(activity, "安装更新");
+            finishDownloadOperation();
             AlertDialog normalAuthorization = ShadowAlertDialog.getLatestAlertDialog();
             assertNotNull(normalAuthorization);
+            assertNotSame(authorization, normalAuthorization);
+            assertTrue(normalAuthorization.isShowing());
             normalAuthorization.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
-            shadowOf(Looper.getMainLooper()).idle();
+            finishDownloadOperation();
             Intent settings = shadowOf(activity).getNextStartedActivity();
             assertNotNull(settings);
             assertEquals(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, settings.getAction());
@@ -261,6 +266,7 @@ public class ReleaseApkDownloadTest {
         try {
             MainActivity activity = controller.get();
             ScreenTest.clickFeature(activity, "查看更新");
+            finishDownloadOperation();
             View page = activity.getWindow().getDecorView();
             assertNotNull(ScreenTest.find(page, "已有较新版本的下载。取消后可下载当前提供的版本。"));
             assertFalse(ScreenTest.find(page, "下载更新").isEnabled());
@@ -273,14 +279,17 @@ public class ReleaseApkDownloadTest {
             long replacementId = downloadId();
             assertNotEquals(newerId, replacementId);
             assertTrue(oldCancel.performClick());
+            finishDownloadOperation();
             assertEquals(replacementId, downloadId());
             assertNotNull(manager.getRequest(replacementId));
 
             ScreenTest.clickFeature(activity, "取消较新下载");
+            finishDownloadOperation();
             assertNull(manager.getRequest(replacementId));
             assertEquals(-1, downloadId());
             assertTrue(ScreenTest.find(page, "下载更新").isEnabled());
             ScreenTest.clickFeature(activity, "下载更新");
+            finishDownloadOperation();
             assertEquals(available.versionCode, download.status().versionCode);
             assertEquals(available.rawDownloadUri(), shadowOf(manager.getRequest(downloadId())).getUri());
         } finally {
@@ -298,7 +307,9 @@ public class ReleaseApkDownloadTest {
         try {
             MainActivity activity = controller.get();
             ScreenTest.clickFeature(activity, "查看更新");
+            finishDownloadOperation();
             ScreenTest.clickFeature(activity, "下载更新");
+            finishDownloadOperation();
             long id = downloadId();
             DownloadManagerWithPauseReason manager = Shadow.extract(app.getSystemService(DownloadManager.class));
             ShadowDownloadManager.ShadowRequest request = shadowOf(manager.getRequest(id));
@@ -310,6 +321,7 @@ public class ReleaseApkDownloadTest {
                     DownloadManager.PAUSED_QUEUED_FOR_WIFI, DownloadManager.PAUSED_UNKNOWN}) {
                 manager.pauseReason = reason;
                 controller.pause().resume();
+                finishDownloadOperation();
                 View page = activity.getWindow().getDecorView();
                 View paused = ScreenTest.find(page, "下载已暂停");
                 assertNotNull(paused);
@@ -321,12 +333,15 @@ public class ReleaseApkDownloadTest {
 
             request.setStatus(DownloadManager.STATUS_RUNNING);
             controller.pause().resume();
+            finishDownloadOperation();
             assertNotNull(ScreenTest.find(activity.getWindow().getDecorView(), "已下载 25%"));
             assertEquals(id, downloadId());
 
             request.setStatus(DownloadManager.STATUS_PAUSED);
             controller.pause().resume();
+            finishDownloadOperation();
             ScreenTest.clickFeature(activity, "取消下载");
+            finishDownloadOperation();
             assertTrue(ScreenTest.find(activity.getWindow().getDecorView(), "下载更新").isEnabled());
             assertEquals(-1, downloadId());
             assertNull(manager.getRequest(id));
@@ -346,7 +361,9 @@ public class ReleaseApkDownloadTest {
         try {
             MainActivity activity = controller.get();
             ScreenTest.clickFeature(activity, "查看更新");
+            finishDownloadOperation();
             ScreenTest.clickFeature(activity, "下载更新");
+            finishDownloadOperation();
             DownloadManagerWithPauseReason manager = Shadow.extract(app.getSystemService(DownloadManager.class));
             long rawId = downloadId();
             ShadowDownloadManager.ShadowRequest raw = shadowOf(manager.getRequest(rawId));
@@ -355,8 +372,10 @@ public class ReleaseApkDownloadTest {
             manager.pauseReason = DownloadManager.PAUSED_WAITING_TO_RETRY;
 
             controller.pause().resume();
+            finishDownloadOperation();
             assertEquals(View.VISIBLE, ScreenTest.find(activity.getWindow().getDecorView(), "取消下载").getVisibility());
             ScreenTest.clickFeature(activity, "换个地址重试");
+            finishDownloadOperation();
             long apiId = downloadId();
             assertNotEquals(rawId, apiId);
             assertNull(manager.getRequest(rawId));
@@ -366,8 +385,10 @@ public class ReleaseApkDownloadTest {
 
             api.setStatus(DownloadManager.STATUS_PAUSED);
             controller.pause().resume();
+            finishDownloadOperation();
             api.setStatus(DownloadManager.STATUS_SUCCESSFUL);
             ScreenTest.clickFeature(activity, "换个地址重试");
+            finishDownloadOperation();
             assertEquals(apiId, downloadId());
             assertEquals(1, manager.getRequestCount());
             assertNull(ShadowAlertDialog.getLatestAlertDialog());
@@ -488,12 +509,37 @@ public class ReleaseApkDownloadTest {
         assertTrue(java.util.Arrays.asList(info.requestedPermissions).contains(Manifest.permission.REQUEST_INSTALL_PACKAGES));
     }
 
+    private static void finishDownloadOperation() throws InterruptedException {
+        // AlertDialog delivers its button listener through the main queue. Run
+        // it before placing the barrier behind the resulting download work.
+        shadowOf(Looper.getMainLooper()).idle();
+        CountDownLatch done = new CountDownLatch(1);
+        ReleaseUpdatePage.runIo(done::countDown);
+        assertTrue("Background download operation timed out", done.await(5, TimeUnit.SECONDS));
+        shadowOf(Looper.getMainLooper()).idle();
+    }
+
     private long downloadId() {
         return app.getSharedPreferences("release-apk-download", Context.MODE_PRIVATE).getLong("id", -1);
     }
 
     private static ReleaseUpdates.Info release() throws IOException {
         return ReleaseUpdates.parse(FEED);
+    }
+
+    static File stageValidDownload(Context context, long id, ReleaseUpdates.Info release) throws Exception {
+        String pkg = context.getPackageName();
+        PackageManager manager = context.getPackageManager();
+        PackageInfo installed = manager.getPackageInfo(pkg, PackageManager.GET_PERMISSIONS);
+        installed.signingInfo = packageInfo(pkg, 1, "1", "aa").signingInfo;
+        shadowOf(manager).installPackage(installed);
+        File file = UpdateApkProvider.apkFile(context, id);
+        assertTrue(file.getParentFile().isDirectory() || file.getParentFile().mkdirs());
+        try (FileOutputStream output = new FileOutputStream(file)) { output.write(7); }
+        PackageInfo candidate = packageInfo(pkg, release.versionCode, release.versionName, "aa");
+        candidate.requestedPermissions = new String[]{Manifest.permission.INTERNET, Manifest.permission.REQUEST_INSTALL_PACKAGES};
+        shadowOf(manager).setPackageArchiveInfo(file.getAbsolutePath(), candidate);
+        return file;
     }
 
     private static PackageInfo packageInfo(String packageName, int code, String name, String signer) {

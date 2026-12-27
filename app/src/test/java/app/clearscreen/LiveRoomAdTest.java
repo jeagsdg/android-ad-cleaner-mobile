@@ -15,6 +15,31 @@ public class LiveRoomAdTest {
         AccessibilityNodeInfo n=PlayerAdTest.node(p,PKG,"android.widget."+cls,t,click,box);
         if(id!=null)n.setViewIdResourceName(PKG+":id/"+id);return n;
     }
+    private static AccessibilityNodeInfo huya(AccessibilityNodeInfo p,String id,String t,boolean click,Rect b){
+        String pkg=LiveRoomAd.HUYA;
+        AccessibilityNodeInfo n=PlayerAdTest.node(p,pkg,"android.widget."+(t.isEmpty()?"FrameLayout":"TextView"),t,click,b);
+        n.setViewIdResourceName(pkg+":id/"+id);
+        return n;
+    }
+    @Test public void huyaHomeRequiresTheSplashCreativeAndAnIndependentNodeAction(){
+        String host="com.duowan.kiwi.homepage.Homepage",pkg=LiveRoomAd.HUYA;
+        Rect screen=new Rect(0,0,1080,2340),button=new Rect(888,143,1053,220);
+        AccessibilityNodeInfo root=huya(null,"test_content","",false,screen);
+        AccessibilityNodeInfo panel=huya(root,"ad_container_layout","",true,screen);
+        AccessibilityNodeInfo layer=huya(panel,"ad_widget_container","",false,button);
+        AccessibilityNodeInfo exit=huya(layer,"skip_time","跳过",true,button);
+        huya(root,"entrance_item_3","",true,new Rect(970,90,1080,211));
+        assertFalse(LiveRoomAd.launchExit(pkg,host,root,exit,screen));
+        huya(panel,"splash_fake_bg","",true,screen);
+        assertFalse(LiveRoomAd.launchExit(pkg,host,root,exit,screen));
+        huya(panel,"click_area","",true,new Rect(0,1917,1080,2071));
+        assertTrue(LiveRoomAd.launchExit(pkg,host,root,exit,screen));
+        assertFalse(LiveRoomAd.launchExit(pkg,pkg+".liveroom.ChannelPage",root,exit,screen));
+        exit.setText("3秒后可跳过");
+        assertFalse(LiveRoomAd.launchExit(pkg,host,root,exit,screen));
+        exit.setText("跳过");exit.setClickable(false);
+        assertFalse(LiveRoomAd.launchExit(pkg,host,root,exit,screen));
+    }
     @Test public void choosesTwoSeparateAdExitsInVisualOrderAndNeverTheirCtas(){
         AccessibilityNodeInfo root=n(null,"FrameLayout",null,"",false,SCREEN);
         AccessibilityNodeInfo floatCard=n(root,"FrameLayout","xhdamucard_widget_placeHolder","",true,new Rect(988,2287,1429,2990));

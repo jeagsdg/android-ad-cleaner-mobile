@@ -10,6 +10,32 @@ import static org.junit.Assert.*;
 
 @RunWith(RobolectricTestRunner.class) @Config(sdk=28)
 public class RuleUpgradeTest {
+    @Test public void reorderingScopeKeysDoesNotReactivateLocalOrSubscriptionPauses()throws Exception{
+        CustomSkipRule a=new CustomSkipRule("example.feed","","splash","","跳过广告","");
+        CustomSkipRule b=new CustomSkipRule("example.feed","","splash","","跳过广告","");
+        a.scope=new RuleScope(new JSONObject().put("duration",5500).put("delay",100));
+        b.scope=new RuleScope(new JSONObject().put("delay",100).put("duration",5500));
+        String old=CustomSkipRule.export(Collections.singletonList(a));
+        String next=CustomSkipRule.export(Collections.singletonList(b));
+        assertNotEquals(old,next);
+        assertEquals(CommunityRules.key(a),CommunityRules.key(b));
+        List<CustomSkipRule> local=Collections.singletonList(a.withPaused(true));
+        assertEquals(1,CustomSkipRule.appendNew(local,Collections.singletonList(b)).size());
+        JSONObject published=new JSONObject().put("rules",next).put("enabled",true);
+        JSONObject sources=new JSONObject().put("source",published);
+        assertEquals(local,CommunityRules.active(sources,local));
+        JSONObject prior=new JSONObject().put("rules",old).put("enabled",true).put("disabled",new JSONArray().put(old));
+        assertTrue(CommunityRules.active(new JSONObject().put("source",prior),Collections.emptyList()).isEmpty());
+        CommunityRules.update(prior,published);
+        assertTrue(CommunityRules.active(sources,Collections.emptyList()).isEmpty());
+        assertTrue(CommunityRules.disabled(CommunityRules.restore(published)).contains(CommunityRules.key(a)));
+        List<CustomSkipRule> legacy=CustomSkipRule.parse(CustomSkipRule.export(Arrays.asList(a.withPaused(true),b)));
+        assertEquals(2,legacy.size());assertTrue(legacy.get(0).paused);assertFalse(legacy.get(1).paused);
+        assertNotEquals(CommunityRules.rowKey(legacy.get(0)),CommunityRules.rowKey(legacy.get(1)));
+        List<CustomSkipRule> choices=CommunityRulesPage.choices(CustomSkipRule.export(legacy));
+        assertEquals(1,choices.size());
+        assertFalse(choices.get(0).paused);
+    }
     private final String pkg="example.reader";
     private final Rect screen=new Rect(0,0,1080,2400);
     private AccessibilityNodeInfo n(AccessibilityNodeInfo p,String cls,String id,String text,boolean click,Rect b){

@@ -22,6 +22,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.UUID;
 
 /** One explicitly requested update download per installation. */
@@ -50,6 +51,11 @@ final class ReleaseApkDownload {
             this.versionName = versionName;
             this.progress = progress;
         }
+
+        boolean sameTask(Status other) {
+            return other != null && id == other.id && versionCode == other.versionCode
+                    && versionName.equals(other.versionName);
+        }
     }
 
     private static final Status IDLE = new Status(State.IDLE, NO_DOWNLOAD, 0, "", -1);
@@ -71,15 +77,48 @@ final class ReleaseApkDownload {
         this.archiveFetcher = archiveFetcher;
         manager = this.context.getSystemService(DownloadManager.class);
         prefs = this.context.getSharedPreferences("release-apk-download", Context.MODE_PRIVATE);
-        synchronized (STATE_LOCK) {
-            long id = prefs.getLong("id", NO_DOWNLOAD);
-            if (id >= 0 && prefs.getInt("version-code", 0) <= installedVersion()) {
-                discardQuietly(id);
-                prefs.edit().clear().apply();
-            } else if (isArchive(id) && id != archiveWorkerId && !prefs.getBoolean("archive-ready", false)) {
-                archiveTemporary(id).delete();
-                UpdateApkProvider.apkFile(this.context, id).delete();
+        // Match installIntent's lock order. An active copy must never be mistaken for a stale file.
+        synchronized (INSTALL_LOCK) {
+            synchronized (STATE_LOCK) {
+                long id = restoredId();
+                if (id >= 0 && prefs.getInt("version-code", 0) <= installedVersion()) {
+                    discardQuietly(id);
+                    prefs.edit().clear().apply();
+                    id = NO_DOWNLOAD;
+                }
+                cleanInterruptedCopies(id);
             }
+        }
+    }
+
+    private long restoredId() {
+        Map<String, ?> saved = prefs.getAll();
+        if (saved.isEmpty()) return NO_DOWNLOAD;
+        long id = saved.get("id") instanceof Long ? (long) saved.get("id") : NO_DOWNLOAD;
+        if (id >= 0 && saved.get("version-code") instanceof Integer && (int) saved.get("version-code") > 0
+                && saved.get("version-name") instanceof String && !((String) saved.get("version-name")).isEmpty()
+                && (!saved.containsKey("source") || saved.get("source") instanceof String)
+                && (!saved.containsKey("attempted") || saved.get("attempted") instanceof Integer)
+                && (!saved.containsKey("api") || saved.get("api") instanceof Boolean)
+                && (!saved.containsKey("archive-ready") || saved.get("archive-ready") instanceof Boolean)
+                && (!saved.containsKey("invalid") || saved.get("invalid") instanceof Boolean)) return id;
+        // A partial record must not permanently block new requests or be offered for installation.
+        discardQuietly(id);
+        prefs.edit().clear().apply();
+        return NO_DOWNLOAD;
+    }
+
+    private void cleanInterruptedCopies(long id) {
+        File directory = UpdateApkProvider.apkFile(context, id).getParentFile();
+        File[] copies = directory.listFiles();
+        if (copies == null) return;
+        boolean retainApk = id >= 0 && !prefs.getBoolean("invalid", false)
+                && (!isArchive(id) || prefs.getBoolean("archive-ready", false));
+        for (File file : copies) {
+            String name = file.getName();
+            if (retainApk && name.equals(id + ".apk")) continue;
+            if (archiveWorkerId >= 0 && name.equals(archiveWorkerId + ".part.apk")) continue;
+            if (name.equals("pending.apk") || name.matches("[0-9]+(?:\\.part)?\\.apk")) file.delete();
         }
     }
 
@@ -100,7 +139,8 @@ final class ReleaseApkDownload {
         }
         if (manager == null || prefs.getBoolean("invalid", false)) return failed;
         try (Cursor cursor = manager.query(new DownloadManager.Query().setFilterById(id))) {
-            if (cursor == null || !cursor.moveToFirst()) return failed;
+            if (cursor == null) return new Status(State.PAUSED, id, code, name, -1);
+            if (!cursor.moveToFirst()) return failed;
             long total = downloadBytes(cursor, DownloadManager.COLUMN_TOTAL_SIZE_BYTES);
             long downloaded = downloadBytes(cursor, DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR);
             if (total > MAX_APK_BYTES || downloaded > MAX_APK_BYTES) {
@@ -119,7 +159,9 @@ final class ReleaseApkDownload {
             }
             return new Status(State.DOWNLOADING, id, code, name, progress);
         } catch (RuntimeException failure) {
-            return failed;
+            // A temporary provider outage says nothing about the underlying download.
+            // Leave the task intact and allow the foreground page to reconcile it again.
+            return new Status(State.PAUSED, id, code, name, -1);
         }
     }
 
@@ -223,6 +265,9 @@ final class ReleaseApkDownload {
             try (FileOutputStream output = file) {
                 archiveFetcher.copy(release.archiveApkPath(), output);
             }
+            synchronized (STATE_LOCK) {
+                if (Thread.currentThread().isInterrupted() || prefs.getLong("id", NO_DOWNLOAD) != id) return;
+            }
             verify(temporary, new Status(State.DOWNLOADING, id, release.versionCode, release.versionName, -1));
             synchronized (STATE_LOCK) {
                 if (prefs.getLong("id", NO_DOWNLOAD) != id) return;
@@ -292,11 +337,16 @@ final class ReleaseApkDownload {
     }
 
     Intent installIntent() throws IOException {
+        return installIntent(null);
+    }
+
+    Intent installIntent(Status displayed) throws IOException {
         synchronized (INSTALL_LOCK) {
             long id;
             Status ready;
             synchronized (STATE_LOCK) {
                 ready = status();
+                if (displayed != null && !ready.sameTask(displayed)) throw new IOException("下载已取消或替换");
                 if (ready.state != State.READY) throw new IOException("安装包还没有下载完成");
                 id = prefs.getLong("id", NO_DOWNLOAD);
             }

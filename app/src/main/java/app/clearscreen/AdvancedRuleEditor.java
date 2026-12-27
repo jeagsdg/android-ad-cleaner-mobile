@@ -187,7 +187,8 @@ final class AdvancedRuleEditor {
 
     private void save(List<CustomSkipRule> draft,AlertDialog dialog,ScrollView form){
         try{
-            List<CustomSkipRule> next=new ArrayList<>(generatedDraft?screen.store.customSkipRules():rules);
+            List<CustomSkipRule> current=generatedDraft?screen.store.customSkipRules():rules;
+            List<CustomSkipRule> next=new ArrayList<>(current);
             next.removeAll(original);
             int index=existingIndex<0?next.size():Math.min(existingIndex,next.size());
             if(!original.isEmpty()&&original.get(0).paused){
@@ -195,7 +196,7 @@ final class AdvancedRuleEditor {
                 for(CustomSkipRule rule:draft)held.add(rule.withPaused(true));
                 next.addAll(index,held);
             }else next.addAll(index,draft);
-            screen.store.saveCustomSkipRules(next);
+            screen.store.saveCustomSkipRules(current,next);
             if(RulePreview.LOCAL.packageName().equals(draft.get(0).pkg))RulePreview.LOCAL.clear();
             dialog.dismiss();screen.render();
             screen.toast(sequence?"连续弹窗规则已保存":"规则已保存");

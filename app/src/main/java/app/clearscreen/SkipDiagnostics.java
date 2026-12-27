@@ -73,6 +73,7 @@ final class SkipDiagnostics {
 
     private final LongSupplier clock;
     private String packageName = "";
+    private LaunchTarget target;
     private long appVersion, expiresAt, launchAt, updatedAt, launchWallTime;
     private Attempt attempt;
     private Phase phase = Phase.WAITING;
@@ -81,8 +82,11 @@ final class SkipDiagnostics {
 
     SkipDiagnostics(LongSupplier clock) { this.clock = clock; }
 
-    static void startLocal(String pkg, long version) {
-        LOCAL.start(pkg, version);
+    static void startLocal(LaunchTarget target, long version) {
+        synchronized (LOCAL) {
+            LOCAL.start(target.pkg, version);
+            LOCAL.target = target;
+        }
         EXPIRY_HANDLER.removeCallbacks(EXPIRE);
         EXPIRY_HANDLER.postDelayed(EXPIRE, SESSION_MS);
     }
@@ -96,6 +100,7 @@ final class SkipDiagnostics {
 
     synchronized void clear() {
         packageName = "";
+        target = null;
         appVersion = -1;
         expiresAt = launchAt = updatedAt = launchWallTime = 0;
         attempt = null;
@@ -108,7 +113,14 @@ final class SkipDiagnostics {
         return !packageName.isEmpty();
     }
 
-    synchronized boolean targets(String pkg) { return hasSession() && packageName.equals(pkg); }
+    private boolean current() {
+        if (!hasSession()) return false;
+        if (target == null || target.installed()) return true;
+        clear();
+        return false;
+    }
+
+    synchronized boolean targets(String pkg) { return packageName.equals(pkg) && current(); }
 
     synchronized String recentResult(String pkg, long version) {
         if (!targets(pkg) || attempt == null || version != appVersion || phase == Phase.WAITING) return "";
@@ -147,7 +159,7 @@ final class SkipDiagnostics {
     }
 
     synchronized String summary(boolean connected, boolean enabled) {
-        if (!hasSession()) return "";
+        if (!current()) return "";
         String status = phase.label;
         if (phase == Phase.WAITING) {
             if (!connected) status = "无障碍服务未连接";

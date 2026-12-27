@@ -30,6 +30,7 @@ final class VisualAssist {
     private SwipeCaption captions;
     private long nextSwipeFrame;
     private long nextAt,visit=-1;
+    private int attempts;
     private volatile int generation;
     private boolean pending;
     private Candidate settling;
@@ -78,7 +79,7 @@ final class VisualAssist {
             if(item.isPassword()||item.isEditable()||item.isCheckable()||SplashSkipper.unsafeWindowNode(item,true)
                     ||CustomSkipRule.sensitiveText(SplashSkipper.label(item.getText()))
                     ||CustomSkipRule.sensitiveText(SplashSkipper.label(item.getContentDescription())))return null;
-            if(AdExitEvidence.layer(item)){
+            if(AdExitEvidence.layer(item)||AdPanel.isLayer(item)){
                 Rect box=PlayerAd.bounds(item);
                 if(box.width()>=screen.width()*.7&&box.height()>=screen.height()*.55){
                     layer=true;
@@ -93,7 +94,17 @@ final class VisualAssist {
             if(!screen.contains(b)||b.height()<24||b.width()<24||b.height()>screen.height()/8
                     ||b.width()>screen.width()*.35||b.bottom>screen.height()*.3
                     ||(b.right>screen.width()*.35&&b.left<screen.width()*.65))continue;
-            if(!AdSurface.launchControl(root,item,screen)||!SplashSkipper.safeClickTarget(item))continue;
+            if(!SplashSkipper.safeClickTarget(item))continue;
+            if(!AdSurface.launchControl(root,item,screen)){
+                AccessibilityNodeInfo ad=AdPanel.owner(root,item,screen);
+                if(ad==null||AdPanel.inCollection(root,item))continue;
+                boolean marked=false;
+                for(AccessibilityNodeInfo other:nodes){
+                    if(other.isVisibleToUser()&&!other.isClickable()&&TimedAd.tagged(other)
+                            &&ad.equals(AdPanel.owner(root,other,screen))){marked=true;break;}
+                }
+                if(!marked)continue;
+            }
             if(only!=null&&!only.control.equals(item))return null;
             only=new Candidate(root,item,b,AdExitEvidence.namedExit(item));
         }
@@ -133,13 +144,13 @@ final class VisualAssist {
     }
     void request(long currentVisit,AccessibilityNodeInfo root,List<AccessibilityNodeInfo> nodes,Rect screen,
                  Consumer<Candidate> onMatch) {
-        if(Build.VERSION.SDK_INT<30||pending||visit==currentVisit||SystemClock.elapsedRealtime()<nextAt
+        if(Build.VERSION.SDK_INT<30||pending||visit==currentVisit&&attempts>=2||SystemClock.elapsedRealtime()<nextAt
                 ||!settings.allowed(String.valueOf(root.getPackageName()))||!settings.installed())return;
         Candidate c=current(root,nodes,screen);
         if(c==null){settling=null;return;}
         long began=SystemClock.elapsedRealtime();
         // During launch the accessibility tree can precede the first composited
-        // frame. Use the existing probes to confirm position before our one shot.
+        // frame. Reuse existing native probes to confirm the position.
         if(!c.same(settling)){
             settling=c;
             seenAt=began;
@@ -150,8 +161,11 @@ final class VisualAssist {
         if(began-seenAt<(economy?300:SETTLE_MS)||!activeSurface(root,c,screen))return;
         settling=null;
         int ticket=++generation;
-        visit=currentVisit;pending=true;nextAt=began+(economy?2*INTERVAL:INTERVAL);
-        main.postDelayed(()->{if(ticket==generation)cancel();},MAX_AGE);
+        // A first frame can still contain the loading placeholder. Allow one
+        // follow-up on stable surfaces, never continuously capture a player.
+        attempts=economy?2:visit==currentVisit?attempts+1:1;
+        visit=currentVisit;pending=true;nextAt=began+(economy?2*INTERVAL:attempts==1?1050:INTERVAL);
+        main.postDelayed(()->{if(ticket==generation&&pending)cancel();},MAX_AGE);
         try{capture(c,screen,ticket,began,null,onMatch);}
         catch(IllegalStateException|SecurityException unavailable){cancel();}
     }
@@ -273,6 +287,7 @@ final class VisualAssist {
                         c.verifiedDrawn=first.agrees(c.caption);
                     }
                     pending=false;
+                    if(!c.swipe)attempts=2;
                     onMatch.accept(c);
                 });
             }

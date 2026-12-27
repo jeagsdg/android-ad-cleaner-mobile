@@ -35,6 +35,43 @@ public class SwipeAdTest {
     private SwipeAd.Frame read(){return SwipeAd.inspect(root,UiDriver.walkComplete(root),WIDE);}
     private SwipeAd.Frame tracked(){return SwipeAd.inspect(root,UiDriver.walkComplete(root),WIDE,true);}
 
+    @Test @Config(sdk=34) public void afterRotationUseOnlyAnExactFullscreenMatchToCorrectStaleMetrics(){
+        build();
+        shadowOf(window).setType(AccessibilityWindowInfo.TYPE_APPLICATION);
+        shadowOf(window).setActive(true);shadowOf(window).setFocused(true);
+        shadowOf(window).setBoundsInScreen(WIDE);
+        Rect portrait=new Rect(0,0,1080,2400);
+        Rect current=new Rect(portrait);
+        List<AccessibilityNodeInfo> nodes=UiDriver.walkComplete(root);
+        assertNull(SwipeAd.inspect(root,nodes,current));
+        SplashSkipper.alignRotation(current,root,window);
+        assertEquals(WIDE,current);
+        assertNotNull(SwipeAd.inspect(root,nodes,current));
+        current.set(portrait);
+        shadowOf(window).setFocused(false);
+        SplashSkipper.alignRotation(current,root,window);assertEquals(portrait,current);
+        shadowOf(window).setFocused(true);
+        shadowOf(window).setBoundsInScreen(new Rect(0,0,1200,1080));
+        SplashSkipper.alignRotation(current,root,window);assertEquals(portrait,current);
+        shadowOf(window).setBoundsInScreen(WIDE);
+        root.setBoundsInScreen(new Rect(0,0,2350,1080));
+        SplashSkipper.alignRotation(current,root,window);assertEquals(portrait,current);
+    }
+
+    @Test public void acceptsExplicitEpisodeInstructionsButNeverFollowsAnOffer(){
+        build();
+        for(String s:List.of("上滑继续观看下一集","上滑即可继续观看","上滑继续观看正片","上滑播放下一集",
+                "上滑看下一条","现已可上滑跳过广告","向上滑动屏幕以继续观看","Swipe up to watch the next video")){
+            hint.setText(s);assertNotNull(s,read());assertEquals(s,SwipeAd.OPEN,read().seconds);
+        }
+        for(String s:List.of("再等15秒即可上滑继续观看","广告15秒后方可上滑继续观看","还需15s后可继续上滑观看")){
+            hint.setText(s);assertNotNull(s,read());assertEquals(s,15,read().seconds);
+        }
+        for(String s:List.of("上滑继续观看广告","上滑继续观看并领取","上滑即可进入小游戏","上滑抢购","上滑继续购买","上滑打开广告")){
+            hint.setText(s);assertNull(s,read());
+        }
+    }
+
     @Test public void distinguishesUnlockFromRewardsNavigationAndUnknownDescriptions(){
         build();
         assertEquals(1,read().seconds);

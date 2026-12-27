@@ -18,6 +18,38 @@ public class TimedAdTest {
         n.setPackageName("example.video");n.setVisibleToUser(true);n.setEnabled(true);n.setClickable(click);n.setBoundsInScreen(bounds);
         if(parent!=null)shadowOf(parent).addChild(n);return n;
     }
+    @Test public void exitWithoutBadgeRequiresTheSameControlAfterUnlock(){
+        AccessibilityNodeInfo root=add(null,"",false,VIEW);
+        AccessibilityNodeInfo timer=add(root,"47秒后可跳过广告",true,new Rect(380,113,714,187));
+        AccessibilityNodeInfo vip=add(root,"VIP可关闭该广告",true,new Rect(730,113,1050,187));
+        List<AccessibilityNodeInfo> nodes=List.of(root,timer,vip);
+        assertNull(TimedAd.inspect(root,nodes,VIEW));
+        TimedAd.Evidence clock=TimedAd.inspect(root,nodes,VIEW,false,true);
+        assertEquals(TimedAd.Source.EXIT_TIMER,clock.source);
+        TimedAd.Watch watch=new TimedAd.Watch();
+        assertEquals(51000,watch.observe(clock,1000));
+        assertEquals(51000,watch.observe(clock,42000));
+        assertNull(PopupMatch.afterCountdown(root,VIEW,nodes,watch.previousExit(root,46000)));
+        timer.setText("跳过广告");
+        assertEquals(timer,PopupMatch.afterCountdown(root,VIEW,nodes,watch.previousExit(root,48050)).target);
+        AccessibilityNodeInfo replaced=add(root,"跳过广告",true,new Rect(380,113,714,187));
+        assertNull(PopupMatch.afterCountdown(root,VIEW,List.of(root,vip,replaced),watch.previousExit(root,48050)));
+        timer.setContentDescription("领取奖励");
+        assertNull(PopupMatch.afterCountdown(root,VIEW,nodes,watch.previousExit(root,48050)));
+        timer.setContentDescription("");
+        vip.setText("观看广告领取奖励");
+        assertNull(PopupMatch.afterCountdown(root,VIEW,nodes,watch.previousExit(root,48050)));
+        assertNull(watch.previousExit(root,51001));
+    }
+    @Test public void multipleExitTimersOrAnOrdinaryCountdownCannotPair(){
+        AccessibilityNodeInfo root=add(null,"",false,VIEW);
+        AccessibilityNodeInfo timer=add(root,"3秒后可跳过",true,EXIT);
+        assertNull(TimedAd.inspect(root,List.of(root,timer),VIEW,false,true));
+        timer.setText("");timer.setContentDescription("5 秒后可跳过广告");
+        assertNotNull(TimedAd.inspect(root,List.of(root,timer),VIEW,false,true));
+        AccessibilityNodeInfo second=add(root,"5秒后可关闭广告",true,new Rect(820,245,1024,345));
+        assertNull(TimedAd.inspect(root,List.of(root,timer,second),VIEW,false,true));
+    }
     @Test public void countdownDoesNotDisableAnIndependentExitOrBecomeAnExitItself(){
         AccessibilityNodeInfo root=add(null,"",false,VIEW),timer=add(root,"15秒后可跳过",true,EXIT);
         add(root,"广告",false,new Rect(50,80,180,130));AccessibilityNodeInfo close=add(root,"关闭广告",true,new Rect(840,260,1040,340));

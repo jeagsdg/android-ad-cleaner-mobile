@@ -38,10 +38,17 @@ public final class ChannelPage extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
         page = new FrameLayout(this);
         setContentView(page);
-        page.post(() -> {
-            buildPlayer();
-            main.postDelayed(this::showAd, 600);
+        // The first layout after a portrait activity can still use its dimensions.
+        page.addOnLayoutChangeListener((v, l, t, r, b, oldL, oldT, oldR, oldB) -> {
+            if (summary == null && r - l > b - t) page.post(this::startLandscapePlayer);
         });
+    }
+
+    private void startLandscapePlayer() {
+        if (summary != null || isFinishing() || isDestroyed()
+                || page.getHeight() == 0 || page.getWidth() <= page.getHeight()) return;
+        buildPlayer();
+        main.postDelayed(this::showAd, 600);
     }
 
     private void buildPlayer() {

@@ -9,25 +9,26 @@ final class PurifyPage {
     static void show(MainActivity a){
         boolean splash=a.store.splashEnabled(),popup=a.store.popupEnabled();
         boolean connected=CleanerService.get()!=null;
-        a.header("","净化",splash||popup?connected?"已连接，可按场景调整。":"广告处理待连接，先检查无障碍。"
+        a.header("","更多工具",splash||popup?connected?"已连接，可按场景调整。":"广告处理待连接，先检查无障碍。"
                 :"先选想减少的打扰，随时可以暂停。");
         LinearLayout main=a.card(a.body);
         main.addView(a.bold("广告处理",18,MainActivity.INK));a.space(main,4);
         if(!splash||!popup){
             boolean paused=a.store.pausedFromWidget();
             a.paragraph(main,paused?"恢复暂停前选择的功能。":a.recommendedSummary());
-            a.action(main,paused?"恢复广告处理":"一键开启",true,a::enableRecommended);
+            a.action(main,paused?"恢复广告处理":"一键开启",true,paused?a::resumeSelected:a::enableRecommended);
         }
         a.historyToggle(main,"开屏广告",splash,on->{a.render();a.toggleSplash();});
-        a.historyToggle(main,"使用中广告",popup,on->{a.render();a.togglePopup();});
-        if(splash&&popup)a.paragraph(main,"使用中广告包括视频、直播和弹窗。可在下方单独设置上滑跳过。");
+        a.historyToggle(main,"应用内广告",popup,on->{a.render();a.togglePopup();});
+        if(splash&&popup)a.paragraph(main,"应用内广告包括视频、直播和弹窗。可在下方单独设置上滑跳过。");
         if(!connected&&(splash||popup))a.action(main,"连接无障碍服务",true,a::accessibility);
         a.linkAction(main,"识别方式 · "+RecognitionPage.modeName(new RecognitionSettings(a).mode()),()->new RecognitionPage(a).open());
+        a.linkAction(main,"开屏与后台设置",()->a.showPage(MainActivity.SKIP_MANAGEMENT));
         a.linkAction(main,"视频与弹窗设置",()->a.showPage(MainActivity.POPUP_MANAGEMENT));
         a.sectionTitle("按需开启");
         new QuietPrompts(a).controls(a);
         if(!popup){
-            a.paragraph(a.body,"以上提醒跟随「使用中广告」运行。");
+            a.paragraph(a.body,"以上提醒跟随「应用内广告」运行。");
             a.space(a.body,12);
         }
         LinearLayout system=a.card(a.body);

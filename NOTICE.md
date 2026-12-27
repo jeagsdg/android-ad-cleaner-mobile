@@ -6,6 +6,8 @@ MIT，固定提交 `19bb74fbefece01763f713c3c26220f63659ed87`。仓库保留相�
 
 许可原文保存在 [vendor/android-ad-cleaner/LICENSE](vendor/android-ad-cleaner/LICENSE)，也作为 [upstream-license.txt](app/src/main/assets/upstream-license.txt) 随应用分发。
 
+保留的[还原说明](vendor/android-ad-cleaner/docs/05-还原.md)面向上游电脑工具。文中指向开发者模式和机型清单的三个入口由净屏补充，链接到同一固定版本的上游文档。在手机上撤回净屏的改动，可直接查看首页的「改动记录与恢复」。
+
 ## ganlinte/GKD-subscription
 
 MIT，Copyright (c) 2024 ganlinte。固定订阅 v72，提交 `4746d192b4c57a4b62ed92a7f5deaf79e64fa811`，源文件 SHA-256 为 `5624137f8c70566a8dc985990dd18571600efa1c76129734703533ca5ee71c23`。`tools/import_splash.py` 和 `tools/import_popup_ads.py` 将其中可表达的条件转换为净屏的开屏和应用内候选，保留应用范围和相关上下文。 [固定版本源文件](https://github.com/ganlinte/GKD-subscription/blob/4746d192b4c57a4b62ed92a7f5deaf79e64fa811/dist/ganlin_gkd.json5)

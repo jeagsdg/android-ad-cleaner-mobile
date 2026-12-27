@@ -36,9 +36,12 @@ public final class AdFilterService extends VpnService {
     private volatile Network bestPhysicalNetwork;
     private ConnectivityManager connectivity;private FilterStore store;private Thread loop;private DomainRules rules;private DnsTcp tcp;
     private final AtomicReference<BypassChange> pendingBypass=new AtomicReference<>();
+    private BypassChange applyingBypass; // guarded by writeLock while the replacement tunnel is opening
     private final ExecutorService listWorker=Executors.newSingleThreadExecutor();
     private volatile DomainList.Collection extra=DomainList.Collection.EMPTY;
     private volatile long loadedRevision=-1;
+    private volatile long failedRevision=-1,retrySourcesAt;
+    private int failedLoads;
     private volatile String sourcesState="";
     private final AtomicBoolean reloading=new AtomicBoolean();
     private DnsSources sourceStore;
@@ -54,21 +57,43 @@ public final class AdFilterService extends VpnService {
     private void loadSources(){
         long revision=sourceStore.revision();
         try{
-            Map<String,String> sources=sourceStore.enabledTexts();
-            DomainList.Collection current=DomainList.Collection.load(sources);
-            if(!stopping&&sourceStore.revision()==revision){
-                extra=current;
-                sourcesState=sources.isEmpty()?"未启用附加来源":sources.size()+" 个来源已生效";
+            List<String> unavailable=new ArrayList<>();
+            Map<String,String> sources=sourceStore.enabledTexts(unavailable);
+            int total=sources.size()+unavailable.size();
+            DomainList.Collection current=DomainList.Collection.load(sources,unavailable);
+            if(stopping)return;
+            if(sourceStore.revision()!=revision){
+                extra=DomainList.Collection.EMPTY;
+                return;
+            }
+            extra=current;
+            if(unavailable.isEmpty()){
+                sourcesState=total==0?"未启用附加来源":total+" 个来源已生效";
+                loadedRevision=revision;
+                failedRevision=-1;
+            }else{
+                String count=unavailable.size()==1?"":"等 "+unavailable.size()+" 个来源";
+                failedSources(revision,(total-unavailable.size())+" 个来源已生效，「"+unavailable.get(0)+"」"+count+"未载入，请检查来源");
             }
         }catch(IOException|RuntimeException invalid){
-            sourcesState="附加来源未载入，原过滤策略仍在运行。请检查来源。";
+            extra=DomainList.Collection.EMPTY;
+            failedSources(revision,"附加来源未载入，内置和自定义规则仍生效，请检查来源");
         }finally{
-            loadedRevision=revision;
             reloading.set(false);
         }
     }
+    private void failedSources(long revision,String message){
+        // Do not repeatedly read a damaged multi-MiB list in the packet loop.
+        failedLoads=failedRevision==revision?failedLoads+1:1;
+        retrySourcesAt=failedLoads>2?Long.MAX_VALUE:SystemClock.elapsedRealtime()+(failedLoads==1?30_000:300_000);
+        failedRevision=revision;
+        loadedRevision=-1;
+        sourcesState=message;
+    }
     private void reloadIfChanged(){
-        if(sourceStore.revision()==loadedRevision||!reloading.compareAndSet(false,true))return;
+        long revision=sourceStore.revision();
+        if(stopping||revision==loadedRevision||(revision==failedRevision&&SystemClock.elapsedRealtime()<retrySourcesAt)
+                ||!reloading.compareAndSet(false,true))return;
         sourcesState="正在应用列表…";
         try{listWorker.execute(this::loadSources);}
         catch(RejectedExecutionException stopped){reloading.set(false);}
@@ -85,19 +110,45 @@ public final class AdFilterService extends VpnService {
     }
     interface TunnelFactory { ParcelFileDescriptor open(Set<String> packages)throws Exception; }
 
-    static void saveBypassedApps(Context context,Set<String> packages,Consumer<String> result){
+    private Set<String> selectedBypassedAppsLocked(){
+        BypassChange latest=pendingBypass.get();
+        if(latest==null)latest=applyingBypass;
+        return latest==null?store.bypassedApps():new HashSet<>(latest.packages);
+    }
+
+    static Set<String> selectedBypassedApps(Context context){
         AdFilterService service=active;
-        BypassChange change=new BypassChange(packages,result);
+        if(service!=null)synchronized(service.writeLock){
+            if(!service.stopping)return service.selectedBypassedAppsLocked();
+        }
+        return new FilterStore(context).bypassedApps();
+    }
+
+    static void setAppBypass(Context context,String pkg,boolean bypass,Consumer<String> result){
+        changeBypass(context,selection->{if(bypass)selection.add(pkg);else selection.remove(pkg);},result);
+    }
+
+    static void saveBypassedApps(Context context,Set<String> packages,Consumer<String> result){
+        changeBypass(context,selection->{selection.clear();selection.addAll(packages);},result);
+    }
+
+    static synchronized void changeBypass(Context context,Consumer<Set<String>> edit,Consumer<String> result){
+        AdFilterService service=active;
         if(service!=null){
             synchronized(service.writeLock){
                 if(!service.stopping){
-                    BypassChange earlier=service.pendingBypass.getAndSet(change);
-                    if(earlier!=null)service.report(earlier,"已取消上次变更，正在处理最新选择");
+                    Set<String> selected=service.selectedBypassedAppsLocked();
+                    edit.accept(selected);
+                    BypassChange earlier=service.pendingBypass.getAndSet(new BypassChange(selected,result));
+                    if(earlier!=null)service.report(earlier,"名单已更新，正在处理最新选择");
                     return;
                 }
             }
         }
-        new FilterStore(context).setBypassedApps(change.packages);
+        FilterStore settings=new FilterStore(context);
+        Set<String> selected=settings.bypassedApps();
+        edit.accept(selected);
+        settings.setBypassedApps(selected);
         new Handler(Looper.getMainLooper()).post(()->result.accept("已保存，下次开启网络过滤时生效"));
     }
 
@@ -284,8 +335,12 @@ public final class AdFilterService extends VpnService {
 
     // Called only on the serial DNS packet loop. Failed establish leaves the original interface active.
     void applyPendingBypass(TunnelFactory factory){
-        BypassChange change=pendingBypass.getAndSet(null);
-        if(change==null)return;
+        BypassChange change;
+        synchronized(writeLock){
+            change=pendingBypass.getAndSet(null);
+            if(change==null)return;
+            applyingBypass=change;
+        }
         try{
             if(stopping){report(change,"过滤已停止，未应用这次变更");return;}
             if(change.packages.equals(store.bypassedApps())){
@@ -310,6 +365,8 @@ public final class AdFilterService extends VpnService {
             String message="未能应用绕过名单，保留原名单："+readable(failure);
             if(!stopping)store.message(message);
             report(change,message);
+        }finally{
+            synchronized(writeLock){applyingBypass=null;}
         }
     }
 

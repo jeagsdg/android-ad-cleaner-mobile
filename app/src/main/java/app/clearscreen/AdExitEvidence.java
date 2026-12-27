@@ -34,7 +34,7 @@ final class AdExitEvidence {
         String id=resource(node);
         return !id.isEmpty()&&id.length()<100&&EXIT_ID.matcher(id).matches();
     }
-    private static String resource(AccessibilityNodeInfo node){
+    static String resource(AccessibilityNodeInfo node){
         String id=node.getViewIdResourceName();
         if(id==null||node.getPackageName()==null||!id.startsWith(node.getPackageName()+":id/"))return "";
         return id.substring(id.indexOf('/')+1).toLowerCase(Locale.ROOT);

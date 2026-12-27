@@ -190,7 +190,8 @@ final class CustomSkipRule {
     }
 
     static boolean unsafeButton(String text) {
-        return !text.isEmpty()&&UNSAFE_BUTTON.matcher(text).matches();
+        return !text.isEmpty()&&!"立即跳过".equals(text)&&!"立即跳過".equals(text)
+                &&UNSAFE_BUTTON.matcher(text).matches();
     }
 
     boolean appliesTo(String pkg, String activity, String mode) {

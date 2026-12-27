@@ -36,8 +36,16 @@ final class PermissionAccess {
     }
 
     static State state(Context context) {
+        return state(context, CleanerService.get() != null);
+    }
+
+    // The service is still bound while a removal of its switch propagates to onUnbind.
+    static boolean stillSelected(CleanerService service) {
+        return state(service, true) == State.READY;
+    }
+
+    private static State state(Context context, boolean bound) {
         // The selection may be removed before Android delivers onUnbind().
-        boolean bound = CleanerService.get() != null;
         try {
             String selected = Settings.Secure.getString(context.getContentResolver(),
                     Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
@@ -63,7 +71,7 @@ final class PermissionAccess {
     static String hint(State state) {
         switch (state) {
             case READY: return "已连接。返回刚才的页面继续。";
-            case DISCONNECTED: return "请稍等系统连接。若持续未连接，先在无障碍设置中确认净屏开关，再查看本机的后台运行限制。";
+            case DISCONNECTED: return "请稍等系统连接。如果一直没有恢复，可在系统无障碍设置里把「净屏」关掉再打开，然后返回这里。";
             case UNKNOWN: return "请到系统无障碍设置中查看净屏服务，返回后会重新检查。";
             default: return "在无障碍设置中找到「净屏」，打开开关后返回。入口可能在「已下载的应用」或「已安装的服务」里。";
         }

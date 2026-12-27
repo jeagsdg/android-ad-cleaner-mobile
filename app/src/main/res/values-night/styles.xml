@@ -2,10 +2,18 @@
     <style name="AppThemeBase" parent="android:style/Theme.Material.NoActionBar">
         <item name="android:fontFamily">sans</item>
         <item name="android:colorAccent">#74DDB5</item>
+        <item name="android:alertDialogTheme">@style/ClearDialog</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:statusBarColor">#101513</item>
         <item name="android:navigationBarColor">#101513</item>
         <item name="android:windowActionModeOverlay">true</item>
         <item name="android:windowBackground">#101513</item>
     </style>
+    <style name="ClearDialog" parent="android:style/Theme.Material.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/dialog_surface</item>
+        <item name="android:colorAccent">#83DFB9</item>
+        <item name="android:textColorPrimary">#F2F7F4</item>
+        <item name="android:textColorSecondary">#B2C4BB</item>
+    </style>
+    <color name="dialog_surface_color">#19251F</color>
 </resources>

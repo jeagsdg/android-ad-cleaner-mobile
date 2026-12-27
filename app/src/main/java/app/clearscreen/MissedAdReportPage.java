@@ -2,7 +2,6 @@ package app.clearscreen;
 
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
-import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Handler;
@@ -28,8 +27,14 @@ final class MissedAdReportPage {
 
     void render() {
         capture.stop(pkg, true);
-        screen.header("", "刚才没跳过", label + " · 查看本机结果或重现一次广告。");
-        screen.linkAction(screen.body,"换一个应用",screen::chooseMissedApp);
+        screen.header("", "刚才没跳过", "");
+        LinearLayout app=new LinearLayout(screen);
+        app.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        app.addView(screen.bold(label,18,MainActivity.INK),new LinearLayout.LayoutParams(0,-2,1));
+        android.widget.Button change=screen.button("换一个应用",false,()->screen.switchMissedApp(pkg));
+        change.setTextSize(14);
+        change.setBackground(screen.touchBackground(0,12,0x1516624c));
+        app.addView(change);screen.body.addView(app);screen.space(screen.body,10);
         MissedAdCapture.Session session = capture.session(pkg);
         if (session != null) {
             showSession(session);
@@ -37,7 +42,8 @@ final class MissedAdReportPage {
         }
         CleanerService service = CleanerService.get();
         String disconnect = recentDisconnect();
-        if (service == null) {
+        PermissionAccess.State permission=PermissionAccess.state(screen);
+        if (service == null||permission!=PermissionAccess.State.READY) {
             LinearLayout access = screen.card(screen.body);
             boolean switchOn = PermissionAccess.state(screen) == PermissionAccess.State.DISCONNECTED;
             access.addView(screen.bold(switchOn ? "开关已开启，服务未连接" : "无障碍服务未连接", 18, MainActivity.INK));
@@ -47,11 +53,52 @@ final class MissedAdReportPage {
             else screen.linkAction(access, "连接无障碍服务", screen::accessibility);
         } else if (service.busy) {
             screen.paragraph(screen.card(screen.body), "系统设置清理正在执行。结束后再重现广告。");
-        } else if (!disconnect.isEmpty()) {
-            LinearLayout card = screen.card(screen.body);
-            card.addView(screen.bold("近期有过断连", 18, MainActivity.INK));
-            screen.paragraph(card, disconnect + " 当前已连接，可重现一次来检查此应用。");
+        } else if(screen.store.pausedFromWidget()||!screen.store.splashEnabled()&&!screen.store.popupEnabled()){
+            LinearLayout settings=screen.card(screen.body);
+            boolean paused=screen.store.pausedFromWidget();
+            settings.addView(screen.bold(paused?"广告处理已暂停":"还没开启广告处理",18,MainActivity.INK));
+            screen.space(settings,6);
+            screen.paragraph(settings,paused?"恢复时会保留原来的选择。":screen.recommendedSummary());
+            screen.action(settings,paused?"恢复广告处理":"一键开启",true,paused?screen::resumeSelected:screen::enableRecommended);
+        } else if(screen.store.isSplashExcluded(pkg)){
+            LinearLayout settings=screen.card(screen.body);
+            settings.addView(screen.bold("这个应用已暂停",18,MainActivity.INK));
+            screen.paragraph(settings,"在应用详情中关闭暂停开关，可以恢复之前的设置。");
+            screen.action(settings,"查看此应用的设置",true,()->screen.showPage(MainActivity.APP_AD_DETAIL));
+        } else {
+            LinearLayout card=screen.card(screen.body);
+            card.setBackground(screen.shape(screen.dark()?0xff1e4036:0xffe1f5ec,20));
+            card.addView(screen.bold("这次可以怎么处理",17,MainActivity.INK));screen.space(card,7);
+            String result=service.lastAdOutcome(pkg);
+            if(!result.isEmpty())screen.paragraph(card,result);
+            if(!disconnect.isEmpty())screen.paragraph(card,disconnect+" 目前已恢复连接。");
+            RecognitionSettings model=new RecognitionSettings(screen);
+            if(Build.VERSION.SDK_INT>=30&&!model.allowed(pkg)){
+                screen.paragraph(card,"按钮画在图片或视频里？可以只为这个应用开启画面识别。");
+                screen.action(card,"增强这个应用的识别",true,()->new RecognitionPage(screen).ask(pkg));
+            }else if(allowed(MissedAdCapture.Mode.SPLASH)){
+                screen.paragraph(card,"按钮没有文字？可以教净屏记住这一次的开屏出口。");
+            }
+            if(allowed(MissedAdCapture.Mode.SPLASH))TeachingPage.controls(screen,card,pkg);
+            screen.linkAction(card,"进入应用选按钮",()->RulePicker.begin(screen,pkg));
         }
+        LinearLayout help=screen.card(screen.body);
+        help.addView(screen.bold("把漏跳情况反馈给作者",17,MainActivity.INK));
+        screen.space(help,6);
+        screen.paragraph(help,"不用再等广告出现。选择场景后先预览，自行决定是否复制或保存。");
+        LaunchTarget reportTarget = new LaunchTarget(screen, pkg);
+        screen.linkAction(help, "生成基本反馈", () -> new AlertDialog.Builder(screen).setTitle("遇到的是哪种广告？")
+                .setItems(new String[]{MissedAdCapture.Mode.SPLASH.label, MissedAdCapture.Mode.POPUP.label}, (dialog, index) -> {
+                    if (!reportTarget.current(screen)) return;
+                    MissedAdCapture.Mode mode=MissedAdCapture.Mode.values()[index];
+                    String context=recentDisconnect();
+                    MissedAdCapture.basicLocal(reportTarget,screen.store.packageVersion(pkg),versionName(),mode,
+                            status(mode)+(context.isEmpty()?"":"\n"+context));
+                    screen.render();
+                    MissedAdCapture.Session report=capture.session(pkg);
+                    if(report!=null)preview(report);
+                }).setNegativeButton("取消", null).show());
+        screen.sectionTitle("重现广告或添加规则");
         showMode(MissedAdCapture.Mode.SPLASH, "打开应用时显示", service);
         showMode(MissedAdCapture.Mode.POPUP, "进入应用后出现，例如首页弹窗或内容里的广告", service);
 
@@ -59,18 +106,8 @@ final class MissedAdReportPage {
             LinearLayout draft=screen.card(screen.body);
             draft.addView(screen.bold("记得按钮写了什么？",18,MainActivity.INK));
             screen.paragraph(draft,"为"+label+"起草一条规则。生成前可以核对发送的文字。");
-            screen.action(draft,"用 AI 起草规则",false,() -> AiRuleDraft.open(screen,screen.store.customSkipRules(),pkg));
+            screen.action(draft,"用 AI 起草规则",false,() -> screen.draftRuleForApp(pkg,""));
         }
-        LinearLayout help = screen.card(screen.body);
-        screen.paragraph(help, "广告不再出现时，也可以用应用版本和本机已有结果生成一份反馈。报告由你预览、复制或保存。");
-        screen.linkAction(help, "生成基本反馈", () -> new AlertDialog.Builder(screen).setTitle("遇到的是哪种广告？")
-                .setItems(new String[]{MissedAdCapture.Mode.SPLASH.label, MissedAdCapture.Mode.POPUP.label}, (dialog, index) -> {
-                    MissedAdCapture.Mode mode = MissedAdCapture.Mode.values()[index];
-                    String context = recentDisconnect();
-                    MissedAdCapture.basicLocal(pkg, screen.store.packageVersion(pkg), versionName(), mode,
-                            status(mode) + (context.isEmpty() ? "" : "\n" + context));
-                    screen.render();
-                }).setNegativeButton("取消", null).show());
     }
 
     private String recentDisconnect() {
@@ -87,11 +124,11 @@ final class MissedAdReportPage {
         screen.space(card, 6);
         screen.paragraph(card, subtitle + "\n" + status(mode));
         screen.linkAction(card,"为此场景新增规则",()->screen.addRuleForApp(pkg,mode.key,null));
-        if (service != null && !service.busy && allowed(mode))
+        if (service != null && !service.busy && PermissionAccess.state(screen)==PermissionAccess.State.READY && allowed(mode))
             screen.linkAction(card, mode == MissedAdCapture.Mode.SPLASH ? "重现开屏广告" : "重现应用内广告", () -> consent(mode));
         else if (mode==MissedAdCapture.Mode.POPUP&&!screen.store.popupEnabled()
                 &&!screen.store.splashExcluded().contains(pkg)&&!screen.store.skipExcluded(mode.key).contains(pkg))
-            screen.linkAction(card,"开启使用中广告",screen::togglePopup);
+            screen.linkAction(card,"开启应用内广告",screen::togglePopup);
         else if (!allowed(mode)) screen.linkAction(card, "检查此应用的处理设置",
                 () -> screen.showPage(MainActivity.APP_AD_DETAIL));
     }
@@ -136,7 +173,7 @@ final class MissedAdReportPage {
     }
 
     private void consent(MissedAdCapture.Mode mode) {
-        Intent target = launchIntent();
+        LaunchTarget target = new LaunchTarget(screen,pkg);
         LinearLayout content = screen.column();
         content.setPadding(screen.dp(24), screen.dp(8), screen.dp(24), screen.dp(8));
         screen.paragraph(content, (mode == MissedAdCapture.Mode.SPLASH
@@ -151,24 +188,21 @@ final class MissedAdReportPage {
         ScrollView scroll = new ScrollView(screen);
         scroll.addView(content, new ScrollView.LayoutParams(-1, -2));
         new AlertDialog.Builder(screen).setTitle(mode.label + " · 采集一次").setView(scroll)
-                .setPositiveButton(target == null ? "开始采集" : "开始并打开", (d, w) -> {
+                .setPositiveButton(target.launch == null ? "开始采集" : "开始并打开", (d, w) -> {
                     CleanerService service = CleanerService.get();
-                    if (service == null || service.busy || !allowed(mode)) { screen.render(); return; }
-                    MissedAdCapture.startLocal(pkg, screen.store.packageVersion(pkg), versionName(), mode, controls.isChecked());
+                    if (service == null || service.busy || !allowed(mode)
+                            || PermissionAccess.state(screen) != PermissionAccess.State.READY) { screen.render(); return; }
+                    if (!target.current(screen)) return;
+                    MissedAdCapture.startLocal(target, screen.store.packageVersion(pkg), versionName(), mode, controls.isChecked());
                     MissedAdCapture.Session active=capture.session(pkg);
                     if(active!=null)active.captureSettings("服务已连接 · "+mode.label+"已开启 · 目标应用未排除 · "
                             +"规则版本 "+catalogVersion());
-                    if (target != null) {
-                        try { screen.startActivity(target); return; }
+                    if (target.launch != null) {
+                        try { screen.startActivity(target.launch); return; }
                         catch (ActivityNotFoundException | SecurityException ignored) { }
                     }
                     screen.render();
                 }).setNegativeButton("取消", null).show();
-    }
-
-    private Intent launchIntent() {
-        try { return screen.getPackageManager().getLaunchIntentForPackage(pkg); }
-        catch (SecurityException ignored) { return null; }
     }
 
     private String versionName() {
@@ -185,7 +219,17 @@ final class MissedAdReportPage {
         screen.space(card, 8);
         if (!session.complete) {
             screen.paragraph(card, "从桌面或最近任务打开「" + label + "」。复现" + session.mode.label + "后切回这里。采集最多持续 90 秒。");
-            screen.linkAction(card, "打开应用", () -> screen.openInstalledApp(pkg));
+            screen.linkAction(card, "打开应用", () -> {
+                CleanerService service = CleanerService.get();
+                if (!valid(session)) return;
+                if (service == null || !capture.authorize(pkg, screen.store, service)
+                        || !session.target.current(screen)) {
+                    capture.stop(pkg, false);
+                    screen.render();
+                    return;
+                }
+                screen.openInstalledApp(session.target.launch);
+            });
             screen.linkAction(card, "停止采集", () -> { capture.stop(pkg, false); screen.render(); });
             return;
         }
@@ -200,6 +244,12 @@ final class MissedAdReportPage {
                             AdSessions.Metric.MANUAL_REPORTED,AdSessions.Metric.MISCLICK_REPORTED}[i];
                     if(valid(session)&&session.userOutcome(value)) {
                         screen.store.adSessionSink().record(value);
+                        if(value==AdSessions.Metric.MISCLICK_REPORTED){
+                            new ExitMemory(screen).forget(pkg);
+                            new LearnedExit(screen).forget(pkg);
+                            CleanerService live=CleanerService.get();
+                            if(live!=null&&live.learning()!=null)live.learning().forget(pkg);
+                        }
                         screen.toast("已添加到本机报告");
                     } else screen.toast("本次报告已记录结果或已失效");
                 }).setNegativeButton("取消",null).show());

@@ -68,7 +68,9 @@ public final class ScreenWidget extends AppWidgetProvider {
         PendingIntent toggle=PendingIntent.getBroadcast(c,paused?83:82,
                 new Intent(c,ScreenWidget.class).setAction(paused?RESUME:PAUSE),immutable);
         RemoteViews view=new RemoteViews(c.getPackageName(),R.layout.screen_widget);
-        String state=paused?"已暂停":!enabled?"尚未开启":CleanerService.get()==null?"等待连接":"正在运行";
+        CleanerService service=CleanerService.get();
+        String state=paused?"已暂停":!enabled?"尚未开启":PermissionAccess.state(c)==PermissionAccess.State.OFF?"请开无障碍"
+                :service==null?"等待连接":!service.readyToSkip()?"准备规则中":"正在运行";
         view.setTextViewText(R.id.widget_label,"净屏 · "+state);
         view.setTextViewText(R.id.widget_count,"今日 "+count+" 次");
         view.setTextViewText(R.id.widget_action,paused?"恢复":enabled?"暂停":"设置");

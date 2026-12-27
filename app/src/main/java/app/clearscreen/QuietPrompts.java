@@ -18,7 +18,7 @@ final class QuietPrompts {
                 new String[]{"留在当前应用","取消跳转","暂不打开","取消打开","留在本页"}),
         REVIEW("推迟评分邀请",new String[]{"给我们评分","为应用评分","给个好评吧","喜欢我们的应用吗","邀请您评分","去应用商店评分"},
                 new String[]{"下次再说","以后再说","暂不评价","稍后再说","下次再评","暂不评分"}),
-        OFFER("收起限时营销弹窗",new String[]{"限时促销","新人专享福利","限时特惠","限时优惠活动","新客专享礼包","限时推广"},
+        OFFER("收起限时营销与会员优惠券弹窗",new String[]{"限时促销","新人专享福利","限时特惠","限时优惠活动","新客专享礼包","限时推广"},
                 new String[]{"暂不参与","不参与","关闭推广","暂不领取","暂不需要"});
         final String title;
         final String[] prompts,actions;
@@ -39,13 +39,13 @@ final class QuietPrompts {
         android.widget.LinearLayout panel=screen.card(screen.body);
         panel.addView(screen.bold("减少其他打扰",17,MainActivity.INK));
         screen.space(panel,6);
-        screen.paragraph(panel,"只处理明确提供稍后、取消或已读选项的提醒。不会关闭已开启的保护模式。");
+        screen.paragraph(panel,"只处理有明确退出按钮的提醒。不会关闭已经开启的保护模式，也不会使用优惠券。");
         for(Type t:Type.values())screen.historyToggle(panel,t.title,enabled(t),on->set(t,on));
     }
     void appControls(MainActivity screen,String pkg){
         android.widget.LinearLayout form=screen.skipDialogContent();
         screen.paragraph(form,"这里可暂停已经全局开启的提醒处理。选项仅影响当前应用。");
-        if(!any())screen.paragraph(form,"你尚未启用提醒处理。可在「使用中广告」中选择。");
+        if(!any())screen.paragraph(form,"你尚未启用提醒处理。可在「应用内广告」中选择。");
         for(Type t:Type.values())if(enabled(t))screen.historyToggle(form,t.title,enabled(t,pkg),on->exclude(t,pkg,!on));
         new android.app.AlertDialog.Builder(screen).setTitle("此应用的提醒")
                 .setView(screen.scrollDialogContent(form)).setPositiveButton("完成",null).show();
@@ -65,6 +65,23 @@ final class QuietPrompts {
                     ||text.matches("(?s).*(家长|监护|年龄|实名|时长限制|人脸|退出青少年|关闭青少年|强制更新|停止服务|安装权限|确认下载|删除|支付|付款|登录验证).*"))return null;
         }
         PopupMatch result=null;
+        if(enabled(Type.OFFER,pkg)&&pkg.equals("com.fcbox.hiveconsumer")){
+            boolean membership=false;
+            for(AccessibilityNodeInfo n:nodes){
+                if(TimedAd.onPage(root,n,screen)&&"tv_coupon_type".equals(AdExitEvidence.resource(n))
+                        &&TextUtils.equals(n.getText(),"会员")&&!n.isClickable())membership=true;
+            }
+            if(membership){
+                CustomSkipRule offer=CustomSkipRule.popupPreset(pkg,"",pkg+":id/img_close",pkg+":id/cl_coupon");
+                result=PopupMatch.find(root,screen,java.util.Collections.singletonList(offer),nodes,null);
+                if(result!=null){
+                    Rect box=PlayerAd.bounds(result.target),sheet=PlayerAd.bounds(root);
+                    if(!screen.contains(box)||sheet.top<screen.top+screen.height()*.45||box.centerX()<sheet.centerX()
+                            ||box.centerY()>sheet.top+sheet.height()*.25||box.width()>screen.width()*.18
+                            ||!TextUtils.equals(result.target.getClassName(),"android.widget.ImageView"))result=null;
+                }
+            }
+        }
         for(Type type:Type.values()){
             if(!enabled(type,pkg))continue;
             String prompt=null,action=null;

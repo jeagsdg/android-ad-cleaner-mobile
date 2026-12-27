@@ -9,7 +9,19 @@ final class AdFilterService {
 
     private AdFilterService() { }
 
-    static void saveBypassedApps(Context context,java.util.Set<String> packages,java.util.function.Consumer<String> result){
+    static java.util.Set<String> selectedBypassedApps(Context context){
+        return new FilterStore(context).bypassedApps();
+    }
+    static synchronized void setAppBypass(Context context,String pkg,boolean bypass,java.util.function.Consumer<String> result){
+        changeBypass(context,next->{if(bypass)next.add(pkg);else next.remove(pkg);},result);
+    }
+    static synchronized void changeBypass(Context context,java.util.function.Consumer<java.util.Set<String>> edit,
+                                          java.util.function.Consumer<String> result){
+        java.util.Set<String> next=selectedBypassedApps(context);
+        edit.accept(next);
+        saveBypassedApps(context,next,result);
+    }
+    static synchronized void saveBypassedApps(Context context,java.util.Set<String> packages,java.util.function.Consumer<String> result){
         new FilterStore(context).setBypassedApps(packages);
         new android.os.Handler(android.os.Looper.getMainLooper()).post(()->result.accept("已保存"));
     }

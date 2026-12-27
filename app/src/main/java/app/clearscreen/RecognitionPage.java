@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
+import android.widget.Button;
 import android.widget.LinearLayout;
 import java.io.IOException;
 import java.util.Map;
@@ -26,59 +27,80 @@ final class RecognitionPage {
         if(mode==RecognitionSettings.Mode.ENHANCED)return "增强";
         return "均衡";
     }
+    void batch(){new VisualAppPicker(screen,settings).open();}
     void open(){
         LinearLayout form=screen.skipDialogContent();
         AlertDialog dialog=new AlertDialog.Builder(screen).setTitle("识别方式")
                 .setView(screen.scrollDialogContent(form)).setNegativeButton("完成",null).create();
+        RecognitionSettings.Mode current=settings.mode();
+        LinearLayout options=new LinearLayout(screen);
+        options.setBaselineAligned(false);
+        options.setPadding(screen.dp(4),screen.dp(4),screen.dp(4),screen.dp(4));
+        options.setBackground(screen.shape(screen.tint(MainActivity.BG),18));
         for(RecognitionSettings.Mode mode:RecognitionSettings.Mode.values()){
             if(mode==RecognitionSettings.Mode.ENHANCED&&Build.VERSION.SDK_INT<30)continue;
-            String note=mode==RecognitionSettings.Mode.CAREFUL?"只用明确的原生出口和已核对的应用规则。"
-                    :mode==RecognitionSettings.Mode.BALANCED?"同时识别广告容器、倒计时和分开的跳过按钮。"
-                    :"在均衡模式基础上，为你选中的应用增加本地画面识别。";
-            screen.action(form,modeName(mode)+(mode==settings.mode()?"　✓":""),settings.mode()==mode,()->{
+            boolean selected=mode==current;
+            Button control=screen.button(modeName(mode),selected,()->{
+                if(mode==RecognitionSettings.Mode.ENHANCED&&settings.approved().isEmpty()){
+                    dialog.dismiss();batch();return;
+                }
+                if(mode==current)return;
                 settings.mode(mode);dialog.dismiss();screen.render();open();
             });
-            screen.paragraph(form,note);
+            control.setSelected(selected);
+            control.setPadding(screen.dp(2),screen.dp(6),screen.dp(2),screen.dp(6));
+            if(!selected)control.setBackground(screen.touchBackground(android.graphics.Color.TRANSPARENT,14,0x1516624c));
+            options.addView(control,new LinearLayout.LayoutParams(0,-2,1));
         }
-        if(Build.VERSION.SDK_INT>=30&&settings.mode()==RecognitionSettings.Mode.ENHANCED){
-            screen.space(form,14);
-            form.addView(screen.bold("视觉辅助",17,MainActivity.INK));
-            screen.paragraph(form,"只在你授权的应用中识别开屏按钮。视频提示读不到文字时，点下方已授权的应用，另行允许识别自绘上滑提示。画面仅在本机处理，不保存、不上传。");
-            if(!settings.neural()){
-                if(settings.installed())screen.paragraph(form,"仍在使用旧版字形模板。升级后可识别更多字体、深浅背景和英文按钮。");
-                if(screen.networkFilterAvailable())screen.linkAction(form,loading.get()?"正在获取识别包…":"获取本地识别模型 · 360 KB",()->{
-                    dialog.dismiss();install(null);
-                });
-                screen.linkAction(form,"从文件导入识别包",()->{
-                    try{
-                        screen.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
-                                .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),FILE_REQUEST);
-                        dialog.dismiss();
-                    }catch(ActivityNotFoundException e){screen.toast("未找到文件选择器");}
-                });
-            }
-            if(settings.installed()){
-                if(settings.neural())screen.paragraph(form,"本地识别模型已就绪。只处理你选中的应用。");
-                screen.linkAction(form,"选择使用视觉辅助的应用",()->screen.chooseInstalledApp(pkg->{
-                    dialog.dismiss();ask(pkg);
-                },"暂无可选应用"));
+        form.addView(options,new LinearLayout.LayoutParams(-1,-2));screen.space(form,10);
+        screen.paragraph(form,current==RecognitionSettings.Mode.CAREFUL?"只处理明确的跳过按钮和已核对的应用规则。"
+                :current==RecognitionSettings.Mode.BALANCED?"可识别广告弹窗、倒计时和分开的跳过按钮。无需读取画面。"
+                :"同时识别画面里的广告提示。只在已授权的应用中运行。");
+        if(Build.VERSION.SDK_INT>=30){
+            screen.space(form,18);
+            form.addView(screen.bold("画面识别",16,MainActivity.INK));screen.space(form,5);
+            screen.paragraph(form,"有些跳过按钮直接画在视频里。选择常用应用，在手机上识别，无需下载。");
+            screen.action(form,"选择应用开启增强",true,()->{dialog.dismiss();batch();});
+        }
+        if(Build.VERSION.SDK_INT>=30){
+            java.util.Set<String> apps=settings.approved();
+            if(!apps.isEmpty()){
+                screen.space(form,14);
+                form.addView(screen.bold("已授权的应用 · "+apps.size(),17,MainActivity.INK));
+                if(settings.mode()!=RecognitionSettings.Mode.ENHANCED)
+                    screen.paragraph(form,"画面识别已暂停，重新选择增强后才会生效。");
                 Map<String,String> labels=screen.launcherApps();
-                for(String pkg:settings.approved()){
+                java.util.List<String> ordered=new java.util.ArrayList<>(apps);
+                ordered.sort(java.util.Comparator.comparing(pkg->labels.getOrDefault(pkg,pkg)));
+                for(String pkg:ordered){
                     String app=labels.getOrDefault(pkg,pkg);
-                    String controls=settings.drawnAllowed(pkg)?" · 可点自绘按钮":settings.swipeAllowed(pkg)?"":" · 仅原生按钮";
-                    screen.linkAction(form,app+controls+(settings.swipeAllowed(pkg)?" · 自绘上滑":""),()->{
-                        dialog.dismiss();manageApproval(pkg,app);
-                    });
+                    boolean draw=settings.drawnAllowed(pkg),swipe=settings.swipeAllowed(pkg);
+                    String controls=settings.mode(pkg)!=RecognitionSettings.Mode.ENHANCED?" · 暂停中"
+                            :draw&&swipe?" · 点击和上滑":draw?" · 点击跳过":swipe?" · 识别上滑":" · 仅辅助识别";
+                    screen.linkAction(form,app+controls,()->{dialog.dismiss();manageApproval(pkg,app);});
                 }
-                screen.linkAction(form,"移除识别包并恢复均衡模式",()->{
-                    settings.uninstall();dialog.dismiss();screen.render();open();
-                });
+                screen.linkAction(form,"撤销全部画面识别授权",()->new AlertDialog.Builder(screen)
+                        .setTitle("撤销所有应用的授权？").setMessage("将切回均衡模式。之前允许的自绘点击和上滑识别也会关闭。")
+                        .setNegativeButton("取消",null).setPositiveButton("全部撤销",(d,w)->{
+                            settings.uninstall();dialog.dismiss();screen.render();
+                        }).show());
             }
+            if(settings.installed()&&!settings.neural())screen.linkAction(form,"恢复内置识别包",()->{
+                settings.useBundle();dialog.dismiss();screen.render();open();
+            });
         }
-        screen.space(form,12);
+        screen.space(form,18);
+        form.addView(screen.bold("速度与记忆",16,MainActivity.INK));screen.space(form,8);
         speedPicker(form,"");
         screen.historyToggle(form,"记住有效的开屏控件",memory.enabled(),memory::enable);
-        screen.paragraph(form,"在本机记住应用版本和成功关闭过的控件 ID。下次优先检查，应用更新或连续失效后重新识别。关闭后清除记忆。");
+        screen.paragraph(form,"下次优先检查成功跳过的按钮。应用更新后重新识别，关闭此项会清除记忆。");
+        if(Build.VERSION.SDK_INT>=30)screen.linkAction(form,"从文件校验并导入识别包",()->{
+            try{
+                screen.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                        .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),FILE_REQUEST);
+                dialog.dismiss();
+            }catch(ActivityNotFoundException e){screen.toast("未找到文件选择器");}
+        });
         dialog.show();
     }
     void appOptions(LinearLayout panel,String pkg){
@@ -90,11 +112,10 @@ final class RecognitionPage {
                         screen.render();
                     }).setNegativeButton("取消",null).show();
         });
-        if(Build.VERSION.SDK_INT>=30&&settings.mode()==RecognitionSettings.Mode.ENHANCED){
+        if(Build.VERSION.SDK_INT>=30){
             boolean approved=settings.approved().contains(pkg);
             screen.linkAction(panel,approved?"管理此应用的视觉辅助":"为此应用开启视觉辅助",()->{
                 if(approved)manageApproval(pkg,screen.launcherApps().getOrDefault(pkg,pkg));
-                else if(!settings.installed())open();
                 else ask(pkg);
             });
         }
@@ -134,7 +155,7 @@ final class RecognitionPage {
             else if(i==1){
                 if(swipe){settings.allowSwipe(pkg,false);screen.toast("已停用自绘上滑识别");screen.render();return;}
                 new AlertDialog.Builder(screen).setTitle("识别「"+app+"」画面中的上滑提示？")
-                        .setMessage("开启使用中广告和上滑跳过后，净屏会在本机短暂读取带广告标记的画面。连续两帧确认允许上滑后，尝试翻到下一页。画面变化时可能误滑或错过奖励。画面不保存、不上传。")
+                        .setMessage("开启应用内广告和上滑跳过后，净屏会在本机短暂读取带广告标记的画面。连续两帧确认允许上滑后，尝试翻到下一页。画面变化时可能误滑或错过奖励。画面不保存、不上传。")
                         .setNegativeButton("取消",null).setPositiveButton("仅允许此应用",(a,w)->{
                             settings.override(pkg,null);settings.allowSwipe(pkg,true);
                             screen.toast(settings.swipeAllowed(pkg)?"已允许识别自绘上滑提示":"请先开启增强和视觉授权");screen.render();
@@ -151,29 +172,22 @@ final class RecognitionPage {
                     }).show();
         }).setNegativeButton("取消",null).show();
     }
-    private void ask(String pkg){
-        String name=screen.launcherApps().getOrDefault(pkg,pkg);
-        new AlertDialog.Builder(screen).setTitle("为「"+name+"」启用视觉辅助？")
-                .setMessage("遇到符合条件的开屏广告时，净屏会临时读取当前画面，在手机上识别跳过文字或关闭图标。图像不会保存或上传。你可以在应用广告管理中随时关闭。")
-                .setNegativeButton("取消",null).setPositiveButton("仅允许此应用",(d,w)->{
-                    settings.override(pkg,null);settings.approve(pkg,true);screen.render();
-                    screen.toast(settings.allowed(pkg)?"已开启「"+name+"」的视觉辅助":"未能确认安装信息，请重新选择应用");
-                }).show();
+    void ask(String pkg){
+        new VisualAppPicker(screen,settings).single(pkg);
     }
     void install(Uri uri){
-        if(!loading.compareAndSet(false,true)){screen.toast("正在获取识别包");return;}
+        if(!loading.compareAndSet(false,true)){screen.toast("正在校验识别包");return;}
         screen.toast("正在校验识别包…");
         new Thread(()->{
             String message;
             try{
-                if(uri==null)settings.install(VisualData.fetch());
-                else settings.install(screen.getContentResolver().openInputStream(uri));
+                settings.install(screen.getContentResolver().openInputStream(uri));
                 message="识别包已就绪，请选择允许的应用";
-            }catch(IOException|RuntimeException e){message="识别包未安装。可以重试，或从项目主页下载后导入。";}
+            }catch(IOException|RuntimeException e){message="导入失败。请选择净屏官方识别包，内置模型仍可使用。";}
             finally{loading.set(false);}
             String notice=message;
             screen.runOnUiThread(()->{
-                if(!screen.isDestroyed()&&!screen.isFinishing()){screen.toast(notice);open();}
+                if(!screen.isDestroyed()&&!screen.isFinishing())screen.toast(notice);
             });
         },"local-recognition-data").start();
     }

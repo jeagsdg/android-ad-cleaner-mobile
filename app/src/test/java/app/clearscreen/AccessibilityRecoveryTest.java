@@ -58,7 +58,7 @@ public class AccessibilityRecoveryTest {
     @After public void teardown() {
         SkipKeepAliveService.stopRecovery(app);
         if (keepAlive != null) keepAlive.onDestroy();
-        cleaner.onDestroy();
+        CleanerServiceFixture.destroy(cleaner);
     }
 
     @Test public void repeatedWidgetPauseKeepsAnExistingWatchAndDoesNotResumeByAccident() throws Exception {

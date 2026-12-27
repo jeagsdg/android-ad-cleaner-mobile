@@ -162,6 +162,47 @@ public class CustomSkipTest {
         assertNull(PopupMatch.find(root, SCREEN, List.of(POPUP)));
     }
 
+    @Test public void customPopupGuardsMessageBeforeItBecomesVisible() {
+        for (boolean description : List.of(false, true)) {
+            AccessibilityNodeInfo root = node("", false, SCREEN);
+            AccessibilityNodeInfo panel = node("", false, new Rect(80, 860, 1000, 1510));
+            AccessibilityNodeInfo button = node("以后再说", true, new Rect(430, 1320, 680, 1440));
+            AccessibilityNodeInfo body = node("", false, new Rect(90, 1060, 980, 1160));
+            body.setVisibleToUser(false);
+            add(root, panel);
+            add(panel, button);
+            add(panel, node(PROMPT, false, new Rect(90, 920, 980, 1040)));
+            add(panel, body);
+            assertEquals(button, PopupMatch.find(root, SCREEN, List.of(POPUP)).target);
+            if (description) body.setContentDescription("请阅读隐私协议");
+            else body.setText("请阅读隐私协议");
+            assertNull(PopupMatch.find(root, SCREEN, List.of(POPUP)));
+        }
+    }
+
+    @Test public void separateDialogGuardsMessageOutsideItsInnerActionPanel() {
+        AccessibilityNodeInfo dialog = node("", false, new Rect(50, 580, 1030, 1590));
+        AccessibilityNodeInfo panel = node("", false, new Rect(80, 860, 1000, 1510));
+        AccessibilityNodeInfo button = node("以后再说", true, new Rect(430, 1320, 680, 1440));
+        add(dialog, panel);
+        add(panel, button);
+        add(panel, node(PROMPT, false, new Rect(90, 920, 980, 1040)));
+        assertEquals(button, PopupMatch.find(dialog, SCREEN, List.of(POPUP)).target);
+        add(dialog, node("请阅读隐私协议", false, new Rect(90, 690, 980, 810)));
+        assertNull(PopupMatch.find(dialog, SCREEN, List.of(POPUP)));
+    }
+
+    @Test public void unrelatedFooterDoesNotBlockAnIndependentOverlay() {
+        AccessibilityNodeInfo root = node("", false, SCREEN);
+        AccessibilityNodeInfo panel = node("", false, new Rect(80, 860, 1000, 1510));
+        AccessibilityNodeInfo button = node("以后再说", true, new Rect(430, 1320, 680, 1440));
+        add(root, node("隐私协议", false, new Rect(90, 2000, 980, 2100)));
+        add(root, panel);
+        add(panel, button);
+        add(panel, node(PROMPT, false, new Rect(90, 920, 980, 1040)));
+        assertEquals(button, PopupMatch.find(root, SCREEN, List.of(POPUP)).target);
+    }
+
     @Test public void genericAdNeedsExplicitCloseAndVisibleAdMarkerInOnePanel() {
         AccessibilityNodeInfo root = node("", false, SCREEN);
         AccessibilityNodeInfo panel = node("", false, new Rect(80, 860, 1000, 1510));

@@ -25,7 +25,11 @@ public class RuleLabTest {
         CleanerService service=org.robolectric.Robolectric.buildService(CleanerService.class).create().get();
         RulePicker picker=new RulePicker(service);
         try {
-            picker.arm("example.video",CustomSkipRule.SPLASH);
+            android.content.pm.PackageInfo installed=new android.content.pm.PackageInfo();
+            installed.packageName="example.video";
+            installed.firstInstallTime=installed.lastUpdateTime=100;
+            org.robolectric.Shadows.shadowOf(service.getPackageManager()).installPackage(installed);
+            picker.arm(new LaunchTarget(service,"example.video"),CustomSkipRule.SPLASH);
             long t=android.os.SystemClock.uptimeMillis();
             picker.event(windowEvent("example.video",AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED,2269,t+469));
             picker.event(windowEvent("example.home",AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED,2261,t+94));

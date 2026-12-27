@@ -10,6 +10,13 @@ import android.widget.*;
 
 /** Ad-like UI fixture with optional delayed dialogs, no ads or external network. */
 public class SplashActivity extends Activity {
+    private AlertDialog openDialog;
+
+    @Override protected void onDestroy() {
+        if (openDialog != null) openDialog.dismiss();
+        super.onDestroy();
+    }
+
     @Override public void onCreate(Bundle state){super.onCreate(state);FrameLayout page=new FrameLayout(this);page.setBackgroundColor(0xffe0eee6);setContentView(page);String mode=getIntent().getStringExtra("mode");if(mode==null)mode="ad";
         if (mode.startsWith("bench-")) {
             showBenchmark(page, mode);
@@ -51,7 +58,7 @@ public class SplashActivity extends Activity {
             page.postDelayed(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 long shown = SystemClock.elapsedRealtime();
-                new AlertDialog.Builder(this).setTitle("广告")
+                openDialog = new AlertDialog.Builder(this).setTitle("广告")
                         .setNegativeButton("关闭广告", (d, which) -> benchmarkResult(content, shown))
                         .show();
             }, 500);
@@ -193,6 +200,7 @@ public class SplashActivity extends Activity {
             if (mode.equals("popup-generic-reward")) builder.setMessage("观看广告领取奖励");
             if (mode.equals("popup-generic-sensitive")) builder.setMessage("请阅读隐私协议");
             AlertDialog dialog = builder.show();
+            openDialog = dialog;
             if (legacy) dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnTouchListener((button, event) -> {
                 if (event.getActionMasked() == MotionEvent.ACTION_DOWN) button.setTag(Boolean.TRUE);
                 return false;

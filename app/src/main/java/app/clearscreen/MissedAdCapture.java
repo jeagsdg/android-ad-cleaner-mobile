@@ -40,28 +40,29 @@ final class MissedAdCapture {
 
     MissedAdCapture(LongSupplier clock) { this.clock = clock; }
 
-    static void startLocal(String pkg, long appVersion, String versionName, Mode mode, boolean details) {
-        LOCAL.start(pkg, appVersion, versionName, mode, details);
+    static void startLocal(LaunchTarget target, long appVersion, String versionName, Mode mode, boolean details) {
+        LOCAL.start(target.pkg, appVersion, versionName, mode, details, target);
         Handler main = new Handler(Looper.getMainLooper());
         main.postDelayed(LOCAL::expire, CAPTURE_MS);
         main.postDelayed(LOCAL::expire, RETAIN_MS);
     }
 
     synchronized Session start(String pkg, long appVersion, Mode mode, boolean details) {
-        return start(pkg, appVersion, "", mode, details);
+        return start(pkg, appVersion, "", mode, details, null);
     }
 
-    private synchronized Session start(String pkg, long appVersion, String versionName, Mode mode, boolean details) {
-        return active = new Session(pkg, appVersion, versionName, mode, details, clock.getAsLong());
+    private synchronized Session start(String pkg, long appVersion, String versionName, Mode mode, boolean details,
+                                       LaunchTarget target) {
+        return active = new Session(pkg, appVersion, versionName, mode, details, clock.getAsLong(), target);
     }
 
-    static void basicLocal(String pkg, long version, String versionName, Mode mode, String result) {
-        LOCAL.basic(pkg, version, versionName, mode, result);
+    static void basicLocal(LaunchTarget target, long version, String versionName, Mode mode, String result) {
+        LOCAL.basic(target, version, versionName, mode, result);
         new Handler(Looper.getMainLooper()).postDelayed(LOCAL::expire, RETAIN_MS);
     }
 
-    private synchronized void basic(String pkg, long version, String versionName, Mode mode, String result) {
-        Session session = start(pkg, version, versionName, mode, false);
+    private synchronized void basic(LaunchTarget target, long version, String versionName, Mode mode, String result) {
+        Session session = start(target.pkg, version, versionName, mode, false, target);
         session.basicResult = result;
         session.complete = true;
     }
@@ -79,6 +80,26 @@ final class MissedAdCapture {
     synchronized boolean awaiting(String pkg) {
         Session session = valid();
         return session != null && !session.complete && session.pkg.equals(pkg);
+    }
+    synchronized boolean pendingEntry(String pkg) {
+        return awaiting(pkg) && !active.entered;
+    }
+
+    // A pause, even a quick pause/resume before the next scheduled probe, ends this visit.
+    synchronized void finish() {
+        if (active != null) active.complete = true;
+    }
+
+    synchronized void settingsChanged(Store store) {
+        if (active != null && !active.complete && !active.allowed(store)) finish();
+    }
+
+    synchronized boolean authorize(String pkg, Store store, CleanerService service) {
+        if (!awaiting(pkg)) return false;
+        if (active.allowed(store) && !service.busy && CleanerService.get() == service
+                && PermissionAccess.state(service) == PermissionAccess.State.READY && active.current()) return true;
+        finish();
+        return false;
     }
 
     synchronized void verifiedWindow(String pkg) {
@@ -118,7 +139,10 @@ final class MissedAdCapture {
 
     synchronized Session session(String pkg) {
         Session session = valid();
-        return session != null && session.pkg.equals(pkg) ? session : null;
+        if (session == null || !session.pkg.equals(pkg)) return null;
+        if (session.current()) return session;
+        session.complete = true;
+        return active = null;
     }
 
     synchronized boolean observing(String pkg, Mode mode) {
@@ -245,6 +269,12 @@ final class MissedAdCapture {
     }
 
     static final class Session {
+        final LaunchTarget target;
+        private boolean current() { return target == null || target.installed(); }
+        private boolean allowed(Store store) {
+            return (mode == Mode.SPLASH ? store.splashEnabled() : store.popupEnabled())
+                    && !store.isSplashExcluded(pkg) && !store.isSkipExcluded(mode.key, pkg);
+        }
         final String pkg, reference, versionName;
         final long version, started;
         final Mode mode;
@@ -274,7 +304,8 @@ final class MissedAdCapture {
             userOutcome=value;return true;
         }
 
-        Session(String pkg, long version, String versionName, Mode mode, boolean details, long started) {
+        Session(String pkg, long version, String versionName, Mode mode, boolean details, long started, LaunchTarget target) {
+            this.target = target;
             this.pkg = pkg; this.version = version; this.mode = mode; this.details = details; this.started = started;
             this.versionName = versionName;
             reference = "JP-" + UUID.randomUUID().toString().replace("-", "").substring(0, 12).toUpperCase(Locale.ROOT);

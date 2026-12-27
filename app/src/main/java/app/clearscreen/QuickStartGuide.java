@@ -9,13 +9,14 @@ import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Build;
 import android.view.Gravity;
+import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
 /** Instructions for this upgrade. Seeing the guide never changes the user's settings. */
 final class QuickStartGuide {
-    private static final String SEEN="quick-start-401";
+    private static final String SEEN="quick-start-500";
     private QuickStartGuide(){}
 
     static void afterUpdate(MainActivity a){
@@ -26,7 +27,7 @@ final class QuickStartGuide {
         if(prefs.getBoolean(SEEN,false))return;
         try{
             PackageInfo info=a.getPackageManager().getPackageInfo(a.getPackageName(),0);
-            if(!"4.0.1".equals(info.versionName)||info.firstInstallTime<=0||info.lastUpdateTime<info.firstInstallTime)return;
+            if(!"5.0.0".equals(info.versionName)||info.firstInstallTime<=0||info.lastUpdateTime<info.firstInstallTime)return;
             if(info.lastUpdateTime>info.firstInstallTime)show(a,true);
             // Mark fresh installs too, so a same-version reinstall is quiet.
             prefs.edit().putBoolean(SEEN,true).apply();
@@ -35,32 +36,42 @@ final class QuickStartGuide {
 
     static void show(MainActivity a,boolean upgrade){
         boolean paused=a.store.pausedFromWidget();
-        boolean both=a.store.splashEnabled()&&a.store.popupEnabled();
+        boolean splash=a.store.splashEnabled(),popup=a.store.popupEnabled();
+        boolean both=splash&&popup;
         boolean swipe=a.store.swipeAdsEnabled();
-        boolean connected=CleanerService.get()!=null;
+        boolean connected=PermissionAccess.state(a)==PermissionAccess.State.READY;
         LinearLayout page=a.column();
         page.setPadding(a.dp(22),a.dp(22),a.dp(22),a.dp(18));
         page.setBackground(a.shape(a.dark()?0xff19251f:Color.WHITE,24));
         page.addView(a.bold(upgrade?"净屏 "+a.store.appVersion()+" 已更新":"净屏 · 开启指南",14,MainActivity.GREEN));
         a.space(page,7);
-        page.addView(a.heading("怎么开启全部跳过功能？",21,MainActivity.INK));
+        page.addView(a.heading(upgrade?"跳过更多广告，少动几次手":"如何开启广告跳过",21,MainActivity.INK));
         AlertDialog dialog=new AlertDialog.Builder(a).setView(a.scrollDialogContent(page)).create();
 
-        String first=paused?"已暂停，恢复后沿用原来的选择。":both?"开屏跳过和弹窗关闭已开启。":"点「一键开启」，自动跳开屏、关弹窗。";
-        first+=swipe?"视频广告允许时会自动上滑。":"视频上滑已关闭，可在「净化 → 视频与弹窗设置」打开。";
+        String first=paused?"恢复后沿用暂停前的选择。":both?"已开启开屏跳过和弹窗关闭。":"点「一键开启」，自动跳开屏、关弹窗。";
+        first+=swipe?"视频广告允许时自动上滑。":"你关闭的上滑会保持关闭，可在首页单独打开。";
         step(a,page,"1","开启基础跳过",first);
-        step(a,page,"2","确认无障碍",connected?"已连接，无需重复授权。":"如系统提示授权，请在无障碍设置里开启「净屏」。回到首页看到「正在运行」即可。");
+        step(a,page,"2",connected?"无障碍已连接":"在系统中开启净屏",connected?"回首页点「试跳一次」可以检查连接。":"在无障碍设置里打开「净屏」，再回首页确认「正在运行」。");
 
         String action=paused?"恢复广告处理":!both?"一键开启":!connected?"连接无障碍":!swipe?"开启视频上滑":"知道了";
         if(Build.VERSION.SDK_INT>=30){
-            step(a,page,"3","增强识别 · 可选","选「增强」，导入或获取识别包。选择应用后再点它的名称，分别允许自绘按钮点击和自绘上滑识别。");
-            a.linkAction(page,"设置增强识别",()->{dialog.dismiss();new RecognitionPage(a).open();});
+            step(a,page,"3","按钮画在视频里？","识别包已内置。选中需要的应用，按需允许识别画面里的按钮和上滑提示。");
+            a.linkAction(page,"设置增强识别",()->{dialog.dismiss();new RecognitionPage(a).batch();});
         }else a.space(page,12);
-        if(swipe)a.paragraph(page,"想看完广告领金币？可在「净化 → 视频与弹窗设置」关闭上滑。");
-        if(a.networkFilterAvailable())a.paragraph(page,"网络广告过滤需在「净化」中单独开启。");
+        a.paragraph(page,"还有没跳过的广告？回首页点「刚才没跳过」，可以直接选最近的应用。");
         a.action(page,action,true,()->{
             dialog.dismiss();
-            if(paused||!both||!connected)a.enableRecommended();
+            // A widget can change the selection while this dialog is in the background.
+            if(paused!=a.store.pausedFromWidget()||splash!=a.store.splashEnabled()
+                    ||popup!=a.store.popupEnabled()||swipe!=a.store.swipeAdsEnabled()){
+                a.render();return;
+            }
+            if(paused)a.resumeSelected();
+            else if(!both)a.enableRecommended();
+            else if(!connected){
+                if(PermissionAccess.state(a)!=PermissionAccess.State.READY)a.beginAccessibility();
+                else a.render();
+            }
             else if(!swipe){a.store.setSwipeAdsEnabled(true);a.render();a.toast("已开启视频上滑");}
         });
         if(!both||paused||!connected||!swipe){
@@ -70,6 +81,21 @@ final class QuickStartGuide {
         }
         dialog.show();
         if(dialog.getWindow()!=null)dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        if(upgrade&&dialog.getWindow()!=null){
+            // Both windows share the render thread. Give the guide its first
+            // focus event before drawing the full home page underneath it.
+            View home=a.findViewById(android.R.id.content);
+            View guide=dialog.getWindow().getDecorView();
+            if(!home.isLaidOut()&&home.getVisibility()==View.VISIBLE&&!guide.hasWindowFocus()){
+                home.setVisibility(View.GONE);
+                Runnable reveal=()->home.setVisibility(View.VISIBLE);
+                guide.getViewTreeObserver().addOnWindowFocusChangeListener(focused->{
+                    if(focused&&home.getVisibility()==View.GONE)guide.postOnAnimation(reveal);
+                });
+                // Back or a configuration change can dismiss the guide before focus.
+                dialog.setOnDismissListener(ignored->reveal.run());
+            }
+        }
     }
     private static void step(MainActivity a,LinearLayout page,String number,String title,String detail){
         a.space(page,17);

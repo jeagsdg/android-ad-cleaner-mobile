@@ -14,22 +14,38 @@ final class CommunityRules {
         Sources(String raw) throws JSONException { super(raw); original=raw; }
     }
     static synchronized JSONObject all(Context c){
-        try{return new Sources(prefs(c).getString("sources","{}"));}catch(JSONException e){throw new IllegalStateException("订阅记录不可读",e);}
+        try{return new Sources(saved(c));}catch(JSONException e){throw new IllegalStateException("订阅记录不可读",e);}
     }
+    static synchronized String saved(Context c){return prefs(c).getString("sources","{}");}
     static synchronized void save(Context c,JSONObject sources){
         SharedPreferences data=prefs(c);
         String old=data.getString("sources","{}");
         Sources snapshot=sources instanceof Sources?(Sources)sources:null;
         if(snapshot!=null&&!old.equals(snapshot.original))throw new IllegalStateException("订阅已变更，请重新查看");
         String raw=sources.toString();
-        if(!data.edit().putString("sources",raw).commit()){
-            data.edit().putString("sources",old).apply();
-            throw new IllegalStateException("订阅保存失败");
-        }
+        PreferenceWrites.commit(data,"订阅保存失败","sources",raw);
         if(snapshot!=null)snapshot.original=raw;
+        SourceChecks.sourcesChanged(sources);
     }
     static final class Preview {
         final List<CustomSkipRule> rules=new ArrayList<>(); final List<String> omitted=new ArrayList<>();
+        int omittedCount;
+        private int omittedChars;
+        private void omit(String title,String message){
+            omittedCount++;
+            if(omitted.size()>=32||omittedChars>=4096)return;
+            // Limit each part before concatenation. A long group name can occur in every error.
+            String detail=shorten(title,96)+"："+shorten(message,159);
+            if(omittedChars+detail.length()>4096||omitted.contains(detail))return;
+            omitted.add(detail);
+            omittedChars+=detail.length();
+        }
+        private static String shorten(String text,int max){
+            if(text.length()<=max)return text;
+            int end=max-1;
+            if(Character.isHighSurrogate(text.charAt(end-1)))end--;
+            return text.substring(0,end)+"…";
+        }
         String name; int version; Long subscriptionId;
     }
     static List<Object> list(Object o){
@@ -49,7 +65,7 @@ final class CommunityRules {
         for(Object item:list(j.opt("globalGroups"))){
             if(!(item instanceof JSONObject))continue;JSONObject global=(JSONObject)item;
             if(global.optBoolean("matchAnyApp",true)||global.optBoolean("matchLauncher")||global.optBoolean("matchSystemApp")
-                    ||global.has("disableIfAppGroupMatch")){p.omitted.add(global.optString("name")+"：未启用不限应用或系统范围");continue;}
+                    ||global.has("disableIfAppGroupMatch")){p.omit(global.optString("name"),"未启用不限应用或系统范围");continue;}
             JSONObject template=new JSONObject(global.toString());
             for(String k:new String[]{"apps","matchAnyApp","matchLauncher","matchSystemApp"})template.remove(k);
             String shared=template.toString();
@@ -57,7 +73,7 @@ final class CommunityRules {
             for(Object target:list(global.opt("apps")))if(target instanceof JSONObject){
                 JSONObject spec=(JSONObject)target;
                 if(!spec.optBoolean("enable",true))continue;
-                if(!allows(spec,"id|enable|activityIds|excludeActivityIds")){p.omitted.add(spec.optString("id")+"：全局组应用范围不能完整转换");continue;}
+                if(!allows(spec,"id|enable|activityIds|excludeActivityIds")){p.omit(spec.optString("id"),"全局组应用范围不能完整转换");continue;}
                 if (++expandedRules > 4096 || perApp > 4096-expandedRules)
                     throw new JSONException("全局规则展开后超过 4096 项");
                 expandedRules+=perApp;
@@ -73,7 +89,7 @@ final class CommunityRules {
         for(Object obj:list(j.opt("categories")))if(obj instanceof JSONObject)categories.add((JSONObject)obj);
         for(int a=0;a<apps.length();a++){
             JSONObject app=apps.getJSONObject(a);String pkg=app.getString("id");
-            if(!allows(app,"id|name|groups|exampleUrls|snapshotUrls")){p.omitted.add(pkg+"：含不支持的应用级条件");continue;}
+            if(!allows(app,"id|name|groups|exampleUrls|snapshotUrls")){p.omit(pkg,"含不支持的应用级条件");continue;}
             for(Object obj:list(app.opt("groups"))){
                 if(!(obj instanceof JSONObject))continue;JSONObject g=(JSONObject)obj;String title=g.optString("name","未命名规则组");
                 boolean enabled=g.optBoolean("enable",true);
@@ -85,12 +101,12 @@ final class CommunityRules {
                 }
                 boolean startup=title.contains("开屏"),popup=!startup&&(title.contains("弹窗")||title.contains("全屏广告")||title.contains("局部广告"));
                 if(!enabled||(!startup&&!popup)||!title.contains("广告")||!allows(g,"key|name|desc|rules|enable|categoryKey|"+common)){
-                    p.omitted.add(title+"：未接入此组的场景或限定条件");continue;
+                    p.omit(title,"未接入此组的场景或限定条件");continue;
                 }
                 List<Object> group=list(g.opt("rules"));
                 boolean chain=group.stream().anyMatch(row->row instanceof JSONObject&&((JSONObject)row).has("preKeys"));
                 if(chain&&(!popup||!linearSteps(group)||p.rules.stream().anyMatch(row->row.pkg.equals(pkg)&&row.sequenceIndex>=0))){
-                    p.omitted.add(title+"：preKeys 需要同一应用内连续、完整、单一前置的弹窗步骤");continue;
+                    p.omit(title,"preKeys 需要同一应用内连续、完整、单一前置的弹窗步骤");continue;
                 }
                 List<CustomSkipRule> steps=new ArrayList<>();
                 for(Object ro:group)try{
@@ -130,18 +146,18 @@ final class CommunityRules {
                     for(String k:new String[]{"actionMaximum","actionCd","resetMatch"})if(inherit(r,g,k)!=null){
                         scope.put(k.equals("actionMaximum")?"maximum":k.equals("actionCd")?"cooldown":"reset",inherit(r,g,k));}
                     Object wait=inherit(r,g,"actionDelay");if(wait!=null&&!(wait instanceof Integer))throw new IllegalArgumentException();
-                    if(popup&&required.length()==0)throw new IllegalArgumentException("使用中广告规则须有同页提示和关闭条件");
+                    if(popup&&required.length()==0)throw new IllegalArgumentException("应用内广告规则须有同页提示和关闭条件");
                     CustomSkipRule rule=CustomSkipRule.advanced(pkg,"",startup?"splash":"popup","gkd:"+target,
                             startup?"":"gkd:"+required.getString(0),false,wait==null?0:(Integer)wait,false,1,1,chain?steps.size():-1,null);
                     if(scope.length()>0)rule.scope=new RuleScope(scope);
                     if(chain)steps.add(rule);
                     else if(seen.add(key(rule)))p.rules.add(rule);
-                }catch(JSONException|RuntimeException e){p.omitted.add(title+"："+(e.getMessage()==null?"不支持的条件或格式":e.getMessage()));}
+                }catch(JSONException|RuntimeException e){p.omit(title,e.getMessage()==null?"不支持的条件或格式":e.getMessage());}
                 if(chain){
                     if(steps.size()==group.size()){
                         p.rules.addAll(steps);
                         for(CustomSkipRule rule:steps)seen.add(key(rule));
-                    }else p.omitted.add(title+"：前置步骤不完整，已跳过整组");
+                    }else p.omit(title,"前置步骤不完整，已跳过整组");
                 }
             }
         }
@@ -166,7 +182,42 @@ final class CommunityRules {
     }
     private static Object inherit(JSONObject r,JSONObject g,String k){return r.has(k)?r.opt(k):g.opt(k);}
     private static void add(JSONObject o,String k,JSONArray a)throws JSONException{if(a.length()>0)o.put(k,a);}
-    static String key(CustomSkipRule r){return CustomSkipRule.export(Collections.singletonList(r.withPaused(false)));}
+    // Keep the exact row for editing older documents that already contain
+    // equivalent scopes in different orders. Deduplication and pauses use key().
+    static String rowKey(CustomSkipRule r){return CustomSkipRule.export(Collections.singletonList(r.withPaused(false)));}
+    static String key(CustomSkipRule r){
+        String raw=rowKey(r);
+        return r.scope==null?raw:scopeKey(raw);
+    }
+    private static String scopeKey(String raw){
+        // A scope is a flat object of scalars and ordered arrays. The same
+        // normalization must work on pre-5.0 disabled keys, including one step
+        // of a sequence, which is not a standalone importable document.
+        if(!raw.contains("\"scope\""))return raw;
+        try{
+            JSONObject doc=new JSONObject(raw);
+            JSONObject row=doc.getJSONArray("rules").getJSONObject(0);
+            JSONObject scope=row.optJSONObject("scope");
+            if(scope==null)return raw;
+            JSONObject sorted=new JSONObject();
+            Set<String> names=new TreeSet<>();
+            scope.keys().forEachRemaining(names::add);
+            for(String name:names)sorted.put(name,scope.get(name));
+            row.put("scope",sorted);
+            return doc.toString(2);
+        }catch(JSONException invalid){return raw;}
+    }
+    /** Only the enabled sources, their rules and the user's choices affect the runtime index. */
+    static Map<String,android.util.Pair<String,Set<String>>> conditions(JSONObject sources){
+        Map<String,android.util.Pair<String,Set<String>>> result=new HashMap<>();
+        for(Iterator<String> it=sources.keys();it.hasNext();){
+            String key=it.next();
+            JSONObject src=sources.optJSONObject(key);
+            if(src!=null&&src.optBoolean("enabled"))
+                result.put(key,android.util.Pair.create(src.optString("rules"),disabled(src)));
+        }
+        return result;
+    }
     static List<CustomSkipRule> active(JSONObject sources,List<CustomSkipRule> local){
         Set<String> sequenceOwners=new HashSet<>();
         for(CustomSkipRule rule:local)if(rule.sequenceIndex>=0)sequenceOwners.add(rule.pkg);
@@ -180,6 +231,9 @@ final class CommunityRules {
             Set<String> blocked=new HashSet<>(sequenceOwners);
             for(CustomSkipRule rule:imported)if(rule.sequenceIndex>=0&&(rule.paused||disabled.contains(key(rule))))blocked.add(rule.pkg);
             for(CustomSkipRule r:imported){
+                // A source can pause its own copy, not a matching row in a different source.
+                // Local rules deliberately retain precedence even when paused by the user.
+                if(r.paused)continue;
                 r.fromSubscription=true;
                 if(r.sequenceIndex>=0){
                     if(blocked.contains(r.pkg))continue;
@@ -192,7 +246,9 @@ final class CommunityRules {
         return out;
     }
     static Set<String> disabled(JSONObject src){
-        Set<String> set=new LinkedHashSet<>();for(Object k:list(src.opt("disabled")))if(k instanceof String)set.add((String)k);return set;
+        Set<String> set=new LinkedHashSet<>();
+        for(Object k:list(src.opt("disabled")))if(k instanceof String)set.add(scopeKey((String)k));
+        return set;
     }
     static JSONObject update(JSONObject old,JSONObject next)throws JSONException{
         if(old==null)return next;

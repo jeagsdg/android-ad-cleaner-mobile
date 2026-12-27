@@ -36,6 +36,7 @@ final class RulePicker {
     private final Runnable offer=this::offerHandle;
     private View view;
     private String app="",mode="",page="";
+    private LaunchTarget target, draftTarget;
     private int active=-1;
     private long latestTargetEvent;
     private boolean used;
@@ -47,28 +48,34 @@ final class RulePicker {
 
     static void begin(MainActivity screen,String scope){
         CleanerService service=CleanerService.get();
-        if(service==null){screen.toast("请先连接净屏无障碍服务，再从目标应用选按钮");return;}
+        if(service==null||PermissionAccess.state(screen)!=PermissionAccess.State.READY){
+            screen.toast("请先连接净屏无障碍服务，再从目标应用选按钮");return;
+        }
         if(service.busy){screen.toast("系统清理结束后再选按钮");return;}
         if(scope.isEmpty()){screen.chooseInstalledApp(selected->begin(screen,selected),"没有可供选择的应用");return;}
         if(CustomSkipRule.protectedPackage(scope)){screen.toast("此应用不开放选取");return;}
-        Intent launch=screen.getPackageManager().getLaunchIntentForPackage(scope);
-        if(launch==null){screen.toast("找不到启动入口，可从已保存样本选按钮");return;}
+        LaunchTarget target=new LaunchTarget(screen,scope);
+        if(target.launch==null){screen.toast("找不到启动入口，可从已保存样本选按钮");return;}
         String name=screen.launcherApps().getOrDefault(scope,scope);
         new AlertDialog.Builder(screen).setTitle("去「"+name+"」选按钮")
                 .setMessage("打开应用后，广告出现时点「净屏 · 选按钮」。净屏会暂停对它的自动操作，读取一次可见控件并隐藏正文。点亮框只会起草规则，不会点广告。离开应用或 90 秒后结束。")
-                .setPositiveButton("选择开屏按钮",(d,w)->start(screen,service,launch,scope,CustomSkipRule.SPLASH))
-                .setNeutralButton("选择弹窗按钮",(d,w)->start(screen,service,launch,scope,CustomSkipRule.POPUP))
+                .setPositiveButton("选择开屏按钮",(d,w)->start(screen,service,target,CustomSkipRule.SPLASH))
+                .setNeutralButton("选择弹窗按钮",(d,w)->start(screen,service,target,CustomSkipRule.POPUP))
                 .setNegativeButton("取消",null).show();
     }
-    private static void start(MainActivity screen,CleanerService service,Intent launch,String pkg,String mode){
-        if(service!=CleanerService.get()||service.busy||service.picker==null){screen.toast("服务状态已变化，请重新检查");return;}
+    private static void start(MainActivity screen,CleanerService service,LaunchTarget target,String mode){
+        if(service!=CleanerService.get()||service.busy||service.picker==null
+                ||PermissionAccess.state(screen)!=PermissionAccess.State.READY){
+            screen.toast("服务状态已变化，请重新检查");return;
+        }
+        if(!target.current(screen))return;
         service.startPicking();
-        service.picker.arm(pkg,mode);
-        try{screen.startActivity(launch);}
+        service.picker.arm(target,mode);
+        try{screen.startActivity(target.launch);}
         catch(ActivityNotFoundException|SecurityException e){service.picker.stop();screen.toast("无法打开目标应用");}
     }
-    void arm(String pkg,String kind){
-        stop();app=pkg;mode=kind;used=false;pendingDraft=null;
+    void arm(LaunchTarget selected,String kind){
+        stop();target=selected;app=selected.pkg;mode=kind;pendingDraft=null;draftTarget=null;
         latestTargetEvent=SystemClock.uptimeMillis();
         handler.postDelayed(timeout,90000);
     }
@@ -76,9 +83,14 @@ final class RulePicker {
     boolean active(){return !app.isEmpty();}
     void stop(){
         handler.removeCallbacks(offer);handler.removeCallbacks(timeout);
-        detach();app="";mode="";active=-1;page="";used=false;
+        detach();app="";mode="";active=-1;page="";used=false;target=null;
     }
-    void close(){stop();pendingDraft=null;handler.removeCallbacksAndMessages(null);}
+    void close(){stop();pendingDraft=null;draftTarget=null;handler.removeCallbacksAndMessages(null);}
+    private boolean current(){
+        if(target!=null&&!service.busy&&PermissionAccess.stillSelected(service)&&target.installed())return true;
+        stop();
+        return false;
+    }
     private void detach(){
         View old=view;view=null;
         if(old!=null&&old.isAttachedToWindow())try{window.removeViewImmediate(old);}catch(IllegalArgumentException ignored){}
@@ -119,6 +131,7 @@ final class RulePicker {
         handler.post(offer);
     }
     private AccessibilityNodeInfo focusedRoot(){
+        if(!current())return null;
         android.os.PowerManager power=service.getSystemService(android.os.PowerManager.class);
         android.app.KeyguardManager guard=service.getSystemService(android.app.KeyguardManager.class);
         if(app.isEmpty()||service.busy||power==null||!power.isInteractive()||guard==null||guard.isKeyguardLocked()
@@ -159,6 +172,7 @@ final class RulePicker {
         // longer exists. Only the focused application owns the picker.
         AccessibilityNodeInfo node=focusedRoot();
         if(node==null||!app.contentEquals(node.getPackageName())){
+            if(!active())return;
             detach();
             if(node!=null&&active>=0){stop();return;}
             handler.postDelayed(offer,300);return;
@@ -202,7 +216,7 @@ final class RulePicker {
         if(mode.equals(CustomSkipRule.POPUP)&&draft.getString("label","").isEmpty())
             draft.putString("label",item.text!=null?item.text:item.desc==null?"":item.desc);
         draft.putString("pkg",app);draft.putString("mode",mode);
-        pendingDraft=draft;expires=SystemClock.elapsedRealtime()+60000;
+        pendingDraft=draft;draftTarget=target;expires=SystemClock.elapsedRealtime()+60000;
         stop();
         try{service.startActivity(new Intent(service,MainActivity.class)
                 .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP)
@@ -210,13 +224,15 @@ final class RulePicker {
         catch(ActivityNotFoundException|SecurityException blocked){
             Toast.makeText(service,"回到净屏继续编辑，草稿保留一分钟",Toast.LENGTH_SHORT).show();
         }
-        handler.postDelayed(()->{if(pendingDraft==draft)pendingDraft=null;},60000);
+        handler.postDelayed(()->{if(pendingDraft==draft){pendingDraft=null;draftTarget=null;}},60000);
     }
     void restore(MainActivity screen){
         if(used)stop();
         if(pendingDraft==null)return;
         Bundle draft=pendingDraft;pendingDraft=null;
+        LaunchTarget selected=draftTarget;draftTarget=null;
         if(SystemClock.elapsedRealtime()>expires||screen.isFinishing())return;
+        if(selected==null||!selected.current(screen))return;
         screen.addRuleForApp(draft.getString("pkg"),draft.getString("mode"),draft);
     }
     private final class MapView extends View {

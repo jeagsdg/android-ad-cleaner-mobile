@@ -19,27 +19,31 @@ from zipfile import ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 REPO = 'jeagsdg/android-ad-cleaner-mobile'
 PREFIX = REPO.split('/')[1] + '-main/'
-PARENT = '7c72e42b15b21a07404506aafd48d213a724c97e'
-BASE_HASH = 'd03ffcf8fd5b68ec7f30f7b8b58fb062715ba220edeb67ffd42f4dbff021fb3f'
-BASE_TREE = '4fc3d41d7126b1b8f5cf534b3c0644bf401e6661'
-BASE_FILES, HISTORY = 430, 32
-BASE_VER, BASE_CODE = '4.0.0', 37
-VER, CODE, RULE_VERSION = '4.0.1', 38, 9
+PARENT = '710d3704e60cebb48a57f1a82d7f9eec3104efe7'
+BASE_HASH = 'e950411f092fada7de0f06d21f4e40eaf3ea77daba92a4999a256d78c2c44657'
+BASE_TREE = '072d26700632f1b54e4163339cc553fbd29e3002'
+BASE_FILES, HISTORY = 441, 34
+BASE_VER, BASE_CODE = '4.0.1', 38
+VER, CODE, RULE_VERSION = '5.0.0', 39, 10
 OLD = f'0-update/ClearScreen-{BASE_VER}.apk'
+RETIRED_SOURCES = ('app/src/network/java/app/clearscreen/VisualData.java',
+                   'app/src/offline/java/app/clearscreen/VisualData.java')
 MIRROR = f'0-update/ClearScreen-{VER}.apk'
 APKS = (f'dist/ClearScreen-{VER}.apk', f'dist/ClearScreen-{VER}-offline.apk')
-PREVIOUS_DELTA = '0-update/rules-delta-v37.json'
-DELTA = '0-update/rules-delta-v38.json'
+PREVIOUS_DELTA = '0-update/rules-delta-v38.json'
+DELTA = '0-update/rules-delta-v39.json'
 PREVIOUS_VISION = '0-update/exit-vision-v1.json'
 VISION = '0-update/exit-vision-v2.json'
 COMMUNITY = '0-update/community-v1.json'
+VISION_ASSET = 'app/src/main/assets/exit-vision-v2.json'
 COMMUNITY_ASSET = 'app/src/main/assets/community-v1.json'
 LEGACY = {
     '0-update/rules.json': (1,3,19,21),
     '0-update/rules-v22.json': (1,5,22,22),
     '0-update/rules-delta-v2.json': (2,6,27,27),
     '0-update/rules-delta-v32.json': (2,7,32,32),
-    PREVIOUS_DELTA: (2,8,37,37),
+    '0-update/rules-delta-v37.json': (2,8,37,37),
+    PREVIOUS_DELTA: (2,9,38,38),
 }
 ROUTES = {**LEGACY, DELTA: (2,RULE_VERSION,CODE,CODE)}
 LEGACY_ROUTES = {*LEGACY, PREVIOUS_VISION, VISION, COMMUNITY}
@@ -47,6 +51,9 @@ IMMUTABLE = {*LEGACY_ROUTES, COMMUNITY_ASSET}
 NEW_ROUTES = {DELTA}
 MAX_SKIPPED = 4 * 1024 * 1024
 MAX_ENTRIES = 128
+MAX_APK_BYTES = 64 * 1024 * 1024
+# Local unpack safety limit. Android streams only the beginning of the archive.
+MAX_EXPANDED = 512 * 1024 * 1024
 SUMS = 'dist/SHA256SUMS.txt'
 PIN = '40d36629d9780396e88d286fa6f43771f8d663fbc0b9e9f951ad84c5153ddf4e'
 SOURCE_DIRS = ('app/src', 'fixture/src', 'gradle/wrapper', 'docs', 'tools', 'vendor', '.github/workflows')
@@ -68,7 +75,10 @@ def path_check(name):
     require(name and path.as_posix() == name and not path.is_absolute()
             and not {'..','.git','.local','.gradle','__pycache__','build'} & set(p.casefold() for p in path.parts)
             and not re.search(r'[\\:\x00-\x1f]|(?:^|/)(?:local\.properties|signing\.properties|\.env(?:\..*)?)$|\.(?:p12|pem|jks|keystore|key|pfx|log|zip)$',name,re.I)
-            and not any(p.endswith((' ','.')) for p in path.parts), 'Unsafe or private path: '+name)
+            and not any(p.endswith((' ','.')) or re.fullmatch(r'(?i)(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\..*)?',p)
+                        or re.search(r'[<>?"|*]',p) for p in path.parts), 'Unsafe or private path: '+name)
+    require(len((PREFIX+name).encode('utf-16-le'))//2 < 260 and all(len(p.encode('utf8'))<=255 for p in path.parts),
+            'Archive path too long: '+name)
 
 
 def local(name):
@@ -101,6 +111,26 @@ def check_screen(name, data):
     raise ValueError('Incomplete PNG: '+name)
 
 
+def source_removals(root):
+    """Only this exact, now-unused pair can be absent from the checkout."""
+    absent=[]
+    for name in RETIRED_SOURCES:
+        path=root/name
+        require(path.resolve()==path and not path.is_symlink(),'Linked retirement path: '+name)
+        if not path.exists():absent.append(name)
+    require(not absent or tuple(absent)==RETIRED_SOURCES,'Both obsolete VisualData sources must retire together')
+    return absent
+
+
+def allowed_removals(removals):
+    require(removals in ([OLD],[OLD,*RETIRED_SOURCES]),'Only the active 4.0.1 mirror and the reviewed VisualData pair may retire')
+    return removals
+
+
+def review_paths(changes,removals):
+    return sorted([*changes,*('DELETE '+n for n in allowed_removals(removals)[1:])])
+
+
 def changed_sources(previous, extra):
     current_mirror = re.compile(r'0-update/ClearScreen-[\d.]+\.apk$')
     names = {item.filename[len(PREFIX):] for item in previous.infolist() if not item.is_dir()}
@@ -108,7 +138,9 @@ def changed_sources(previous, extra):
     mirrors = {name for name in names if current_mirror.fullmatch(name)}
     require(len(mirrors) == 1, 'Expected exactly one previous APK mirror')
     known = {name for name in names if not name.startswith('dist/') and name not in mirrors}
-    paths = set(known)
+    retired=source_removals(ROOT)
+    require(set(retired)<=known,'Retirement path missing from baseline')
+    paths = known.difference(retired)
     for folder in SOURCE_DIRS:
         for path in (ROOT / folder).rglob('*'):
             name = path.relative_to(ROOT).as_posix()
@@ -278,7 +310,7 @@ def delta_rows(doc,catalogs):
     return counts
 
 
-def checked_assets(apk,read,include_sources=True):
+def checked_assets(apk,read,include_sources=True,*,check_model=False):
     with ZipFile(apk) as archive:
         names=[f.filename for f in archive.infolist()]
         require(len(names)==len(set(names)), 'Duplicate APK entries')
@@ -286,6 +318,9 @@ def checked_assets(apk,read,include_sources=True):
         if include_sources:
             for name in (*ASSETS,'community-v1.json'):
                 require(archive.read('assets/'+name)==read('app/src/main/assets/'+name),'Packaged asset differs: '+name)
+        if check_model:
+            require(archive.read('assets/exit-vision-v2.json')==read(VISION_ASSET)==read(VISION),
+                    'APK model differs from the release model')
         return catalogs
 
 
@@ -302,6 +337,8 @@ def check_routes(read, prior=False):
     require(type(version) is int and version==2,'Recognition model schema mismatch')
     constant('ExitNetwork','PATH',VISION)
     constant('ExitNetwork','PIN',sha(model))
+    if not prior:
+        require(model==read(VISION_ASSET),'Bundled recognition model differs from the pinned v2 file')
     data=read(COMMUNITY)
     require(data==read(COMMUNITY_ASSET) and 0<len(data)<=256*1024,'Community catalog size or mirror mismatch')
     community=checked_json(data)
@@ -348,7 +385,39 @@ def archive_order(paths):
 
 
 def projected_budget(sizes,prior=False):
+    require(sum(sizes.values())<=MAX_EXPANDED,'Archive exceeds local unpack limit')
+    require(len({name.casefold() for name in sizes})==len(sizes),'Ambiguous paths when extracted on Windows')
     return budget(((name,sizes.get(name,0)) for name in archive_order(sizes)),prior)
+
+
+def route_limits(prior=False):
+    return {'.update.json':16384, OLD if prior else MIRROR:MAX_APK_BYTES,
+            COMMUNITY:256*1024, PREVIOUS_VISION:8192, VISION:1024*1024,
+            **{name:900*1024 for name in (LEGACY if prior else ROUTES)}}
+
+
+def archive_budget(archive,prior=False):
+    """Check physical local-header order, compressed offsets and the Android skip budget."""
+    items=sorted(archive.infolist(),key=lambda entry:entry.header_offset)
+    require(items and items[0].header_offset==0 and all(i.filename.startswith(PREFIX) for i in items),
+            'Unexpected archive prefix or first entry')
+    require(len({i.filename.casefold() for i in items})==len(items)
+            and sum(i.file_size for i in items)<=MAX_EXPANDED,'Ambiguous or oversized archive')
+    require(all(i.compress_type in (0,8) and not i.flag_bits & 1 for i in items),'Unsupported ZIP encoding')
+    scan=budget(((i.filename[len(PREFIX):],i.file_size) for i in items),prior)
+    limits=route_limits(prior)
+    require(scan.keys()==limits.keys(),'Missing route read limit')
+    for n,i in enumerate(items):
+        path=i.filename[len(PREFIX):]
+        if path not in limits:continue
+        maximum=limits[path]
+        # Up to and including data descriptors. Central-directory ordering is irrelevant.
+        end=items[n+1].header_offset if n+1<len(items) else archive.start_dir
+        compressed_limit=MAX_SKIPPED+2*1024*1024+maximum
+        require(0<i.file_size<=maximum and end<=compressed_limit,
+                f'Client ZIP read limit exceeded for {path}: size={i.file_size}, end={end}')
+        scan[path].update(size=i.file_size,compressedEnd=end,compressedHeadroom=compressed_limit-end)
+    return scan
 
 
 def verify_package(apk,variant,previous,gradle):
@@ -418,8 +487,8 @@ def check_base(archive):
     entries=archive.infolist()
     names={e.filename[len(PREFIX):] for e in entries if not e.is_dir()}
     require(len(names)==BASE_FILES==sum(not e.is_dir()for e in entries)
-            and all(e.filename.startswith(PREFIX)for e in entries),'Unexpected 4.0.0 file count or prefix')
-    require(archive.comment.decode('ascii')==PARENT,'Unexpected 4.0.0 public revision')
+            and all(e.filename.startswith(PREFIX)for e in entries),'Unexpected 4.0.1 file count or prefix')
+    require(archive.comment.decode('ascii')==PARENT,'Unexpected 4.0.1 public revision')
     require({n for n in names if n.startswith('0-update/')}==LEGACY_ROUTES|{OLD},'Unexpected baseline update directory')
     require(sum(n.startswith('dist/') and n.endswith('.apk')for n in names)==HISTORY,'Unexpected baseline APK count')
     check_version(archive.read(PREFIX+'app/build.gradle'),BASE_VER,BASE_CODE)
@@ -430,8 +499,10 @@ def stage(args, previous, changes, old_mirror):
     approved=args.allowlist.read_bytes()
     raw_allow=approved.decode('utf-8-sig').splitlines()
     allow=set(raw_allow)
-    require(len(allow)==len(raw_allow) and allow==set(changes),f'Changed paths differ from review or duplicated: {sorted(allow ^ changes.keys())}')
-    require({'update.json','.update.json','README.md','app/build.gradle',*NEW_ROUTES}<=allow,'Missing release metadata')
+    removals=[old_mirror,*source_removals(ROOT)]
+    expected=set(review_paths(changes,removals))
+    require(len(allow)==len(raw_allow) and allow==expected,f'Changed paths differ from review or duplicated: {sorted(allow ^ expected)}')
+    require({'update.json','.update.json','README.md','app/build.gradle',VISION_ASSET,*NEW_ROUTES}<=allow,'Missing release metadata')
     require(not IMMUTABLE & allow and old_mirror==OLD,'Historical route changed or wrong previous APK')
     require(not any(n.startswith('0-update/') and n not in NEW_ROUTES for n in changes),'Unexpected update route')
     for name in IMMUTABLE:
@@ -447,18 +518,20 @@ def stage(args, previous, changes, old_mirror):
     require(not any(p.is_file() and not p.name.endswith('-preview.apk') and p.relative_to(ROOT).as_posix() not in published
                     for p in (ROOT/'dist').glob('*.apk')),'Unexpected local release APK in dist/')
     prior=checked_json(previous.read(PREFIX+'update.json'))
-    require((prior['versionName'],prior['versionCode'])==(BASE_VER,BASE_CODE),'Not a 4.0.0 baseline')
+    require((prior['versionName'],prior['versionCode'])==(BASE_VER,BASE_CODE),'Not a 4.0.1 baseline')
     version,code=VER,CODE
     check_routes(lambda name:local(name).read_bytes())
     current_delta=signed(changes[DELTA],ROUTES[DELTA])
     require(current_delta['version']>signed(previous.read(PREFIX+PREVIOUS_DELTA),LEGACY[PREVIOUS_DELTA])['version'],
-            'Signed feed must advance from v8')
+            'Signed feed must advance from v9')
     fingerprint = getattr(args,'build_hashes',None) or args.binaries/'build-source-hashes.json'
     source_receipt=fingerprint.read_bytes()
     frozen = checked_json(source_receipt)
     require(isinstance(frozen,dict) and bool(frozen) and all(isinstance(v,str) and re.fullmatch(r'[a-f0-9]{64}',v) for v in frozen.values()),
             'Invalid build-source-hashes.json')
     current_inputs = build_inputs()
+    require(not (set(removals[1:]) & (frozen.keys() | current_inputs.keys())),
+            'Retired source appears in the frozen build or working tree')
     drift = {n for n in frozen.keys() | current_inputs.keys() if frozen.get(n) != current_inputs.get(n)}
     tested = checked_json(args.verified_tests.read_bytes())['files'] if args.verified_tests else {}
     require(set(tested) == drift and all(n.startswith(('app/src/test/', 'app/src/networkTest/'))
@@ -481,7 +554,7 @@ def stage(args, previous, changes, old_mirror):
         summary=verify_package(apk,variant,previous,changes['app/build.gradle'])
         require(f'PASS: {variant} release, app.clearscreen {version} ({code}),' in summary and PIN in summary,'Wrong signed package: '+filename)
         require(sha(apk.read_bytes())==sha(data),'APK changed during verification')
-        catalogs=checked_assets(io.BytesIO(data),lambda key:local(key).read_bytes())
+        catalogs=checked_assets(io.BytesIO(data),lambda key:local(key).read_bytes(),check_model=True)
         delta_rows(current_delta,catalogs)
         entries['dist/'+filename]=data
         if variant=='full':
@@ -490,7 +563,7 @@ def stage(args, previous, changes, old_mirror):
     require(entries[APKS[0]]!=entries[APKS[1]], 'Full and offline APKs must differ')
     rule_version=current_delta['version']
     sizes={i.filename[len(PREFIX):]:i.file_size for i in previous.infolist() if not i.is_dir()}
-    sizes.pop(old_mirror)
+    for name in removals:sizes.pop(name)
     sizes.update({name:len(data) for name,data in entries.items()})
     scan=projected_budget(sizes)
     cert_line = endline + b'Release certificate SHA-256: ' + PIN.encode()
@@ -498,13 +571,13 @@ def stage(args, previous, changes, old_mirror):
     entries[SUMS] = old_sums.replace(cert_line, added + cert_line)
     require(local(SUMS).read_bytes() in (old_sums, entries[SUMS]), 'Checksum file has independent changes')
     published = {i.filename[len(PREFIX):].rstrip('/') for i in previous.infolist()} | entries.keys()
-    published.discard(old_mirror)
+    published.difference_update(removals)
     published.update(str(parent) for name in entries for parent in PurePosixPath(name).parents)
     for name, data in changes.items():
         if name.endswith('.md'):
             old = previous.read(PREFIX + name) if PREFIX + name in previous.namelist() else b''
             links=referenced_files(name,data)
-            require(old_mirror not in links,'Document still points at retired mirror: '+name)
+            require(not links.intersection(removals),'Document still points at a retired file: '+name)
             missing = links - referenced_files(name, old) - published
             require(not missing, f'New links in {name} will be missing from the release: {sorted(missing)}')
     # A post-allowlist check catches a parallel edit between verification and packaging.
@@ -525,14 +598,14 @@ def stage(args, previous, changes, old_mirror):
             records.append(dict(path=path, size=len(data), sha256=sha(data),
                                 sha=hashlib.sha1(b'blob ' + str(len(data)).encode() + b'\0' + data).hexdigest()))
         manifest = dict(repository=REPO, parent=args.parent, versionName=version, versionCode=code, ruleVersion=rule_version,
-                        removals=[old_mirror], verifiedJvmTestChanges=tested, files=records, scan=scan,
+                        removals=removals, verifiedJvmTestChanges=tested, files=records, scan=scan,
                         reviewedPaths=sorted(allow), allowlistSha256=sha(approved), buildSourceSha256=sha(source_receipt),
                         baseArchiveSha256=BASE_HASH, baseTree=BASE_TREE)
         (pending/'build-source-hashes.json').write_bytes(source_receipt)
         (pending/'allowlist.txt').write_bytes(approved)
         (pending / 'manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
         pending.rename(out)
-    print(f'Staged {len(records)} files, one superseded mirror, parent {args.parent}.')
+    print(f'Staged {len(records)} files, one superseded mirror, {len(removals)-1} retired sources, parent {args.parent}.')
 
 
 def verify_archive(previous,candidate,manifest):
@@ -540,10 +613,11 @@ def verify_archive(previous,candidate,manifest):
     plan=checked_json(manifest.read_bytes())
     require((plan['repository'],plan['parent'],plan['versionName'],plan['versionCode'],plan['ruleVersion'])
             ==(REPO,PARENT,VER,CODE,RULE_VERSION) and previous.comment.decode()==PARENT,'Wrong archive parent or version')
-    require(plan['removals']==[OLD],'Only the prior shortcut mirror can be removed')
+    removals=allowed_removals(plan['removals'])
     staged={row['path']:row for row in plan['files']}
-    require(len(staged)==len(plan['files']) and not (set(staged)&(IMMUTABLE|{OLD})),'Duplicate or historical staging path')
-    require({'.update.json','update.json','app/build.gradle',*NEW_ROUTES,MIRROR,SUMS,*APKS}<=set(staged),
+    require(len(staged)==len(plan['files']) and not (set(staged)&(IMMUTABLE|set(removals))),'Duplicate or historical staging path')
+    require(plan['reviewedPaths']==review_paths(set(staged)-{MIRROR,SUMS,*APKS},removals),'Unreviewed archive changes')
+    require({'.update.json','update.json','app/build.gradle',VISION_ASSET,*NEW_ROUTES,MIRROR,SUMS,*APKS}<=set(staged),
             'Incomplete release manifest')
     require(not any(name.startswith('dist/') and name not in {*APKS,SUMS} for name in staged),'Unexpected distribution file')
     require(not any(name.startswith('0-update/') and name not in {*NEW_ROUTES,MIRROR} for name in staged),'Unexpected update file')
@@ -554,7 +628,7 @@ def verify_archive(previous,candidate,manifest):
             and all(item.filename.startswith(PREFIX) for item in all_items),'Duplicate entries or incorrect prefix')
     contents={item.filename[len(PREFIX):]:item for item in all_items if not item.is_dir()}
     require(set(contents)==wanted,'Unexpected publication tree')
-    scan=budget((item.filename[len(PREFIX):],item.file_size) for item in all_items)
+    scan=archive_budget(candidate)
     for name,item in contents.items():
         path_check(name)
         data=candidate.read(item)
@@ -603,7 +677,7 @@ def main():
             return
         changes, old = changed_sources(prev, args.evidence)
         if not (args.allowlist or args.binaries or args.output):
-            print('\n'.join(changes))
+            print('\n'.join(review_paths(changes,[old,*source_removals(ROOT)])))
             return
         if not (args.allowlist and args.binaries and args.output):
             p.error('staging requires --allowlist, --binaries and --output')

@@ -24,6 +24,30 @@ public class DeviceChecks extends Instrumentation {
     int assertions=0;
     String suite="clean";
     void require(boolean ok,String message){assertions++;if(!ok)throw new AssertionError(message);}
+    // A late control may only be found on the automatic second pass. The journal
+    // records write order, while the scan keeps the original rule targets.
+    private void verifyRoutedChange(JSONArray journal,JSONObject item,String target,
+                                    String actual,boolean initial)throws Exception{
+        require(target.equals(item.getString("label"))&&actual.equals(item.getString("matchedLabel"))
+                &&"changed".equals(item.getString("status")),"route target and matched text: "+target);
+        String id=item.getString("journalId");
+        JSONObject entry=journal.getJSONObject(journal.length()-2);
+        if(!id.equals(entry.getString("id")))entry=journal.getJSONObject(journal.length()-1);
+        require(id.equals(entry.getString("id"))&&actual.equals(entry.getString("label"))
+                &&"changed".equals(entry.getString("status")),"actual label saved for "+target);
+        require(entry.getBoolean("before")==initial&&entry.getBoolean("after")!=initial,
+                "original and desired value for "+target);
+        Rule saved=new Rule(entry.getJSONObject("rule"));
+        require("route-fixture".equals(saved.id)&&saved.routes.size()==1
+                &&".RouteActivity".equals(saved.routes.get(0).activity),"restoration pins menu for "+target);
+        JSONArray attempts=item.getJSONArray("attempts");
+        int pass=item.getInt("attemptCount");
+        require(pass==1?attempts.length()==3:pass==2&&attempts.length()>0&&attempts.length()<=3,
+                "bounded route attempts for "+target);
+        JSONObject last=attempts.getJSONObject(attempts.length()-1);
+        require("matched".equals(last.getString("result"))&&saved.routes.get(0).key().equals(last.getString("routeKey")),
+                "restore route matches the successful attempt for "+target);
+    }
     @Override public void onCreate(Bundle args){super.onCreate(args);if(args!=null)suite=args.getString("suite","clean");start();}
     void await(CleanerService service)throws Exception{
         long deadline=SystemClock.uptimeMillis()+90_000;
@@ -116,7 +140,7 @@ public class DeviceChecks extends Instrumentation {
             return;
         }
         if (suite.equals("splash")) {
-            splashChecks(new Store(getTargetContext()), connectService());
+            splashChecks(new Store(getTargetContext()), connectService(), automation);
             result.putString("stream", "PASS: " + assertions + " splash assertions on Android "
                     + Build.VERSION.RELEASE + "; isolated fixture only\n");
             finish(RESULT_OK, result);
@@ -193,9 +217,11 @@ public class DeviceChecks extends Instrumentation {
         Rule alternate=new Rule(new JSONObject("{\"id\":\"route-fixture\",\"title\":\"备用入口与同义名称\",\"package\":\"app.clearscreen.testfixture\",\"targets\":[\"个性化广告推荐\",\"限制广告跟踪\"],\"aliases\":{\"个性化广告推荐\":[\"个性化推荐\"]},\"routes\":[{\"activity\":\".PrivateSettingsActivity\"},{\"activity\":\".FixtureActivity\",\"anchors\":[\"不存在的页面标题\"]},{\"activity\":\".RouteActivity\",\"path\":[[\"广告设置\"]]}]}"));
         ui.open(alternate);require(ui.attempts().length()==3,"private direct entry and wrong page fallback to menu");require(ui.find("个性化广告推荐").checked,"route selection never toggles setting");
         useCleaner(service,()->service.clean(Collections.singletonList(alternate)));await(service);JSONArray routed=store.read("journal");require(routed.length()==6,"alias and inverse changes recorded through fallback");
-        JSONObject pinned=routed.getJSONObject(4);Rule pinnedRule=new Rule(pinned.getJSONObject("rule"));require(pinnedRule.routes.size()==1&&pinnedRule.routes.get(0).activity.equals(".RouteActivity"),"restoration pins successful menu entry");require(pinned.getString("label").equals("个性化推荐"),"actual alias label retained");
-        require(store.read("scan").getJSONObject(0).getJSONArray("attempts").length()==3,"diagnostic retains bounded route attempts");
-        List<JSONObject> toRestore=Arrays.asList(routed.getJSONObject(5),pinned);
+        JSONArray scanned=store.read("scan");
+        require(scanned.length()==2,"one scan result per routed target");
+        verifyRoutedChange(routed,scanned.getJSONObject(0),"个性化广告推荐","个性化推荐",true);
+        verifyRoutedChange(routed,scanned.getJSONObject(1),"限制广告跟踪","限制广告跟踪",false);
+        List<JSONObject> toRestore=Arrays.asList(routed.getJSONObject(5),routed.getJSONObject(4));
         useCleaner(service,()->service.restoreAll(toRestore));await(service);ui.open(alternate);require(ui.find("个性化广告推荐").checked,"batch restore original recommendation");require(!ui.find("限制广告跟踪").checked,"batch restore inverse original");require(ui.find("应用更新通知").checked,"batch restore preserves service notification");
         useCleaner(service,()->{service.clean(Arrays.asList(alternate,rule));service.stop();});await(service);require(store.read("journal").length()==6,"immediate stop performs no writes");
         JSONArray stopped=store.read("scan");require(stopped.length()==5,"stopped run retains all untouched targets");boolean queued=false;for(int i=0;i<stopped.length();i++){JSONObject item=stopped.getJSONObject(i);if(item.getJSONObject("rule").optString("id").equals("test-only")&&item.optString("status").equals("queued"))queued=true;}require(queued,"unvisited rule remains queued for retry");
@@ -215,7 +241,7 @@ public class DeviceChecks extends Instrumentation {
         require(batch.getJSONObject(1).optString("status").equals("changed"),
                 "later group cleaned after consent blocker: "+batch.getJSONObject(1).optString("message"));
         require(elapsed >= 2300, "waited for delayed controls: " + elapsed + " ms");
-        splashChecks(store,service);
+        splashChecks(store,service,automation);
         result.putString("stream","PASS: "+assertions+" real-device assertions; Android "+Build.VERSION.RELEASE+"; isolated fixture only\n");finish(RESULT_OK,result);
     }catch(Throwable e){result.putString("stream","FAIL after "+assertions+" assertions: "+android.util.Log.getStackTraceString(e));finish(0,result);}}
     static final int RESULT_OK=-1;
@@ -505,25 +531,41 @@ public class DeviceChecks extends Instrumentation {
             require("0,0,0,0,0,-1".equals(liveResult(service)) && store.popupCount() == previousPopup,
                     "splash-only mode does not touch the live ad or unrelated targets");
 
+            // Leave the previous eligible ad before enabling popup handling.
+            showNetScreen(service);
+            require(store.popupCount() == previousPopup, "splash-only scene left without a popup action");
             store.setSplashEnabled(false);
             store.setPopupEnabled(true);
-            launchLiveFixture(service, "outside-mark");
-            require(waitUntil(() -> liveResult(service) != null), "live panel with a marker outside it is visible");
+            openLiveFixture("outside-mark");
+            require(waitUntil(() -> {
+                AccessibilityNodeInfo badge=liveNode(service,"广告",false);
+                AccessibilityNodeInfo title=liveNode(service,"主播优选",false);
+                if(badge==null||title==null||liveResult(service)==null)return false;
+                android.graphics.Rect ad=new android.graphics.Rect(),heading=new android.graphics.Rect();
+                badge.getBoundsInScreen(ad);
+                title.getBoundsInScreen(heading);
+                // The heading is inset from the card edge by 75 design units.
+                return !ad.isEmpty()&&!heading.isEmpty()&&ad.right<heading.left-heading.width()/5;
+            }), "live panel with a marker outside it is visible");
             Thread.sleep(1_600);
-            require("0,0,0,0,0,-1".equals(liveResult(service)) && store.popupCount() == previousPopup,
-                    "an unrelated ad marker cannot authorize a live-panel gesture");
+            String outside = liveResult(service);
+            require("0,0,0,0,0,-1".equals(outside),
+                    "an unrelated ad marker cannot authorize a live-panel gesture: " + outside);
+            require(store.popupCount() == previousPopup, "outside marker cannot count as a dismissal");
 
             launchLiveFixture(service, "ordinary");
-            require(waitUntil(() -> liveResult(service) != null), "unmarked live panel visible");
+            require(waitUntil(() -> liveResult(service)!=null && liveNode(service,"直播",false)!=null
+                    && liveNode(service,"广告",false)==null), "unmarked live panel visible");
             Thread.sleep(1_600);
             require("0,0,0,0,0,-1".equals(liveResult(service)) && store.popupCount() == previousPopup,
                     "unmarked live panel and separate controls remain untouched");
 
             launchLiveFixture(service, "ad");
+            require(waitUntil(() -> liveResult(service) != null), "final landscape ad result field is visible");
             require(waitUntil(() -> {
                 String current = liveResult(service);
                 return current != null && current.startsWith("1,");
-            }), "explicit close receives the only coordinate tap");
+            }), "explicit close receives the only coordinate tap: " + liveResult(service));
             String result = liveResult(service);
             require(result != null && result.startsWith("1,0,0,0,0,"),
                     "no accessibility click, card click, VIP click or player-close click: " + result);
@@ -547,6 +589,10 @@ public class DeviceChecks extends Instrumentation {
 
     private void launchLiveFixture(CleanerService service, String mode) throws InterruptedException {
         showNetScreen(service);
+        openLiveFixture(mode);
+    }
+
+    private void openLiveFixture(String mode) {
         getTargetContext().startActivity(new Intent().setClassName(HUYA_FIXTURE, HUYA_FIXTURE + ".liveroom.ChannelPage")
                 .putExtra("mode", mode).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
     }
@@ -836,10 +882,11 @@ public class DeviceChecks extends Instrumentation {
                     CustomSkipRule.SPLASH, "", "跳过 5", "");
             Context context = getTargetContext();
             context.startActivity(new Intent(context, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-            require(waitUntil(() -> appNode(service, "管理开屏跳过") != null), "preview starts from NetScreen");
+            require(waitUntil(() -> appNode(service, "开屏跳过") != null), "preview starts from NetScreen");
             java.util.concurrent.atomic.AtomicBoolean started = new java.util.concurrent.atomic.AtomicBoolean();
             require(waitUntil(() -> {
-                runOnMainSync(() -> started.set(service.startRulePreview(Collections.singletonList(draft))));
+                runOnMainSync(() -> started.set(service.startRulePreview(Collections.singletonList(draft),
+                        new LaunchTarget(service, draft.pkg))));
                 return started.get();
             }), "preview starts on the service main thread after pending actions finish");
             launchSplashFixture(service, "ad");
@@ -944,7 +991,7 @@ public class DeviceChecks extends Instrumentation {
             store.cacheRelease(release);
             context.startActivity(new Intent(context, MainActivity.class).putExtra("tab", 0)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-            require(waitUntil(() -> appNode(service, "管理开屏跳过") != null), "release home visible");
+            require(waitUntil(() -> appNode(service, "开屏跳过") != null), "release home visible");
             require((appNode(service, "净屏 9.9.9 可更新") != null) == full, "newer feed notice only on full variant");
             if (full) {
                 AccessibilityNodeInfo link = appNode(service, "查看更新");
@@ -959,7 +1006,7 @@ public class DeviceChecks extends Instrumentation {
                         "optional project support is reachable on the update page");
                 AccessibilityNodeInfo later = appNode(service, "返回首页");
                 require(later != null && later.performAction(AccessibilityNodeInfo.ACTION_CLICK), "dismiss version notes");
-                require(waitUntil(() -> appNode(service, "管理开屏跳过") != null), "returned to home");
+                require(waitUntil(() -> appNode(service, "开屏跳过") != null), "returned to home");
             }
             AccessibilityNodeInfo networkRow = findAfterScroll(service, "网络广告过滤");
             require((networkRow != null) == full, "network page only on full variant");
@@ -1038,18 +1085,39 @@ public class DeviceChecks extends Instrumentation {
         Bundle query = new Bundle();
         query.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, "com.okcam.ookcam");
         require(search.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, query), "type rule search");
-        tapAppNode(findAfterScroll(service, "小鹰看看"), "open reviewed entry");
-        require(waitUntil(() -> appNode(service, "com.okcam.ookcam") != null), "detail shows target package");
+        openReviewedEntry(service, automation, "已启用");
+        require(waitUntil(() -> appNode(service, "com.okcam.ookcam") != null
+                && appNode(service, "停用此规则") != null), "detail shows target package");
         require(appNode(service, "适配证据版本 3.0.41") != null, "tested app version is visible at the top");
         require(appNode(service, "打开规则来源") != null, "rule source is visible at the top");
         saveScreenshot(automation, "release20-catalog-detail.png");
         tapAppNode(appNode(service, "停用此规则"), "disable selected rule");
         require(waitUntil(() -> RulePacks.get(app).state().rules.stream().anyMatch(entry ->
                 entry.packageName.equals("com.okcam.ookcam") && !entry.enabled)), "saved exact rule selection");
-        tapAppNode(findAfterScroll(service, "小鹰看看"), "reopen reviewed entry");
+        openReviewedEntry(service, automation, "已停用");
+        require(waitUntil(() -> appNode(service, "启用此规则") != null), "disabled rule detail opens");
         tapAppNode(appNode(service, "启用此规则"), "enable selected rule");
         require(waitUntil(() -> RulePacks.get(app).state().rules.stream().noneMatch(entry ->
                 entry.packageName.equals("com.okcam.ookcam") && !entry.enabled)), "saved re-enable selection");
+    }
+
+    private void openReviewedEntry(CleanerService service, UiAutomation automation, String status) throws Exception {
+        // Search replaces the result views. Saving a rule also posts a new render
+        // after its stored state changes. Read the new row before clicking once.
+        waitForIdleSync();
+        automation.waitForIdle(220, 5_000);
+        String name = "小鹰看看";
+        long deadline = SystemClock.uptimeMillis() + 6_000;
+        AccessibilityNodeInfo row = findAfterScroll(service, name);
+        while (row == null || !row.isEnabled() || !row.isClickable()
+                || !UiDriver.text(row).endsWith("3.0.41 · " + status)) {
+            if (SystemClock.uptimeMillis() >= deadline) {
+                throw new AssertionError("expected reviewed row " + status + ": " + visibleLabels(service));
+            }
+            Thread.sleep(100);
+            row = appNode(service, name);
+        }
+        tapAppNode(row, "open reviewed entry " + status);
     }
 
     private void localRuleFlow(CleanerService service, UiAutomation automation) throws Exception {
@@ -1059,9 +1127,14 @@ public class DeviceChecks extends Instrumentation {
         try {
             require(original.isEmpty(), "test guest starts with an empty local-rule list");
             store.setPopupEnabled(true);
-            showTab(0);
+            // Establish the activity before timing the two visible accessibility controls.
+            startActivitySync(new Intent(getTargetContext(), MainActivity.class).putExtra("tab",0)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP));
             waitForIdleSync();
-            require(waitUntil(() -> appNode(service, "广告跳过") != null), "home content visible");
+            boolean homeVisible = waitUntil(() -> appNode(service, "刚才没跳过") != null
+                    && appNode(service, "新增规则") != null);
+            require(homeVisible, homeVisible ? "home content visible" : "home content missing, same service="
+                    + (CleanerService.get()==service) + ", labels=" + visibleLabels(service));
             waitForIdleSync();
             Thread.sleep(140);
             saveScreenshot(automation, "local-rule-home.png");
@@ -1089,17 +1162,16 @@ public class DeviceChecks extends Instrumentation {
             require(waitUntil(() -> store.customSkipRules().get(0).paused), "rule paused from management");
             long before = store.popupCount();
             verifyPopupUnchanged(store, service, "popup", POPUP_PROMPT, before, "paused authored rule");
-            showTab(MainActivity.CUSTOM_RULES);
+            returnToRuleList(service, automation);
             clickRuleControl(service, "启用此规则");
             require(waitUntil(() -> !store.customSkipRules().get(0).paused), "saved rule re-enabled");
             verifyPopupUnchanged(store, service, "popup-sensitive", POPUP_PROMPT, before,
                     "sensitive fixture remains when rule is enabled");
-            showTab(MainActivity.CUSTOM_RULES);
-            require(waitUntil(() -> appNode(service, "自定义规则") != null), "back in rule management");
+            returnToRuleList(service, automation);
             launchPopup("popup");
             require(waitForFixtureText(service, POPUP_DISMISSED, 12_000), "authored rule dismissed fixture popup");
             require(waitUntil(() -> store.popupCount() == before + 1), "one dismissal confirmed");
-            showTab(MainActivity.CUSTOM_RULES);
+            returnToRuleList(service, automation);
             clickRuleControl(service, "编辑规则");
             clickRuleControl(service, "删除");
             require(store.customSkipRules().size() == 1, "deletion requires final confirmation");
@@ -1111,25 +1183,51 @@ public class DeviceChecks extends Instrumentation {
         }
     }
 
+    private void returnToRuleList(CleanerService service, UiAutomation automation) throws Exception {
+        showTab(MainActivity.CUSTOM_RULES);
+        // A restored accessibility window can lead the app's input focus.
+        // Observe both sides of the handoff before resolving touch coordinates.
+        int[] settled = {0};
+        require(waitUntil(() -> {
+            AccessibilityNodeInfo title = appNode(service, "自定义规则");
+            android.view.accessibility.AccessibilityWindowInfo window = title == null ? null : title.getWindow();
+            if (window == null || !window.isActive() || !window.isFocused() || !hasFocusedAppWindow()) {
+                settled[0] = 0;
+                return false;
+            }
+            return ++settled[0] >= 2;
+        }), "back in focused rule management");
+        automation.waitForIdle(220, 5_000);
+    }
+
+    private boolean hasFocusedAppWindow() {
+        if (Build.VERSION.SDK_INT < 29) return true;
+        boolean[] focused = {false};
+        runOnMainSync(() -> {
+            for (android.view.View root : android.view.inspector.WindowInspector.getGlobalWindowViews()) {
+                if (root.hasWindowFocus() && root.isShown() && root.isLaidOut() && !root.isLayoutRequested()) {
+                    focused[0] = true;
+                    break;
+                }
+            }
+        });
+        return focused[0];
+    }
+
     private void clickRuleControl(CleanerService service, String label) throws Exception {
         require(waitUntil(() -> {
             AccessibilityNodeInfo root = service.getRootInActiveWindow();
             return root != null && getTargetContext().getPackageName().equals(String.valueOf(root.getPackageName()));
         }), "rule screen visible before " + label);
-        AccessibilityNodeInfo node = findAfterScroll(service, label);
-        require(node != null && node.isVisibleToUser()
-                && getTargetContext().getPackageName().equals(String.valueOf(node.getPackageName())),
-                "visible own-app control " + label + " (visible: " + visibleLabels(service) + ")");
         android.graphics.Rect bounds = new android.graphics.Rect();
-        node.getBoundsInScreen(bounds);
-        require(!bounds.isEmpty(), "control has touchable bounds: " + label);
         if(label.contains("\n")){
             // Filtering replaces the list rows. Wait for two reads of the same
             // on-screen result at the same position, then exercise the touch path.
             bounds.setEmpty();
             require(waitUntil(()->{
                 AccessibilityNodeInfo current=appNode(service,label);
-                if(current==null||!current.isEnabled()||!current.isClickable()){
+                if(current==null||!current.isEnabled()||!current.isClickable()
+                        ||!getTargetContext().getPackageName().equals(String.valueOf(current.getPackageName()))){
                     bounds.setEmpty();
                     return false;
                 }
@@ -1139,7 +1237,14 @@ public class DeviceChecks extends Instrumentation {
                 bounds.set(next);
                 return stable;
             }),"filtered application row settled");
+        }else{
+            AccessibilityNodeInfo node=findAfterScroll(service,label);
+            require(node!=null && node.isVisibleToUser()
+                    && getTargetContext().getPackageName().equals(String.valueOf(node.getPackageName())),
+                    "visible own-app control "+label+" (visible: "+visibleLabels(service)+")");
+            node.getBoundsInScreen(bounds);
         }
+        require(!bounds.isEmpty(), "control has touchable bounds: "+label);
         // Exercise the user's normal touch route, including ListView.onItemClick.
         long down = SystemClock.uptimeMillis();
         for (int action : new int[]{android.view.MotionEvent.ACTION_DOWN, android.view.MotionEvent.ACTION_UP}) {
@@ -1235,7 +1340,7 @@ public class DeviceChecks extends Instrumentation {
         return null;
     }
 
-    void splashChecks(Store store,CleanerService service)throws Exception{
+    void splashChecks(Store store,CleanerService service,UiAutomation automation)throws Exception{
         store.setSplashEnabled(true);store.setSplashExcluded(Collections.emptySet());long count=store.splashCount();
         long expected=count;
         String appPackage = getTargetContext().getPackageName();
@@ -1245,7 +1350,17 @@ public class DeviceChecks extends Instrumentation {
             try {
                 if (returningFromFixture) runOnMainSync(() -> SkipDiagnostics.LOCAL.start(appPackage, -1));
                 showNetScreen(service);
-                if (returningFromFixture) {
+                if (!returningFromFixture) {
+                    // After cleaning, the results root can already be readable while
+                    // the fixture still owns focus. Let that handoff finish first.
+                    require(waitUntil(() -> {
+                        AccessibilityNodeInfo root = service.getRootInActiveWindow();
+                        if (root == null || !appPackage.contentEquals(String.valueOf(root.getPackageName()))) return false;
+                        android.view.accessibility.AccessibilityWindowInfo window = root.getWindow();
+                        return window != null && window.isActive() && window.isFocused();
+                    }), "focused NetScreen before the first fixture");
+                    automation.waitForIdle(220, 5_000);
+                } else {
                     // A visible root can precede the service's acceptance of a new visit.
                     require(waitUntil(() -> SkipDiagnostics.LOCAL.summary(true, true)
                                     .startsWith("净屏开屏诊断\n" + SkipDiagnostics.Phase.EXCLUDED.label)),
@@ -1257,7 +1372,8 @@ public class DeviceChecks extends Instrumentation {
                 if (!shouldDismiss) {
                     require(waitForFixtureText(service, "跳过 5", 6000), "fixture displayed for " + mode);
                     require(waitUntil(() -> SkipDiagnostics.LOCAL.summary(true, true).contains("\n观察开始 ")),
-                            "service observed the " + mode + " fixture before asserting it stays visible");
+                            "service observed the " + mode + " fixture before asserting it stays visible: "
+                                    + SkipDiagnostics.LOCAL.summary(true, true));
                 }
                 boolean dismissed=waitForFixtureText(service,"已进入测试内容",shouldDismiss?7000:2400);
                 require(shouldDismiss==dismissed,"splash mode "+mode+" guarded correctly"

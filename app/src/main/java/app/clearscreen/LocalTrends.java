@@ -16,7 +16,8 @@ final class LocalTrends {
     private final SharedPreferences prefs;
     LocalTrends(Context c){prefs=c.getSharedPreferences(NAME,Context.MODE_PRIVATE);}
     static final class Span {
-        long splash,popup,savedMs,missed,unconfirmed,wrong;
+        long splash,popup,swipe,savedMs,missed,unconfirmed,wrong;
+        long panels(){return popup-swipe;}
         long count(){return splash+popup;}
         final Map<String,Long> apps=new HashMap<>();
         final long[] histogram;
@@ -38,6 +39,9 @@ final class LocalTrends {
         data.put(key,data.optLong(key)+n);
     }
     void record(long time,String metric,long amount,String pkg){
+        record(time,metric,amount,pkg,false);
+    }
+    void record(long time,String metric,long amount,String pkg,boolean swipe){
         if(amount<=0)return;
         synchronized(LOCK){
             Calendar c=calendar(time);
@@ -45,6 +49,8 @@ final class LocalTrends {
             JSONObject row=read(date);
             try{
                 increment(row,metric,amount);
+                // Older versions and the widget include swipes in the in-app subtotal.
+                if(swipe&&"popup".equals(metric))increment(row,"swipe",amount);
                 if(pkg!=null){
                     String field="apps:"+metric;
                     JSONObject apps=row.optJSONObject(field);
@@ -93,6 +99,7 @@ final class LocalTrends {
             for(int i=days-1;i>=0;i--){
                 JSONObject row=read(key(date));
                 span.splash+=row.optLong("splash");span.popup+=row.optLong("popup");
+                span.swipe+=Math.min(row.optLong("popup"),Math.max(0,row.optLong("swipe")));
                 span.savedMs+=row.optLong("savedMs");span.missed+=row.optLong("NO_SAFE_EXIT");
                 span.unconfirmed+=row.optLong("UNCERTAIN");span.wrong+=row.optLong("MISCLICK_REPORTED");
                 span.histogram[i]=row.optLong("splash")+row.optLong("popup");

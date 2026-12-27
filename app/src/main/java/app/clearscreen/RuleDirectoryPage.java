@@ -306,7 +306,9 @@ final class RuleDirectoryPage {
         if (!PACK_WORK.compareAndSet(false, true)) return;
         packNotice = "";
         requestRender();
-        WORKER.execute(() -> {
+        // A refresh may wait for several mirrors. Keep the local directory and
+        // rule switches responsive. PACK_WORK already limits this to one job.
+        new Thread(() -> {
             String result;
             try { result = work.get(); }
             catch (RuntimeException failure) { result = "规则处理未完成，继续使用当前规则。"; }
@@ -316,7 +318,7 @@ final class RuleDirectoryPage {
                 packNotice = message;
                 requestRender();
             });
-        });
+        }, "ClearScreen-RulePack").start();
     }
 
     private static void requestRender() {

@@ -31,6 +31,90 @@ public class MissedAdCaptureTest {
     private static final String APP = "com.example.video", OTHER = "com.example.privateapp";
     private static final Rect SCREEN = new Rect(0, 0, 360, 800);
 
+    private static LaunchTarget installedAt(long time) {
+        PackageInfo app = new PackageInfo();
+        app.packageName = APP;
+        app.firstInstallTime = app.lastUpdateTime = time;
+        app.versionCode = 123;
+        android.content.Context context = RuntimeEnvironment.getApplication();
+        shadowOf(context.getPackageManager()).installPackage(app);
+        return new LaunchTarget(context, APP);
+    }
+
+    @Test public void sameVersionReinstallExpiresWaitingDiagnosticsAndCompletedReports() {
+        LaunchTarget target = installedAt(100);
+        SkipDiagnostics trace = SkipDiagnostics.LOCAL;
+        MissedAdCapture capture = MissedAdCapture.LOCAL;
+        try {
+            SkipDiagnostics.startLocal(target, 123);
+            MissedAdCapture.basicLocal(target, 123, "1", MissedAdCapture.Mode.SPLASH, "报告");
+            assertNotNull(capture.session(APP));
+            assertTrue(trace.targets(APP));
+            LaunchTarget next = installedAt(500);
+            assertNull(trace.begin(APP, this));
+            assertNull(capture.session(APP));
+            SkipDiagnostics.startLocal(next, 123);
+            trace.note(APP, trace.begin(APP, this), SkipDiagnostics.Phase.CONFIRMED);
+            assertFalse(trace.recentResult(APP, 123).isEmpty());
+            installedAt(900);
+            assertEquals("", trace.recentResult(APP, 123));
+            assertEquals("", trace.summary(true, true));
+        } finally {
+            capture.clear(APP);
+            trace.clear();
+        }
+    }
+
+    @Test public void resumeDoesNotRestartAnOldCaptureIncludingBeforeFirstWindow() {
+        LaunchTarget target = installedAt(100);
+        Store store = new Store(RuntimeEnvironment.getApplication());
+        store.enableAdFeatures(true, true);
+        MissedAdCapture capture = MissedAdCapture.LOCAL;
+        try {
+            MissedAdCapture.startLocal(target, 123, "1", MissedAdCapture.Mode.SPLASH, true);
+            assertTrue(capture.awaiting(APP));
+            assertTrue(store.toggleFromWidget());
+            assertTrue(store.toggleFromWidget());
+            capture.verifiedWindow(APP);
+            assertFalse(capture.session(APP).entered);
+            assertFalse(capture.awaiting(APP));
+            MissedAdCapture.startLocal(target, 123, "1", MissedAdCapture.Mode.POPUP, true);
+            capture.verifiedWindow(APP);
+            store.setSkipExcluded(CustomSkipRule.SPLASH, java.util.Set.of(APP));
+            assertTrue(capture.wantsDetails(APP));
+            store.setSkipExcluded(CustomSkipRule.POPUP, java.util.Set.of(APP));
+            store.setSkipExcluded(CustomSkipRule.POPUP, java.util.Set.of());
+            assertTrue(capture.session(APP).complete);
+            assertEquals(Long.MAX_VALUE, capture.nextProbe(APP));
+        } finally { capture.clear(APP); }
+    }
+
+    @Test public void onlyTheBoundAuthorizedServiceCanKeepProbing() {
+        LaunchTarget target = installedAt(100);
+        CleanerService service = Robolectric.buildService(CleanerService.class).create().get();
+        RulePacks.get(service);
+        service.onServiceConnected();
+        Store store = new Store(service);
+        store.setSplashEnabled(true);
+        MissedAdCapture capture = MissedAdCapture.LOCAL;
+        String setting = android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES;
+        try {
+            android.provider.Settings.Secure.putString(service.getContentResolver(), setting,
+                    PermissionAccess.component(service).flattenToString());
+            MissedAdCapture.startLocal(target, 123, "1", MissedAdCapture.Mode.SPLASH, true);
+            assertTrue(capture.authorize(APP, store, service));
+            capture.verifiedWindow(APP);
+            android.provider.Settings.Secure.putString(service.getContentResolver(), setting, "");
+            assertFalse(PermissionAccess.stillSelected(service));
+            assertFalse(capture.authorize(APP, store, service));
+            assertEquals(Long.MAX_VALUE, capture.nextProbe(APP));
+            assertTrue(capture.session(APP).complete);
+        } finally {
+            capture.clear(APP);
+            CleanerServiceFixture.destroy(service);
+        }
+    }
+
     @Test public void oneVisitIsRestrictedToItsAppAndModeAndExpires() {
         AtomicLong clock = new AtomicLong(5_000);
         MissedAdCapture capture = new MissedAdCapture(clock::get);
@@ -98,6 +182,7 @@ public class MissedAdCaptureTest {
     @Test public void appDetailExplainsRecentResultAndOnlyExportsAfterPreview() {
         PackageInfo installed = new PackageInfo();
         installed.packageName = APP;
+        installed.firstInstallTime = installed.lastUpdateTime = 100;
         installed.versionCode = 333;
         installed.versionName = "3.3.3";
         shadowOf(RuntimeEnvironment.getApplication().getPackageManager()).installPackage(installed);
@@ -125,8 +210,10 @@ public class MissedAdCaptureTest {
             assertNull(shadowOf(screen).getNextStartedActivityForResult());
             ClipboardManager clipboard = screen.getSystemService(ClipboardManager.class);
             assertFalse(clipboard.hasPrimaryClip());
-            find(decor, "预览、复制或保存报告").performClick();
             AlertDialog preview = ShadowAlertDialog.getLatestAlertDialog();
+            assertTrue(preview.isShowing());
+            assertNotSame(choice,preview);
+            assertNotNull(find(decor, "预览、复制或保存报告"));
             android.widget.EditText editor=preview.findViewById(R.id.feedback_report_text);
             String contents=editor.getText().toString();
             assertTrue(contents.contains("编号：JP-"));

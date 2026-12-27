@@ -26,22 +26,29 @@ public final class RamboPlayerActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
         page = new FrameLayout(this);
         setContentView(page);
-        page.post(() -> {
-            summary = text("");
-            place(page, summary, 24, 210, 1_140, 90);
-            TextView player = text("正常直播内容");
-            place(page, player, 24, 500, 810, 120);
-            TextView outer = text("更多直播");
-            outer.setOnClickListener(view -> {
-                outerActions++;
-                report();
-            });
-            place(page, outer, 1_150, 300, 220, 78);
-            page.postDelayed(this::showAds, 600);
+        page.addOnLayoutChangeListener((v, l, t, r, b, oldL, oldT, oldR, oldB) -> {
+            if (summary == null && b - t > r - l) page.post(this::startPortraitPlayer);
         });
     }
 
+    private void startPortraitPlayer() {
+        if (summary != null || isFinishing() || isDestroyed()
+                || page.getWidth() == 0 || page.getHeight() <= page.getWidth()) return;
+        summary = text("");
+        place(page, summary, 24, 210, 1_140, 90);
+        TextView player = text("正常直播内容");
+        place(page, player, 24, 500, 810, 120);
+        TextView outer = text("更多直播");
+        outer.setOnClickListener(view -> {
+            outerActions++;
+            report();
+        });
+        place(page, outer, 1_150, 300, 220, 78);
+        page.postDelayed(this::showAds, 600);
+    }
+
     private void showAds() {
+        if (isFinishing() || isDestroyed()) return;
         FrameLayout banner = card();
         place(banner, text("横幅广告"), 390, 42, 643, 70);
         place(banner, action("去看看"), 1_061, 68, 248, 90);
